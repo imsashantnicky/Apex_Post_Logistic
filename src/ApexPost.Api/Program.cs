@@ -84,6 +84,9 @@ try
     // /openapi/v1.json, /openapi/v2.json and Swagger UI at /swagger exist in Development only; elsewhere 404.
     app.MapApexDocumentationInDevelopment();
 
+    // Rate limits (the admin sign-in) before authentication: a refused attempt costs no token or password work.
+    app.UseRateLimiter();
+
     // Who is calling (bearer token), then whether the action allows it; 401 and 403 are written as ProblemDetails.
     app.UseAuthentication();
     app.UseAuthorization();
