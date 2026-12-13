@@ -1,8 +1,10 @@
+using ApexPost.Application.Abstractions;
 using ApexPost.Application.Validation;
 using ApexPost.Domain.Common;
 
 namespace ApexPost.Application.DTOs;
 
+[SensitiveData]
 public sealed record LoginCommand
 {
     [NotBlank]

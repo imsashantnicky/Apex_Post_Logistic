@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using ApexPost.Application.Abstractions;
 using ApexPost.Domain.Tracking;
 
 namespace ApexPost.Api.Contracts.V1;
 
 /// <summary>The body of POST /api/shipments: a new shipment, which starts as Created.</summary>
+[SensitiveData]
 public sealed class CreateShipmentRequest
 {
     /// <summary>The tracking number, APX- followed by 8 digits. It must not exist yet.</summary>

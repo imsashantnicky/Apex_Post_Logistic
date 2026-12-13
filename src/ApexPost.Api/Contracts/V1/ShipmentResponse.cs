@@ -1,3 +1,4 @@
+using ApexPost.Application.Abstractions;
 using ApexPost.Domain.Tracking;
 
 namespace ApexPost.Api.Contracts.V1;
@@ -12,6 +13,7 @@ namespace ApexPost.Api.Contracts.V1;
 /// <param name="Status">The current status.</param>
 /// <param name="CreatedAtUtc">When the shipment was registered.</param>
 /// <param name="Version">The change counter.</param>
+[SensitiveData]
 public sealed record ShipmentResponse(
     string TrackingNumber,
     string RecipientName,
