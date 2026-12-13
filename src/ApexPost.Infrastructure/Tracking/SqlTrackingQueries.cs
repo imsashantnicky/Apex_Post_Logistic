@@ -28,11 +28,45 @@ public sealed class SqlTrackingQueries(TrackingDbContext database) : ITrackingQu
         }
 
         var total = await shipments.CountAsync(cancellationToken).ConfigureAwait(false);
-        var items = await Project(shipments.OrderBy(shipment => shipment.TrackingNumber)
-                .Skip(filter.Skip)
-                .Take(filter.PageSize))
+
+        // REPRO (week6-debug-repro, never merged) D-2: N+1. The page is loaded without its latest scan, then one
+        // query per shipment fetches it: a page of 50 sends 1 count + 1 page + 50 scan queries to SQL Server.
+        var page = await shipments.OrderBy(shipment => shipment.TrackingNumber)
+            .Skip(filter.Skip)
+            .Take(filter.PageSize)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var items = new List<ShipmentView>(page.Count);
+        foreach (var shipment in page)
+        {
+            var latest = await database.Scans.AsNoTracking()
+                .Where(scan => scan.ShipmentId == shipment.Id)
+                .OrderByDescending(scan => scan.ScannedAtUtc)
+                .ThenByDescending(scan => scan.ScanId)
+                .Select(scan => new ScanView(
+                    scan.ScanId,
+                    shipment.TrackingNumber,
+                    scan.ScanType,
+                    scan.CourierId,
+                    scan.Location,
+                    scan.ScannedAtUtc,
+                    scan.Notes,
+                    scan.ReceivedAtUtc))
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+            items.Add(new ShipmentView(
+                shipment.TrackingNumber,
+                shipment.Recipient.Name,
+                shipment.Recipient.Phone,
+                shipment.Recipient.Address,
+                shipment.Recipient.City,
+                shipment.WeightKg,
+                shipment.Status,
+                shipment.CreatedAtUtc,
+                shipment.Version,
+                latest));
+        }
+
         return new PagedResult<ShipmentView>(items, filter.Page, filter.PageSize, total);
     }
 
