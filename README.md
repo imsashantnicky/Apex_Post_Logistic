@@ -414,6 +414,15 @@ test project write `coverage.opencover.xml` and leaves out generated code (`*/Ge
 for example `./scripts/sonar-scan.sh -p:NuGetAudit=false` (PowerShell: `-BuildArgs '-p:NuGetAudit=false'`) while a
 NuGet advisory blocks restore. Without a reachable SQL Server the SQL tests are skipped, so coverage is lower.
 
+## Observability
+
+Both hosts log through Serilog (console, a daily JSON file in `logs/`, Seq when configured) with secrets and
+recipient data masked as `***`, and trace with OpenTelemetry. That includes a `scans.upload` span and the
+`apexpost.scans.uploaded` counter. `docker compose -f docker-compose.observability.yml up -d` starts the Aspire
+dashboard (`http://localhost:18888`) and Seq (`http://localhost:8081`). Then set
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` before `dotnet run`. Conventions, the "never logged" list and
+the trace walkthrough are in [OBSERVABILITY.md](OBSERVABILITY.md).
+
 ## Test results
 
 Verified on 2026-11-02 after the evaluator fixes: Windows 11, .NET SDK 10.0.402, SQL Server 2025. The Release build
