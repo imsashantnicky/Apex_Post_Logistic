@@ -458,11 +458,11 @@ Two changes apply to *every* class and are not repeated in each row: since step 
 Decisions after step 07: 155 kept, 22 modified, 7 moved, 5 removed, 1 replaced (190 classes of the baseline; a moved
 class is listed under its new project and path). Step 03 had 157 / 20 / 7 / 5 / 1, step 02 had 163 / 14 / 7 / 5 / 1 and step 01 166 / 15 / 6 / 2 / 1; the differences are explained in
 the rows that say "Was …". "Methods" and "Cases" are the baseline numbers of 3.1, except for merged classes, which show
-their numbers after the merge.
+their numbers after the merge. Week 6 changed two rows from kept to modified (rows that say "Week 6"); the counts above are those of step 07.
 
 | Project | Class | Methods | Cases | Level | Decision | Reason |
 | --- | --- | --- | --- | --- | --- | --- |
-| UnitTests | `Architecture/LayeringTests.cs` | 8 | 16 | Unit | kept | Reflection layering guard; cheap and catches wrong references early |
+| UnitTests | `Architecture/LayeringTests.cs` | 8 | 16 | Unit | modified | Reflection layering guard; cheap and catches wrong references early. Week 6: ignores the `Coverlet.*` tracker type that coverage runs inject, so the guard also passes under SonarQube coverage |
 | UnitTests | `Architecture/PortContractTests.cs` | 5 | 5 | Unit | kept | Reflection layering guard; cheap and catches wrong references early |
 | UnitTests | `Domain/CodeTests.cs` | 5 | 17 | Unit | kept | Week 3 domain invariant proved at the lowest level (R10) |
 | UnitTests | `Domain/CounterTransactionTests.cs` | 9 | 14 | Unit | kept | Week 3 domain invariant proved at the lowest level (R10) |
@@ -490,7 +490,7 @@ their numbers after the merge.
 | UnitTests | `Measurements/CatalogCacheMeasurements.cs` | 2 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
 | UnitTests | `Measurements/CourierConcurrencyMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
 | UnitTests | `Measurements/DashboardMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
-| UnitTests | `Measurements/GeneratedSqlMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
+| UnitTests | `Measurements/GeneratedSqlMeasurements.cs` | 1 | – (not run) | Measurement | modified | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md. Week 6: asserts that every section holds a SELECT and that the file was written (SonarQube S2699, a test without an assertion) |
 | UnitTests | `Rules/ClosedBranchRuleTests.cs` | 4 | 4 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
 | UnitTests | `Rules/FeeAndCashRoundingRuleTests.cs` | 3 | 12 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
 | UnitTests | `Rules/HomeBranchRuleTests.cs` | 5 | 7 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
@@ -565,7 +565,7 @@ their numbers after the merge.
 | Courier.Presentation.Tests | `ViewModels/PendingScansViewModelTests.cs` | 5 | 5 | Unit | kept | Plain view-model logic with fakes, no MAUI types; kept, not extended (UI out of scope) |
 | Courier.Presentation.Tests | `ViewModels/ShipmentLookupViewModelTests.cs` | 4 | 4 | Unit | kept | Plain view-model logic with fakes, no MAUI types; kept, not extended (UI out of scope) |
 | Courier.Presentation.Tests | `ViewModels/SyncStatusViewModelTests.cs` | 10 | 10 | Unit | kept | Plain view-model logic with fakes, no MAUI types; kept, not extended (UI out of scope) |
-| IntegrationTests | `Architecture/ControllerLayeringTests.cs` | 4 | 4 | Unit | kept | Reflection guard: controllers use no Infrastructure type |
+| IntegrationTests | `Architecture/ControllerLayeringTests.cs` | 4 | 4 | Unit | modified | Reflection guard: controllers use no Infrastructure type. Week 6: ignores the `Coverlet.*` tracker type that coverage runs inject, so the guard also passes under SonarQube coverage |
 | IntegrationTests | `Authentication/SignInTests.cs` | 7 | 9 | Integration | kept | Cookie sign-in needs the real host and pipeline |
 | IntegrationTests | `Filters/AdminAuditTests.cs` | 5 | 5 | Integration | kept | MVC filter order and audit writing need the real pipeline |
 | IntegrationTests | `Filters/AuditCoverageTests.cs` | 7 | 7 | Integration | kept | MVC filter order and audit writing need the real pipeline |
@@ -579,7 +579,7 @@ their numbers after the merge.
 | IntegrationTests | `Middleware/MaintenanceModeTests.cs` | 3 | 3 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/PipelineHeadersTests.cs` | 6 | 9 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/PipelineOrderTests.cs` | 6 | 6 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
-| IntegrationTests | `Middleware/ProblemExceptionHandlerTests.cs` | 3 | 9 | Unit | kept | Calls the handler directly without a host (unit level); stack trace only in Development (R8) |
+| IntegrationTests | `Middleware/ProblemExceptionHandlerTests.cs` | 3 | 9 | Unit | modified | Calls the handler directly without a host (unit level); stack trace only in Development (R8). Week 6: theory rows are exception types instead of instances, so each of the 6 rows is listed on its own (SonarQube xUnit1045) |
 | IntegrationTests | `Middleware/StatusPageTests.cs` | 6 | 8 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/TemporaryStorageTests.cs` | 1 | 1 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/TransportSecurityTests.cs` | 2 | 2 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |

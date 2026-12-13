@@ -1,0 +1,25 @@
+# Local SonarQube Community Edition for code-quality analysis (Week 6).
+# Start:  docker compose -f docker-compose.sonar.yml up -d    then open http://localhost:9000
+# Stop:   docker compose -f docker-compose.sonar.yml down     (named volumes keep projects and settings)
+# The built-in H2 database is fine for a single developer; it is not meant for production use.
+name: apexpost-sonar
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: apexpost-sonarqube
+    ports:
+      - "9000:9000"
+    environment:
+      # Elasticsearch bootstrap checks fail on small developer machines; this is a local, single-node instance.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    restart: unless-stopped
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:

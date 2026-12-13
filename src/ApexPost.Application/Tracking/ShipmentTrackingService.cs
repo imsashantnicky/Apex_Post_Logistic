@@ -203,6 +203,18 @@ public sealed class ShipmentTrackingService(
         Dictionary<string, TrackedShipment?> loaded,
         CancellationToken cancellationToken)
     {
+        if (RejectionBeforeLoading(scan, onlyShipment) is { } refused)
+        {
+            return refused;
+        }
+
+        var shipment = await FindOnceAsync(scan.TrackingNumber, loaded, cancellationToken).ConfigureAwait(false);
+        return shipment is null ? UnknownTrackingNumber : Apply(scan, shipment);
+    }
+
+    /// <summary>The checks that need no shipment: format, the shipment of the route, then the scan age.</summary>
+    private string? RejectionBeforeLoading(ScanUpload scan, string? onlyShipment)
+    {
         if (!TrackingFormats.IsTrackingNumber(scan.TrackingNumber))
         {
             return "Tracking number must be APX- followed by 8 digits.";
@@ -213,22 +225,28 @@ public sealed class ShipmentTrackingService(
             return $"The scan is for {scan.TrackingNumber}, not for shipment {onlyShipment}.";
         }
 
-        if (scanAge.RejectionFor(scan.ScannedAtUtc, Now) is { } tooOld)
+        return scanAge.RejectionFor(scan.ScannedAtUtc, Now);
+    }
+
+    /// <summary>Loads each shipment of a batch once; an unknown tracking number is remembered as null.</summary>
+    private async Task<TrackedShipment?> FindOnceAsync(
+        string trackingNumber,
+        Dictionary<string, TrackedShipment?> loaded,
+        CancellationToken cancellationToken)
+    {
+        if (loaded.TryGetValue(trackingNumber, out var known))
         {
-            return tooOld;
+            return known;
         }
 
-        if (!loaded.TryGetValue(scan.TrackingNumber, out var shipment))
-        {
-            shipment = await shipments.FindAsync(scan.TrackingNumber, cancellationToken).ConfigureAwait(false);
-            loaded[scan.TrackingNumber] = shipment;
-        }
+        var shipment = await shipments.FindAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
+        loaded[trackingNumber] = shipment;
+        return shipment;
+    }
 
-        if (shipment is null)
-        {
-            return UnknownTrackingNumber;
-        }
-
+    /// <summary>Stages the scan and moves the shipment forward, or returns why the move or scan is refused.</summary>
+    private string? Apply(ScanUpload scan, TrackedShipment shipment)
+    {
         var target = ShipmentStatusRules.StatusFor(scan.ScanType);
         var moves = ShipmentStatusRules.CanMove(shipment.Status, target);
         if (!moves && (shipment.IsFinal || target != shipment.Status))

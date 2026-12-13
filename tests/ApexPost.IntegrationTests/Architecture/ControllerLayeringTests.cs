@@ -9,7 +9,15 @@ public sealed class ControllerLayeringTests
     private const string InfrastructureAssembly = "ApexPost.Infrastructure";
     private const string CompositionNamespace = "ApexPost.Web.Composition";
 
-    private static readonly Type[] WebTypes = typeof(Program).Assembly.GetTypes();
+    // Coverage runs (coverlet.collector) inject a tracker type into each instrumented assembly; it is not product code.
+    private const string CoverageTrackerNamespace = "Coverlet.";
+
+    private static readonly Type[] WebTypes =
+    [
+        .. typeof(Program).Assembly
+            .GetTypes()
+            .Where(type => type.Namespace?.StartsWith(CoverageTrackerNamespace, StringComparison.Ordinal) != true),
+    ];
 
     [Fact]
     public void No_controller_depends_on_an_infrastructure_type()
