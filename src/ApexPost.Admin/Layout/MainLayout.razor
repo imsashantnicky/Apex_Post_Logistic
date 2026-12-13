@@ -1,0 +1,52 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudText Typo="Typo.h6" Class="mr-6">ApexPost Admin</MudText>
+        <AuthorizeView Roles="@AdminRoles.Admin">
+            <Authorized>
+                <MudButton Href="" Color="Color.Inherit">Dashboard</MudButton>
+                <MudButton Href="shipments" Color="Color.Inherit">Shipments</MudButton>
+                <MudSpacer />
+                <MudText Typo="Typo.body2" Class="mr-4" data-testid="session">
+                    @context.User.Identity?.Name · session expires @ExpiryOf(context.User)
+                </MudText>
+                <MudButton Href="logout" Variant="Variant.Outlined" Color="Color.Inherit">Sign out</MudButton>
+            </Authorized>
+            <NotAuthorized>
+                <MudSpacer />
+                <MudButton Href="login" Color="Color.Inherit">Sign in</MudButton>
+            </NotAuthorized>
+        </AuthorizeView>
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+<SessionExpiryRedirect />
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    // The token's exp claim, shown in UTC so it reads the same for everyone.
+    private static string ExpiryOf(System.Security.Claims.ClaimsPrincipal user) =>
+        DateTimeOffset.TryParse(
+            user.FindFirst(AdminAuthenticationStateProvider.ExpiryClaim)?.Value,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal,
+            out var expiry)
+            ? expiry.UtcDateTime.ToString("HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
+            : "–";
+}

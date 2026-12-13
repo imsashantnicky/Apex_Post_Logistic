@@ -1,0 +1,50 @@
+@page "/shipments/{TrackingNumber}/edit"
+@attribute [Authorize(Roles = AdminRoles.Admin)]
+@inject IAdminApiService Api
+@inject ApiErrorHandler Errors
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>Edit @TrackingNumber · ApexPost Admin</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Edit @TrackingNumber</MudText>
+<MudLink Href="@($"shipments/{TrackingNumber}")" Class="mb-3 d-block">Back to the shipment</MudLink>
+
+<ProblemAlert Problem="_problem" />
+
+@if (_form is not null)
+{
+    <ShipmentForm Model="_form" SubmitText="Save changes" OnSubmit="SaveAsync" />
+}
+else if (_problem is null)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+
+@code {
+    private ShipmentFormModel? _form;
+    private ApiProblem? _problem;
+
+    /// <summary>The shipment being edited.</summary>
+    [Parameter]
+    public string TrackingNumber { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _form = ShipmentFormModel.From(await Api.GetAsync(TrackingNumber, CancellationToken.None));
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            _problem = Errors.Handle(exception);
+        }
+    }
+
+    private async Task SaveAsync(ShipmentFormModel form)
+    {
+        await Api.ReplaceAsync(TrackingNumber, form, CancellationToken.None);
+        Snackbar.Add($"Shipment {TrackingNumber} saved.", Severity.Success);
+        Navigation.NavigateTo($"shipments/{TrackingNumber}");
+    }
+}

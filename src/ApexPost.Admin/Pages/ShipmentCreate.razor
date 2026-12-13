@@ -1,0 +1,23 @@
+@page "/shipments/new"
+@attribute [Authorize(Roles = AdminRoles.Admin)]
+@inject IAdminApiService Api
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>New shipment · ApexPost Admin</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">New shipment</MudText>
+<MudLink Href="shipments" Class="mb-3 d-block">Back to shipments</MudLink>
+
+<ShipmentForm Model="_form" IsNew="true" SubmitText="Create" OnSubmit="CreateAsync" />
+
+@code {
+    private readonly ShipmentFormModel _form = new();
+
+    private async Task CreateAsync(ShipmentFormModel form)
+    {
+        var created = await Api.CreateAsync(form, CancellationToken.None);
+        Snackbar.Add($"Shipment {created.TrackingNumber} created.", Severity.Success);
+        Navigation.NavigateTo($"shipments/{created.TrackingNumber}");
+    }
+}

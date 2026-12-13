@@ -1,0 +1,92 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@inject AdminLoginClient LoginClient
+@inject AdminSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in · ApexPost Admin</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall">
+    <MudCard>
+        <MudCardContent>
+            <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">Sign in</MudText>
+            @if (Expired)
+            {
+                <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="expired">
+                    @ProblemDetailsParser.UnauthorizedMessage
+                </MudAlert>
+            }
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-3" data-testid="login-error">@_error</MudAlert>
+            }
+            <EditForm Model="_form" OnValidSubmit="SignInAsync">
+                <DataAnnotationsValidator />
+                <MudTextField @bind-Value="_form.Username" For="@(() => _form.Username)" Label="User name"
+                              autocomplete="username" />
+                <MudTextField @bind-Value="_form.Password" For="@(() => _form.Password)" Label="Password"
+                              InputType="InputType.Password" autocomplete="current-password" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="_busy" Class="mt-4">
+                    @if (_busy)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Sign in
+                </MudButton>
+            </EditForm>
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    private readonly LoginForm _form = new();
+    private string? _error;
+    private bool _busy;
+
+    /// <summary>The page to return to after signing in (a local path only).</summary>
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    /// <summary>True when the previous session expired.</summary>
+    [SupplyParameterFromQuery]
+    public bool Expired { get; set; }
+
+    private async Task SignInAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await LoginClient.SignInAsync(_form.Username, _form.Password, CancellationToken.None);
+            _form.Password = string.Empty;
+            if (result.AccessToken is { } token && Session.SignIn(token))
+            {
+                Navigation.NavigateTo(LocalReturnUrl());
+                return;
+            }
+
+            _error = result.Error ?? "The API answered with an unreadable token.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // Only a path of this app: never an absolute URL or "//host", so the login page cannot redirect elsewhere.
+    private string LocalReturnUrl() =>
+        ReturnUrl is { Length: > 1 } path && path[0] == '/' && path[1] != '/' && path[1] != '\\'
+            && !path.StartsWith("/login", StringComparison.OrdinalIgnoreCase)
+            ? path.TrimStart('/')
+            : string.Empty;
+
+    private sealed class LoginForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Username { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Password { get; set; } = string.Empty;
+    }
+}

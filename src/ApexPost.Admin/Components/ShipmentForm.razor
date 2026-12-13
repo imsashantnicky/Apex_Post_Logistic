@@ -1,0 +1,87 @@
+@* The create and edit form. Client rules come from the model's attributes; the API's ValidationProblemDetails are put
+   on the same fields through a ValidationMessageStore, so both kinds of error look the same. *@
+@inject ApiErrorHandler Errors
+
+<EditForm EditContext="_context" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+    <MudCard>
+        <MudCardContent>
+            <MudTextField @bind-Value="Model.TrackingNumber" For="@(() => Model.TrackingNumber)"
+                          Label="Tracking number" Disabled="!IsNew" Placeholder="APX-20000001" />
+            <MudTextField @bind-Value="Model.RecipientName" For="@(() => Model.RecipientName)" Label="Recipient name" />
+            <MudTextField @bind-Value="Model.RecipientPhone" For="@(() => Model.RecipientPhone)" Label="Phone" />
+            <MudTextField @bind-Value="Model.RecipientAddress" For="@(() => Model.RecipientAddress)" Label="Address" />
+            <MudTextField @bind-Value="Model.RecipientCity" For="@(() => Model.RecipientCity)" Label="City" />
+            <MudNumericField @bind-Value="Model.WeightKg" For="@(() => Model.WeightKg)" Label="Weight (kg)"
+                             Step="0.1" Min="0.1" Max="30" />
+            <div class="mt-4 mud-error-text"><ValidationSummary /></div>
+            <ProblemAlert Problem="_problem" />
+        </MudCardContent>
+        <MudCardActions>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       Disabled="_saving" data-testid="save">
+                @if (_saving)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                @SubmitText
+            </MudButton>
+        </MudCardActions>
+    </MudCard>
+</EditForm>
+
+@code {
+    private EditContext _context = default!;
+    private ValidationMessageStore _serverErrors = default!;
+    private ApiProblem? _problem;
+    private bool _saving;
+
+    /// <summary>The values being edited.</summary>
+    [Parameter, EditorRequired]
+    public ShipmentFormModel Model { get; set; } = default!;
+
+    /// <summary>True for a new shipment (the tracking number can be typed); false when editing.</summary>
+    [Parameter]
+    public bool IsNew { get; set; }
+
+    /// <summary>The text of the submit button.</summary>
+    [Parameter]
+    public string SubmitText { get; set; } = "Save";
+
+    /// <summary>Sends the form to the API; an API failure it throws is shown on the form.</summary>
+    [Parameter, EditorRequired]
+    public Func<ShipmentFormModel, Task> OnSubmit { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        if (_context?.Model != Model)
+        {
+            _context = new EditContext(Model);
+            _serverErrors = new ValidationMessageStore(_context);
+            _context.OnFieldChanged += (_, changed) => _serverErrors.Clear(changed.FieldIdentifier);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _problem = null;
+        _serverErrors.Clear();
+        try
+        {
+            await OnSubmit(Model);
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            _problem = Errors.Handle(exception);
+            if (_problem.Kind == ApiProblemKind.Validation)
+            {
+                ApiErrorHandler.ShowFieldErrors(_problem, _context, _serverErrors);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

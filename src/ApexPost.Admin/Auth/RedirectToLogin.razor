@@ -1,0 +1,13 @@
+@* Sends a signed-out visitor to /login and keeps the page they wanted as returnUrl (a local path only). *@
+@inject NavigationManager Navigation
+
+@code {
+    /// <summary>The login page route.</summary>
+    public const string LoginPath = "login";
+
+    protected override void OnInitialized()
+    {
+        var wanted = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        Navigation.NavigateTo($"{LoginPath}?returnUrl={Uri.EscapeDataString(wanted)}");
+    }
+}

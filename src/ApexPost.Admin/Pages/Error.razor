@@ -1,0 +1,18 @@
+﻿@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Error · ApexPost Admin</PageTitle>
+
+<h1>Something went wrong</h1>
+<p>The Admin panel could not show this page. Quote the reference below when you report it.</p>
+@if (!string.IsNullOrEmpty(RequestId))
+{
+    <p><strong>Reference:</strong> <code>@RequestId</code></p>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId => Activity.Current?.TraceId.ToHexString() ?? HttpContext?.TraceIdentifier;
+}

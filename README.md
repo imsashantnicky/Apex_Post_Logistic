@@ -423,6 +423,32 @@ dashboard (`http://localhost:18888`) and Seq (`http://localhost:8081`). Then set
 `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` before `dotnet run`. Conventions, the "never logged" list and
 the trace walkthrough are in [OBSERVABILITY.md](OBSERVABILITY.md).
 
+## Run the Admin panel
+
+`src/ApexPost.Admin` is a Blazor Web App (Interactive Server, MudBlazor). It works only through the API's typed
+client and has no database access. Design and choices are in [ADMIN-PANEL.md](ADMIN-PANEL.md).
+
+1. **Secrets, once.** These go in the API's user-secrets (never a file in the repository):
+
+   ```bash
+   dotnet user-jwts create --project src/ApexPost.Api        # JWT signing key, if not done yet
+   dotnet run scripts/setup-admin-secret.cs                  # admin user name + password (stored as a PBKDF2 hash)
+   ```
+
+   The documented fictional admin is user name **`admin.demo`**, with a password **you** choose when the script asks.
+   No password ships with the repository.
+2. **Run the API** (SQL Server connection as in "Run it"):
+   `dotnet run --project src/ApexPost.Api --launch-profile https` → `https://localhost:7310`
+3. **Run the Admin panel** in a second terminal:
+   `dotnet run --project src/ApexPost.Admin --launch-profile https` → `https://localhost:7148`
+4. Open `https://localhost:7148`. You are sent to `/login`; sign in with `admin.demo` and your password. The header
+   shows the session expiry, which is 30 minutes after sign-in.
+
+The panel reads only `Api:BaseUrl` (`https://localhost:7310/`) from `src/ApexPost.Admin/appsettings.json`. To see one
+trace run Admin → API → SQL, start `docker-compose.observability.yml` and set
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` for both processes (OBSERVABILITY.md). Tests:
+`dotnet test tests/ApexPost.Admin.Tests` (bUnit and unit tests, no API or database needed).
+
 ## Test results
 
 Verified on 2026-11-02 after the evaluator fixes: Windows 11, .NET SDK 10.0.402, SQL Server 2025. The Release build
