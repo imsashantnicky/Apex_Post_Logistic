@@ -38,8 +38,8 @@ if (app.Environment.IsDevelopment())
     await app.PrepareDevelopmentDatabaseAsync();
 }
 
-// No browser may treat a JSON answer (which can hold user-entered text) as HTML; set first so every answer has it.
-app.UseNoSniffHeader();
+// Browser protection headers (nosniff, CSP, frame and referrer policy); set first so every answer has them.
+app.UseApiSecurityHeaders();
 
 // Exceptions become ProblemDetails through ApiExceptionHandler; it sits above everything that can throw.
 app.UseExceptionHandler();

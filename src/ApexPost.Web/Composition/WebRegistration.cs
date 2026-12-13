@@ -35,6 +35,13 @@ public static class WebRegistration
         services.AddScoped<RevalidatingCookieEvents>();
         services.AddScoped<IAuthorizationHandler, SameBranchHandler>();
 
+        // The antiforgery cookie gets the same flags as the auth cookie; by default it is not Secure (Burp B-H7).
+        services.AddAntiforgery(options =>
+        {
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+        });
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(ConfigureCookie);
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
