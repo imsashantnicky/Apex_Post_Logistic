@@ -33,18 +33,18 @@ public sealed class ShipmentDemo(IApexPostApiClient client, TextWriter output, T
         Write("2. Fetched", fetched);
 
         var upload = await client.UploadScansAsync(trackingNumber, TwoScans(trackingNumber), cancellationToken);
-        output.WriteLine(
+        await output.WriteLineAsync(
             $"3. Uploaded 2 scans: accepted {upload.Accepted}, duplicates skipped {upload.DuplicatesSkipped}, " +
             $"rejected {upload.Rejected.Count}");
         foreach (var rejected in upload.Rejected)
         {
-            output.WriteLine($"   Rejected {rejected.ScanId}: {rejected.Reason}");
+            await output.WriteLineAsync($"   Rejected {rejected.ScanId}: {rejected.Reason}");
         }
 
         Write("   Now", await client.GetShipmentAsync(trackingNumber, cancellationToken));
 
-        output.WriteLine($"4. Looking up {UnknownTrackingNumber}...");
-        output.WriteLine("   " + await DescribeAsync(UnknownTrackingNumber, cancellationToken));
+        await output.WriteLineAsync($"4. Looking up {UnknownTrackingNumber}...");
+        await output.WriteLineAsync("   " + await DescribeAsync(UnknownTrackingNumber, cancellationToken));
         return trackingNumber;
     }
 
