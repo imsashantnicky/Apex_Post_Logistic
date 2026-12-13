@@ -1,0 +1,60 @@
+# Requests for the three debugging investigations (DEBUGGING-LOG.md). Local API only: dotnet run --project
+# src/ApexPost.Api --launch-profile https. Run "courierLogin" first; the tokens are fictional development tokens.
+@baseUrl = https://localhost:7310
+@json = application/json
+@courierToken = {{courierLogin.response.body.$.accessToken}}
+
+### Sign in as the fictional courier CR-101 (Development only)
+# @name courierLogin
+POST {{baseUrl}}/dev/token
+Content-Type: {{json}}
+
+{ "courierId": "CR-101" }
+
+###############################################################################
+# D-1 Data-specific bug: page number boundary of GET /api/v2/shipments
+# (Page - 1) * PageSize is int arithmetic. With pageSize=50 the last page that still fits is 42949673;
+# one more and the product passes int.MaxValue and wraps to a negative OFFSET.
+###############################################################################
+
+### 200 - the last page whose offset fits in an int: (42949673 - 1) * 50 = 2147483600
+GET {{baseUrl}}/api/v2/shipments?page=42949673&pageSize=50
+Authorization: Bearer {{courierToken}}
+
+### Before the fix: 500 (negative OFFSET). After the fix: 200 with an empty page.
+GET {{baseUrl}}/api/v2/shipments?page=42949674&pageSize=50
+Authorization: Bearer {{courierToken}}
+
+### The largest page number the API accepts
+GET {{baseUrl}}/api/v2/shipments?page=2147483647&pageSize=50
+Authorization: Bearer {{courierToken}}
+
+###############################################################################
+# D-2 Performance: one shipment page (repeat it, or use load.ps1 -Scenario list)
+###############################################################################
+
+### 50 shipments with their latest scan in one call
+GET {{baseUrl}}/api/v2/shipments?page=1&pageSize=50
+Authorization: Bearer {{courierToken}}
+
+###############################################################################
+# D-3 Memory: scan uploads (use load.ps1 -Scenario upload for thousands of batches)
+###############################################################################
+
+### One batch of one InTransit scan for the in-transit seed shipment (change the scan id for each send)
+POST {{baseUrl}}/api/v2/shipments/APX-20000005/scans
+Authorization: Bearer {{courierToken}}
+Content-Type: {{json}}
+
+{
+  "scans": [
+    {
+      "scanId": "scan::3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+      "trackingNumber": "APX-20000005",
+      "scanType": "InTransit",
+      "courierId": "CR-101",
+      "location": "Central Hub",
+      "scannedAtUtc": "{{$datetime iso8601}}"
+    }
+  ]
+}
