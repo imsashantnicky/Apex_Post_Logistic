@@ -1,7 +1,7 @@
 # Quality report – SonarQube static analysis (Week 6)
 
 This report covers the SonarQube Community Edition analysis of `Apex_Post_Logistic.slnx`. It describes the baseline,
-the quality gate, the fixes made and the issues explained as false positives. The `TODO` cells are filled in from
+the quality gate, the fixes made and the issues explained as false positives. The numbers come from
 the SonarQube dashboard, together with the screenshots in [docs/week6/sonar/](docs/week6/sonar/).
 
 ## 1. Tooling and how to run
@@ -26,21 +26,21 @@ The project key is `ApexPost`. The token is only read from the environment and i
 
 ## 2. Baseline
 
-First analysis of branch `week6-security-admin` at commit `b4a070e`, before any fix.
+First analysis of branch `week6-security-admin` at commit `b4a070e`, before any fix (SonarQube 26.11, 2026-12-13).
 The raw issue list is saved in [docs/week6/sonar/baseline-issues.json](docs/week6/sonar/baseline-issues.json)
 (git author fields blanked).
 
 | Metric | Baseline |
 | --- | --- |
-| Lines of code | TODO |
-| Coverage (line / branch) | TODO |
-| Bugs (Reliability rating) | TODO |
-| Vulnerabilities (Security rating) | TODO |
-| Security hotspots | TODO |
-| Code smells (Maintainability rating) | TODO |
-| Technical debt | TODO |
-| Duplicated lines | TODO |
-| Quality gate | TODO |
+| Lines of code | 19,003 |
+| Coverage (overall / line / branch) | 93.5 % / 95.1 % / 87.5 % |
+| Bugs (Reliability rating) | 0 (A) |
+| Vulnerabilities (Security rating) | 5 (E) |
+| Security hotspots | 0 |
+| Code smells (Maintainability rating) | 51 (A) |
+| Technical debt | 4 h 30 min (270 min) |
+| Duplicated lines | 1.8 % |
+| Quality gate (Sonar way) | Passed |
 
 Open issues by rule in the baseline export (56 issues):
 
@@ -155,22 +155,27 @@ visible and reviewable on the server:
 
 ## 7. After numbers
 
-Second analysis after the fixes (run `scripts/sonar-scan.*` again on the latest commit of this branch). Fill in the
-numbers from the dashboard; "Change" is after minus baseline.
+Second analysis after the fixes: `scripts/sonar-scan.sh` on commit `b2aa996`, same server and profile, 2026-12-13.
+"Change" is after minus baseline.
 
 | Metric | Baseline | After | Change |
 | --- | --- | --- | --- |
-| Bugs | TODO | TODO | TODO |
-| Vulnerabilities (open, not resolved) | TODO | TODO | TODO |
-| Security rating | TODO | TODO | TODO |
-| Code smells | TODO | TODO | TODO |
-| Technical debt | TODO | TODO | TODO |
-| Coverage | TODO | TODO | TODO |
-| Duplicated lines | TODO | TODO | TODO |
-| Quality gate | TODO | TODO | TODO |
+| Open issues | 56 | 25 | −31 |
+| Bugs | 0 (A) | 0 (A) | 0 |
+| Vulnerabilities (open, not resolved) | 5 | 5 | 0 |
+| Security rating | E | E | – |
+| Code smells | 51 | 20 | −31 |
+| Maintainability rating | A | A | – |
+| Technical debt | 270 min | 115 min | −155 min (−57 %) |
+| Coverage (overall / line / branch) | 93.5 / 95.1 / 87.5 % | 93.5 / 95.1 / 87.5 % | 0 |
+| Duplicated lines | 1.8 % | 1.8 % | 0 |
+| Lines of code | 19,003 | 19,019 | +16 |
+| Quality gate (Sonar way) | Passed | Passed | – |
 
-Expected from the fixes, to compare with the measured "After": S2699 −1, S6966 −29, xUnit1045 −1 (31 issues fewer).
-The 24 issues of section 6 disappear from the open count only once they are resolved in the UI.
+The measured drop matches the fixes exactly: S2699 −1, S6966 −29, xUnit1045 −1, so 31 fewer issues. No fix added
+an issue, and coverage did not change. The 25 issues still open are exactly the ones in section 6: S6845 14, S6932 3,
+S6418 2, S2245 2, S4502 1, S1313 1, xUnit1045 1 and AV0025 1. The Security rating stays E until the 5
+vulnerabilities among them (S6418, S4502, S2245) are resolved in the UI as False positive or Accepted.
 
 ## 8. Screenshots
 
@@ -178,7 +183,7 @@ The images are added to [docs/week6/sonar/](docs/week6/sonar/) with these names:
 
 - [ ] `docs/week6/sonar/01-baseline-overview.png` – project overview of the first analysis
 - [ ] `docs/week6/sonar/02-baseline-issues.png` – Issues tab grouped by severity
-- [ ] `docs/week6/sonar/03-quality-gate.png` – the ApexPost way gate with its conditions
+- [ ] `docs/week6/sonar/03-quality-gate.png` – the passing quality gate panel (and the ApexPost way gate once created)
 - [ ] `docs/week6/sonar/04-false-positives.png` – an issue resolved as False positive with its comment
 - [ ] `docs/week6/sonar/05-after-overview.png` – project overview after the fixes
 - [ ] `docs/week6/sonar/06-coverage.png` – the Coverage measure, drilled down to `src/`

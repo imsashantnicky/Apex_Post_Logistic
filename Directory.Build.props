@@ -8,6 +8,14 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <NuGetAudit>true</NuGetAudit>
+    <!--
+      SAST (Week 6): the .NET analyzers run on every build, code-style rules from .editorconfig too, and every
+      Security rule (CA2100, CA3xxx, CA5xxx) is on. AnalysisLevelSecurity is used because AnalysisModeSecurity has no
+      effect while AnalysisLevel carries a mode suffix. False positives are turned off per file in .editorconfig.
+    -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
 </Project>

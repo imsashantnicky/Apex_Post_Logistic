@@ -1,5 +1,6 @@
 using ApexPost.Api.Composition;
 using ApexPost.Api.OpenApi;
+using ApexPost.Api.Security;
 using ApexPost.Infrastructure;
 using ApexPost.Infrastructure.Tracking;
 
@@ -36,6 +37,9 @@ if (app.Environment.IsDevelopment())
 {
     await app.PrepareDevelopmentDatabaseAsync();
 }
+
+// Browser protection headers (nosniff, CSP, frame and referrer policy); set first so every answer has them.
+app.UseApiSecurityHeaders();
 
 // Exceptions become ProblemDetails through ApiExceptionHandler; it sits above everything that can throw.
 app.UseExceptionHandler();
