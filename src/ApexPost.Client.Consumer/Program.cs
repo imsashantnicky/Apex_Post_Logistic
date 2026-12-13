@@ -50,12 +50,13 @@ try
 }
 catch (HttpRequestException exception)
 {
-    Console.Error.WriteLine($"The API at {baseAddress} cannot be reached ({exception.Message}). Is it running?");
+    await Console.Error.WriteLineAsync(
+        $"The API at {baseAddress} cannot be reached ({exception.Message}). Is it running?");
     return 1;
 }
 catch (ApiException exception)
 {
     // Status code only: the response body may echo request data, so it is not printed.
-    Console.Error.WriteLine($"The API refused a request with status {exception.StatusCode}.");
+    await Console.Error.WriteLineAsync($"The API refused a request with status {exception.StatusCode}.");
     return 1;
 }

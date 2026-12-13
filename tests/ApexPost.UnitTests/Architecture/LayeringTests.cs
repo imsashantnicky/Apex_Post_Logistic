@@ -13,6 +13,9 @@ public sealed class LayeringTests
     private const string FileApi = "System.IO";
     private const string JsonApi = "System.Text.Json";
 
+    // Coverage runs (coverlet.collector) inject a tracker type into each instrumented assembly; it is not product code.
+    private const string CoverageTrackerNamespace = "Coverlet.";
+
     [Fact]
     public void Domain_references_no_ApexPost_assembly()
     {
@@ -67,7 +70,7 @@ public sealed class LayeringTests
     [InlineData(Infrastructure)]
     public void Layer_never_blocks_a_thread(string layer)
     {
-        var types = Assembly.Load(layer).GetTypes();
+        var types = ProductTypes(layer);
 
         Assert.Empty(CodeUsage.BlockingCallsIn(types));
         Assert.Empty(CodeUsage.AsyncVoidMethodsIn(types));
@@ -84,10 +87,17 @@ public sealed class LayeringTests
 
     private static string[] TypesFrom(string assemblyName, string apiNamespace) =>
     [
-        .. from type in Assembly.Load(assemblyName).GetTypes()
+        .. from type in ProductTypes(assemblyName)
            from used in CodeUsage.TypesUsedBy(type)
            where used.Namespace?.StartsWith(apiNamespace, StringComparison.Ordinal) == true
            select $"{type.FullName} -> {used.FullName}",
+    ];
+
+    private static Type[] ProductTypes(string assemblyName) =>
+    [
+        .. Assembly.Load(assemblyName)
+            .GetTypes()
+            .Where(type => type.Namespace?.StartsWith(CoverageTrackerNamespace, StringComparison.Ordinal) != true),
     ];
 
     private static string[] ReferencedProductAssemblies(string assemblyName) =>

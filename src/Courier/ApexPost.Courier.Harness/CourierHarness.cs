@@ -83,26 +83,27 @@ internal sealed class CourierHarness
             // Ctrl+C during an action: stop here; the caller disposes the database.
         }
 
-        _output.WriteLine();
-        _output.WriteLine(ct.IsCancellationRequested ? "Ctrl+C received. Closing..." : "Exiting. Closing...");
+        await _output.WriteLineAsync();
+        await _output.WriteLineAsync(
+            ct.IsCancellationRequested ? "Ctrl+C received. Closing..." : "Exiting. Closing...");
     }
 
     private async Task WriteHeaderAsync(CancellationToken ct)
     {
         var pending = await _repository.CountPendingAsync(ct);
-        _output.WriteLine();
-        _output.WriteLine(Banner);
-        _output.WriteLine(" ApexPost Courier Harness - offline scan store (Couchbase Lite)");
-        _output.WriteLine($" Database : {CourierDatabase.DatabaseName}");
-        _output.WriteLine($" Path     : {_database.Directory}");
-        _output.WriteLine($" Pending  : {pending} scan(s) waiting to upload");
-        _output.WriteLine(Banner);
+        await _output.WriteLineAsync();
+        await _output.WriteLineAsync(Banner);
+        await _output.WriteLineAsync(" ApexPost Courier Harness - offline scan store (Couchbase Lite)");
+        await _output.WriteLineAsync($" Database : {CourierDatabase.DatabaseName}");
+        await _output.WriteLineAsync($" Path     : {_database.Directory}");
+        await _output.WriteLineAsync($" Pending  : {pending} scan(s) waiting to upload");
+        await _output.WriteLineAsync(Banner);
         foreach (var (key, label) in MenuItems)
         {
-            _output.WriteLine($" {key,2}  {label}");
+            await _output.WriteLineAsync($" {key,2}  {label}");
         }
 
-        _output.WriteLine();
+        await _output.WriteLineAsync();
     }
 
     private async Task RunActionAsync(string choice, CancellationToken ct)
@@ -127,7 +128,7 @@ internal sealed class CourierHarness
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // The harness must never crash: report the problem and return to the menu.
-            _output.WriteLine($"  Error ({ex.GetType().Name}): {ex.Message}");
+            await _output.WriteLineAsync($"  Error ({ex.GetType().Name}): {ex.Message}");
         }
     }
 
@@ -151,7 +152,7 @@ internal sealed class CourierHarness
 
         var scan = ShipmentScan.CreateNew(tracking, scanType, courierId, location, notes, _timeProvider);
         await _repository.CreateAsync(scan, ct);
-        _output.WriteLine($"  Saved locally as {scan.SyncStatus}: {scan.Id}");
+        await _output.WriteLineAsync($"  Saved locally as {scan.SyncStatus}: {scan.Id}");
         WriteScans([scan]);
     }
 
@@ -176,17 +177,17 @@ internal sealed class CourierHarness
     private async Task SimulateSyncAsync(CancellationToken ct)
     {
         var retryFailed = _input.ReadYesNo("Also retry scans that failed before?");
-        _output.WriteLine(
+        await _output.WriteLineAsync(
             $"  Uploading through {nameof(FakeShipmentUploader)} ({FakeShipmentUploader.DemoFailureTrackingNumber} " +
             "is always rejected)...");
         var result = await _outbox.ProcessPendingAsync(retryFailed, ct);
-        _output.WriteLine(
+        await _output.WriteLineAsync(
             $"  Sync finished: {result.Attempted} attempted, {result.Synced} synced, {result.Failed} failed.");
 
         var failed = await _repository.GetFailedAsync(ct);
         if (failed.Count > 0)
         {
-            _output.WriteLine("  Scans with a failed upload (retry with option 4 and answer y):");
+            await _output.WriteLineAsync("  Scans with a failed upload (retry with option 4 and answer y):");
             WriteScans(failed);
         }
     }
@@ -205,7 +206,7 @@ internal sealed class CourierHarness
         }
 
         var deleted = await _repository.DeleteAsync(scan.Id, ct);
-        _output.WriteLine(deleted ? $"  Deleted {scan.Id}." : $"  Scan {scan.Id} was already gone.");
+        await _output.WriteLineAsync(deleted ? $"  Deleted {scan.Id}." : $"  Scan {scan.Id} was already gone.");
     }
 
     private async Task ScansPerTypeAsync(CancellationToken ct)
@@ -221,9 +222,9 @@ internal sealed class CourierHarness
         var rows = Enum.GetValues<ScanType>()
             .Select(type => (IReadOnlyList<string>)[type.ToString(), Number(counts.GetValueOrDefault(type))]);
 
-        _output.WriteLine($"  Scans per type for {courierId}:");
+        await _output.WriteLineAsync($"  Scans per type for {courierId}:");
         TableWriter.Write(_output, ["Scan type", "Count"], rows);
-        _output.WriteLine($"  Total: {counts.Values.Sum()}");
+        await _output.WriteLineAsync($"  Total: {counts.Values.Sum()}");
     }
 
     private async Task UpdateNotesAsync(CancellationToken ct)
@@ -238,7 +239,8 @@ internal sealed class CourierHarness
             scan.Id, scan.TrackingNumber, scan.ScanType, scan.CourierId, scan.Location, scan.ScannedAtUtc,
             notes, scan.SyncStatus);
         await _repository.UpdateAsync(edited, ct);
-        _output.WriteLine("  Notes saved. The scan is Pending again so the change is uploaded on the next sync.");
+        await _output.WriteLineAsync(
+            "  Notes saved. The scan is Pending again so the change is uploaded on the next sync.");
         WriteScans([await _repository.GetByIdAsync(scan.Id, ct) ?? edited]);
     }
 
@@ -246,7 +248,7 @@ internal sealed class CourierHarness
     {
         if (await ReadExistingScanAsync(ct) is { } scan)
         {
-            _output.WriteLine("  Found by key-value lookup on the document id (no query).");
+            await _output.WriteLineAsync("  Found by key-value lookup on the document id (no query).");
             WriteScans([scan]);
         }
     }
@@ -254,7 +256,7 @@ internal sealed class CourierHarness
     private async Task SeedAsync(CancellationToken ct)
     {
         var added = await DemoData.SeedAsync(_repository, _repository, _timeProvider, ct);
-        _output.WriteLine(added == 0
+        await _output.WriteLineAsync(added == 0
             ? $"  Demo data is already present ({DemoData.FirstTrackingNumber} has scans). Nothing added."
             : $"  Added {added} fictional Pending scans.");
     }
@@ -292,7 +294,7 @@ internal sealed class CourierHarness
         var scan = await _repository.GetByIdAsync(id, ct);
         if (scan is null)
         {
-            _output.WriteLine($"  No scan with id {id}.");
+            await _output.WriteLineAsync($"  No scan with id {id}.");
         }
 
         return scan;
