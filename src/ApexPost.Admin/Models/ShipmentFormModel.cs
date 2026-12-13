@@ -12,6 +12,9 @@ public sealed class ShipmentFormModel
     /// <summary>The API's tracking number rule.</summary>
     public const string TrackingNumberPattern = @"^APX-\d{8}$";
 
+    /// <summary>The API's phone rule.</summary>
+    public const string PhonePattern = @"^\+?[0-9 ]{7,15}$";
+
     /// <summary>APX- followed by 8 digits; only for a new shipment.</summary>
     [Required]
     [RegularExpression(TrackingNumberPattern, ErrorMessage = "Tracking number must be APX- followed by 8 digits.")]
@@ -24,7 +27,7 @@ public sealed class ShipmentFormModel
 
     /// <summary>The recipient's phone number.</summary>
     [Required]
-    [RegularExpression(@"^\+?[0-9 ]{7,15}$", ErrorMessage = "Phone must be 7 to 15 digits, optionally with + and spaces.")]
+    [RegularExpression(PhonePattern, ErrorMessage = "Phone must be 7 to 15 digits, optionally with + and spaces.")]
     public string RecipientPhone { get; set; } = string.Empty;
 
     /// <summary>The street address.</summary>

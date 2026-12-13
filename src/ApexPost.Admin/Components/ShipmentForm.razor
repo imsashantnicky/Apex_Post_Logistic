@@ -14,7 +14,7 @@
             <MudTextField @bind-Value="Model.RecipientCity" For="@(() => Model.RecipientCity)" Label="City" />
             <MudNumericField @bind-Value="Model.WeightKg" For="@(() => Model.WeightKg)" Label="Weight (kg)"
                              Step="0.1" Min="0.1" Max="30" />
-            <ValidationSummary class="mt-4 mud-error-text" />
+            <div class="mt-4 mud-error-text"><ValidationSummary /></div>
             <ProblemAlert Problem="_problem" />
         </MudCardContent>
         <MudCardActions>

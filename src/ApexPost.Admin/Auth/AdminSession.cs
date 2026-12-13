@@ -46,7 +46,7 @@ public sealed class AdminSession(TimeProvider time)
         Changed?.Invoke();
     }
 
-    /// <summary>Forgets the token because it can no longer be used, and tells the layout to go to the login page.</summary>
+    /// <summary>Forgets an unusable token and tells the layout to go to the login page.</summary>
     public void Expire()
     {
         SignOut();

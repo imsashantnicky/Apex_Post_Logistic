@@ -49,9 +49,9 @@
         <MudTd><MudLink Href="@($"shipments/{context.TrackingNumber}")">@context.TrackingNumber</MudLink></MudTd>
         <MudTd>@context.Recipient.City</MudTd>
         <MudTd><StatusChip Status="context.Status" /></MudTd>
-        <MudTd>@context.WeightKg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) kg</MudTd>
+        <MudTd>@context.WeightKg.ToString("0.0", Invariant) kg</MudTd>
         <MudTd>@(context.LatestScan is { } scan ? $"{scan.ScanType} · {scan.Location}" : "–")</MudTd>
-        <MudTd>@context.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
+        <MudTd>@context.CreatedAtUtc.ToString(Minute, Invariant)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         <MudText>No shipment matches these filters.</MudText>
@@ -62,7 +62,11 @@
 </MudTable>
 
 @code {
-    private static readonly Regex TrackingNumber = new(ShipmentFormModel.TrackingNumberPattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+    private const string Minute = "yyyy-MM-dd HH:mm";
+    private static readonly System.Globalization.CultureInfo Invariant =
+        System.Globalization.CultureInfo.InvariantCulture;
+    private static readonly Regex TrackingNumber =
+        new(ShipmentFormModel.TrackingNumberPattern, RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private MudTable<ShipmentResponse> _table = default!;
     private ShipmentStatus? _status;
@@ -83,7 +87,8 @@
             var page = await Api.ListAsync(state.Page + 1, state.PageSize, _status, _city, cancellationToken);
             return new TableData<ShipmentResponse> { Items = page.Items, TotalItems = page.TotalCount };
         }
-        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception) && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception)
+            when (ApiErrorHandler.IsApiFailure(exception) && !cancellationToken.IsCancellationRequested)
         {
             _problem = Errors.Handle(exception);
             return new TableData<ShipmentResponse> { Items = [], TotalItems = 0 };

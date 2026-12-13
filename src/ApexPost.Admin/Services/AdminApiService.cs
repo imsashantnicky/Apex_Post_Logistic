@@ -17,7 +17,12 @@ public sealed class AdminApiService(IApexPostApiClient client) : IAdminApiServic
         ShipmentStatus? status,
         string? city,
         CancellationToken cancellationToken) =>
-        client.ListShipmentsAsync(page, pageSize, status, string.IsNullOrWhiteSpace(city) ? null : city, cancellationToken);
+        client.ListShipmentsAsync(
+            page,
+            pageSize,
+            status,
+            string.IsNullOrWhiteSpace(city) ? null : city,
+            cancellationToken);
 
     /// <inheritdoc />
     public Task<ShipmentResponse> GetAsync(string trackingNumber, CancellationToken cancellationToken) =>
@@ -61,7 +66,10 @@ public sealed class AdminApiService(IApexPostApiClient client) : IAdminApiServic
         string trackingNumber,
         ShipmentStatus status,
         CancellationToken cancellationToken) =>
-        client.ChangeShipmentStatusAsync(trackingNumber, new UpdateStatusRequest { Status = status }, cancellationToken);
+        client.ChangeShipmentStatusAsync(
+            trackingNumber,
+            new UpdateStatusRequest { Status = status },
+            cancellationToken);
 
     /// <inheritdoc />
     public Task DeleteAsync(string trackingNumber, CancellationToken cancellationToken) =>

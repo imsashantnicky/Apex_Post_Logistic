@@ -12,7 +12,9 @@
             <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">Sign in</MudText>
             @if (Expired)
             {
-                <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="expired">@ProblemDetailsParser.UnauthorizedMessage</MudAlert>
+                <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="expired">
+                    @ProblemDetailsParser.UnauthorizedMessage
+                </MudAlert>
             }
             @if (_error is not null)
             {

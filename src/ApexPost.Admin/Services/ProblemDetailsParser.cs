@@ -5,7 +5,8 @@ using ApexPost.Client;
 namespace ApexPost.Admin.Services;
 
 /// <summary>
-/// Turns what the typed client throws into an <see cref="ApiProblem"/>: <c>ApiException&lt;ValidationProblemDetails&gt;</c>
+/// Turns what the typed client throws into an <see cref="ApiProblem"/>:
+/// <c>ApiException&lt;ValidationProblemDetails&gt;</c>
 /// with errors becomes field errors, every other status a fixed user message, and network failures a "cannot be
 /// reached" message. The reference is the API's <c>traceId</c>; when the API never answered it is the panel's own
 /// trace id, which is the same id because traceparent flows from the panel to the API.

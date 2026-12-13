@@ -29,8 +29,8 @@
                             <tr><th>Recipient</th><td>@shipment.Recipient.Name</td></tr>
                             <tr><th>Phone</th><td>@shipment.Recipient.Phone</td></tr>
                             <tr><th>Address</th><td>@shipment.Recipient.Address, @shipment.Recipient.City</td></tr>
-                            <tr><th>Weight</th><td>@shipment.WeightKg.ToString("0.0", CultureInfo.InvariantCulture) kg</td></tr>
-                            <tr><th>Created</th><td>@shipment.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</td></tr>
+                            <tr><th>Weight</th><td>@shipment.WeightKg.ToString("0.0", Invariant) kg</td></tr>
+                            <tr><th>Created</th><td>@shipment.CreatedAtUtc.ToString(Minute, Invariant) UTC</td></tr>
                         </tbody>
                     </MudSimpleTable>
                 </MudCardContent>
@@ -50,12 +50,12 @@
                     <MudText Typo="Typo.h6">Change status</MudText>
                     @if (IsFinal(shipment.Status))
                     {
-                        <MudText Typo="Typo.body2">@shipment.Status is final; the status cannot change any more.</MudText>
+                        <MudText Typo="Typo.body2">@shipment.Status is final; the status cannot change.</MudText>
                     }
                     else
                     {
                         <MudSelect T="ShipmentStatus" @bind-Value="_nextStatus" Label="New status">
-                            @foreach (var status in Enum.GetValues<ShipmentStatus>().Where(status => status > shipment.Status))
+                            @foreach (var status in Later(shipment.Status))
                             {
                                 <MudSelectItem T="ShipmentStatus" Value="status">@status</MudSelectItem>
                             }
@@ -84,7 +84,7 @@
             <MudTh>Notes</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>@context.ScannedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</MudTd>
+            <MudTd>@context.ScannedAtUtc.ToString(Minute, Invariant)</MudTd>
             <MudTd>@context.ScanType</MudTd>
             <MudTd>@context.CourierId</MudTd>
             <MudTd>@context.Location</MudTd>
@@ -112,6 +112,12 @@ else if (_problem is null)
     public string TrackingNumber { get; set; } = string.Empty;
 
     protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private const string Minute = "yyyy-MM-dd HH:mm";
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    private static IEnumerable<ShipmentStatus> Later(ShipmentStatus current) =>
+        Enum.GetValues<ShipmentStatus>().Where(status => status > current);
 
     private static bool IsFinal(ShipmentStatus status) =>
         status is ShipmentStatus.Delivered or ShipmentStatus.Failed;
