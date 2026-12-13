@@ -16,5 +16,6 @@ public sealed record PageRequest
 
     public int Size { get; }
 
-    public int Skip => (Number - 1) * Size;
+    /// <summary>The rows before this page, capped at int.MaxValue so it never wraps (DEBUGGING-LOG.md D-1).</summary>
+    public int Skip => (int)Math.Min((long)(Number - 1) * Size, int.MaxValue);
 }
