@@ -1,7 +1,10 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using ApexPost.Api.Controllers;
 using ApexPost.Api.Security;
 using ApexPost.Application.Tracking;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ApexPost.Api.Composition;
 
@@ -18,9 +21,16 @@ public static class ApiSecurityRegistration
     /// <summary>How long a browser keeps to HTTPS after it saw the Strict-Transport-Security header.</summary>
     public static readonly TimeSpan HstsMaxAge = TimeSpan.FromDays(365);
 
+    /// <summary>Sign-in attempts at /dev/admin-token allowed per client address and window.</summary>
+    public const int AdminLoginPermitLimit = 5;
+
+    /// <summary>The window of <see cref="AdminLoginPermitLimit"/>.</summary>
+    public static readonly TimeSpan AdminLoginWindow = TimeSpan.FromMinutes(1);
+
     /// <summary>
-    /// Registers bearer authentication, authorization, the courier of the request and the dev token issuer. Outside
-    /// Development the /dev/token controller is removed from the application.
+    /// Registers bearer authentication, authorization, the courier of the request, the dev token issuer and the
+    /// Development admin sign-in with its rate limit. Outside Development the /dev/token and /dev/admin-token
+    /// controllers are removed from the application.
     /// </summary>
     public static IServiceCollection AddApexSecurity(this IServiceCollection services, IHostEnvironment environment)
     {
@@ -60,6 +70,11 @@ public static class ApiSecurityRegistration
         services.AddScoped<ICurrentCourier, ClaimsCurrentCourier>();
         services.AddSingleton<DevTokenIssuer>();
 
+        // The Development admin account (user-secrets only) and the rate limit on its sign-in endpoint.
+        services.AddOptions<AdminAccountOptions>().BindConfiguration(AdminAccountOptions.SectionName);
+        services.AddSingleton<DevAdminSignIn>();
+        services.AddRateLimiter(AddAdminLoginLimit);
+
         // Partner keys for the X-Api-Key filter, read from the PartnerKeys section (user-secrets in Development).
         services.AddSingleton<PartnerKeyStore>();
 
@@ -70,5 +85,42 @@ public static class ApiSecurityRegistration
             options.IncludeSubDomains = true;
         });
         return services;
+    }
+
+    /// <summary>
+    /// A fixed window of <see cref="AdminLoginPermitLimit"/> attempts per client address and minute for
+    /// /dev/admin-token; a refused attempt gets 429 ProblemDetails with Retry-After and costs no password hashing.
+    /// </summary>
+    private static void AddAdminLoginLimit(RateLimiterOptions options)
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy(AdminTokenController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = AdminLoginPermitLimit,
+                Window = AdminLoginWindow,
+                QueueLimit = 0,
+            }));
+        options.OnRejected = async (rejected, cancellationToken) =>
+        {
+            var http = rejected.HttpContext;
+            if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            {
+                http.Response.Headers.RetryAfter =
+                    ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            }
+
+            await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = http,
+                ProblemDetails =
+                {
+                    Status = StatusCodes.Status429TooManyRequests,
+                    Title = "Too many requests",
+                    Detail = "Too many sign-in attempts. Wait a minute and try again.",
+                },
+            }).ConfigureAwait(false);
+        };
     }
 }
