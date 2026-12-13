@@ -1,0 +1,146 @@
+@page "/shipments"
+@attribute [Authorize(Roles = AdminRoles.Admin)]
+@using System.Text.RegularExpressions
+@inject IAdminApiService Api
+@inject ApiErrorHandler Errors
+@inject NavigationManager Navigation
+
+<PageTitle>Shipments · ApexPost Admin</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Shipments</MudText>
+    <MudButton Href="shipments/new" Variant="Variant.Filled" Color="Color.Primary">New shipment</MudButton>
+</MudStack>
+
+<MudPaper Class="pa-3 mb-3" Elevation="0">
+    <MudStack Row="true" AlignItems="AlignItems.End" Wrap="Wrap.Wrap">
+        <MudTextField @bind-Value="_search" Label="Find by tracking number" Placeholder="APX-20000001"
+                      Immediate="true" OnKeyUp="SearchOnEnterAsync" Style="max-width: 16rem" />
+        <MudButton OnClick="SearchAsync" Disabled="_searching" Variant="Variant.Outlined">Find</MudButton>
+        <MudSelect T="ShipmentStatus?" Label="Status" Value="_status" ValueChanged="StatusChangedAsync"
+                   Clearable="true" Style="max-width: 12rem">
+            @foreach (var status in Enum.GetValues<ShipmentStatus>())
+            {
+                <MudSelectItem T="ShipmentStatus?" Value="status">@status</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField T="string" Label="City" Value="_city" ValueChanged="CityChangedAsync" DebounceInterval="400"
+                      Clearable="true" Style="max-width: 12rem" />
+    </MudStack>
+    @if (_searchMessage is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-2">@_searchMessage</MudAlert>
+    }
+</MudPaper>
+
+<ProblemAlert Problem="_problem" />
+
+<MudTable T="ShipmentResponse" @ref="_table" ServerData="LoadAsync" Dense="true" Hover="true"
+          RowsPerPage="20" Loading="_loading">
+    <HeaderContent>
+        <MudTh>Tracking number</MudTh>
+        <MudTh>City</MudTh>
+        <MudTh>Status</MudTh>
+        <MudTh>Weight</MudTh>
+        <MudTh>Latest scan</MudTh>
+        <MudTh>Created (UTC)</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd><MudLink Href="@($"shipments/{context.TrackingNumber}")">@context.TrackingNumber</MudLink></MudTd>
+        <MudTd>@context.Recipient.City</MudTd>
+        <MudTd><StatusChip Status="context.Status" /></MudTd>
+        <MudTd>@context.WeightKg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) kg</MudTd>
+        <MudTd>@(context.LatestScan is { } scan ? $"{scan.ScanType} · {scan.Location}" : "–")</MudTd>
+        <MudTd>@context.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No shipment matches these filters.</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new[] { 10, 20, 50 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private static readonly Regex TrackingNumber = new(ShipmentFormModel.TrackingNumberPattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+
+    private MudTable<ShipmentResponse> _table = default!;
+    private ShipmentStatus? _status;
+    private string? _city;
+    private string? _search;
+    private string? _searchMessage;
+    private ApiProblem? _problem;
+    private bool _loading;
+    private bool _searching;
+
+    // Server paging: the API pages (pageSize up to 50) and filters by status and city; MudTable's page is 0-based.
+    private async Task<TableData<ShipmentResponse>> LoadAsync(TableState state, CancellationToken cancellationToken)
+    {
+        _loading = true;
+        _problem = null;
+        try
+        {
+            var page = await Api.ListAsync(state.Page + 1, state.PageSize, _status, _city, cancellationToken);
+            return new TableData<ShipmentResponse> { Items = page.Items, TotalItems = page.TotalCount };
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception) && !cancellationToken.IsCancellationRequested)
+        {
+            _problem = Errors.Handle(exception);
+            return new TableData<ShipmentResponse> { Items = [], TotalItems = 0 };
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task StatusChangedAsync(ShipmentStatus? status)
+    {
+        _status = status;
+        await _table.ReloadServerData();
+    }
+
+    private async Task CityChangedAsync(string? city)
+    {
+        _city = city;
+        await _table.ReloadServerData();
+    }
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
+    {
+        if (key.Key == "Enter")
+        {
+            await SearchAsync();
+        }
+    }
+
+    // The API looks shipments up by their full tracking number (there is no partial search), so the search box
+    // opens the details page of an exact match.
+    private async Task SearchAsync()
+    {
+        var wanted = _search?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (!TrackingNumber.IsMatch(wanted))
+        {
+            _searchMessage = "Enter a full tracking number, for example APX-20000001.";
+            return;
+        }
+
+        _searching = true;
+        _searchMessage = null;
+        try
+        {
+            var shipment = await Api.GetAsync(wanted, CancellationToken.None);
+            Navigation.NavigateTo($"shipments/{shipment.TrackingNumber}");
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            var problem = Errors.Handle(exception);
+            _searchMessage = problem.Kind == ApiProblemKind.NotFound ? $"{wanted}: {problem.Message}" : null;
+            _problem = problem.Kind == ApiProblemKind.NotFound ? null : problem;
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+}

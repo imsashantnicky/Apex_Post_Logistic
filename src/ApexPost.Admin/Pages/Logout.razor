@@ -1,0 +1,15 @@
+@page "/logout"
+@attribute [AllowAnonymous]
+@inject AdminSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Signed out · ApexPost Admin</PageTitle>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // The token only lives in this circuit, so forgetting it is the whole sign-out.
+        Session.SignOut();
+        Navigation.NavigateTo(RedirectToLogin.LoginPath);
+    }
+}
