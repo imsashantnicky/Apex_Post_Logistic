@@ -1,5 +1,6 @@
 using ApexPost.Api.Composition;
 using ApexPost.Api.OpenApi;
+using ApexPost.Api.Security;
 using ApexPost.Infrastructure;
 using ApexPost.Infrastructure.Tracking;
 
@@ -36,6 +37,9 @@ if (app.Environment.IsDevelopment())
 {
     await app.PrepareDevelopmentDatabaseAsync();
 }
+
+// No browser may treat a JSON answer (which can hold user-entered text) as HTML; set first so every answer has it.
+app.UseNoSniffHeader();
 
 // Exceptions become ProblemDetails through ApiExceptionHandler; it sits above everything that can throw.
 app.UseExceptionHandler();
