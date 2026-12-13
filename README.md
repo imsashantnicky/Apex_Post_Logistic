@@ -414,6 +414,41 @@ test project write `coverage.opencover.xml` and leaves out generated code (`*/Ge
 for example `./scripts/sonar-scan.sh -p:NuGetAudit=false` (PowerShell: `-BuildArgs '-p:NuGetAudit=false'`) while a
 NuGet advisory blocks restore. Without a reachable SQL Server the SQL tests are skipped, so coverage is lower.
 
+## Observability
+
+Both hosts log through Serilog (console, a daily JSON file in `logs/`, Seq when configured) with secrets and
+recipient data masked as `***`, and trace with OpenTelemetry. That includes a `scans.upload` span and the
+`apexpost.scans.uploaded` counter. `docker compose -f docker-compose.observability.yml up -d` starts the Aspire
+dashboard (`http://localhost:18888`) and Seq (`http://localhost:8081`). Then set
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` before `dotnet run`. Conventions, the "never logged" list and
+the trace walkthrough are in [OBSERVABILITY.md](OBSERVABILITY.md).
+
+## Run the Admin panel
+
+`src/ApexPost.Admin` is a Blazor Web App (Interactive Server, MudBlazor). It works only through the API's typed
+client and has no database access. Design and choices are in [ADMIN-PANEL.md](ADMIN-PANEL.md).
+
+1. **Secrets, once.** These go in the API's user-secrets (never a file in the repository):
+
+   ```bash
+   dotnet user-jwts create --project src/ApexPost.Api        # JWT signing key, if not done yet
+   dotnet run scripts/setup-admin-secret.cs                  # admin user name + password (stored as a PBKDF2 hash)
+   ```
+
+   The documented fictional admin is user name **`admin.demo`**, with a password **you** choose when the script asks.
+   No password ships with the repository.
+2. **Run the API** (SQL Server connection as in "Run it"):
+   `dotnet run --project src/ApexPost.Api --launch-profile https` → `https://localhost:7310`
+3. **Run the Admin panel** in a second terminal:
+   `dotnet run --project src/ApexPost.Admin --launch-profile https` → `https://localhost:7148`
+4. Open `https://localhost:7148`. You are sent to `/login`; sign in with `admin.demo` and your password. The header
+   shows the session expiry, which is 30 minutes after sign-in.
+
+The panel reads only `Api:BaseUrl` (`https://localhost:7310/`) from `src/ApexPost.Admin/appsettings.json`. To see one
+trace run Admin → API → SQL, start `docker-compose.observability.yml` and set
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` for both processes (OBSERVABILITY.md). Tests:
+`dotnet test tests/ApexPost.Admin.Tests` (bUnit and unit tests, no API or database needed).
+
 ## Test results
 
 Verified on 2026-11-02 after the evaluator fixes: Windows 11, .NET SDK 10.0.402, SQL Server 2025. The Release build
@@ -666,6 +701,26 @@ In Development, `POST /dev/token` with `{ "courierId": "CR-101" }` (or `CR-102`)
 signed with the same key, for the MAUI login. It is not part of the OpenAPI documents, and outside Development the
 controller is not registered, so the route answers 404. `ApexPost.Api.http` starts with these requests and sends
 `{{courierToken}}` or `{{adminToken}}` with every call.
+
+**Admin sign-in for the Admin panel (Development only).** `POST /dev/admin-token` with
+`{ "username": "…", "password": "…" }` returns a 30-minute Admin token
+(`{ accessToken, tokenType, expiresAtUtc, username }`), signed with the same key. Wrong credentials get one generic
+401, and more than 5 attempts a minute from one address get 429 with `Retry-After`. The account lives only in the
+API's user-secrets (`Admin:Username`, `Admin:PasswordHash`). Set it once from the repository root:
+
+```bash
+# Asks for a user name and a password (not echoed, at least 12 characters), hashes the password with the API's
+# PBKDF2 hasher and stores both values with dotnet user-secrets. No password is written to a file or a command line.
+dotnet run scripts/setup-admin-secret.cs
+
+# Or print only the hash and store it yourself:
+dotnet run scripts/setup-admin-secret.cs -- --hash-only
+dotnet user-secrets set "Admin:Username" "<user name>" --project src/ApexPost.Api
+dotnet user-secrets set "Admin:PasswordHash" "<printed hash>" --project src/ApexPost.Api
+```
+
+Like `/dev/token`, the endpoint is not in the OpenAPI documents, so the contracts and the NSwag client are
+unchanged. Outside Development it answers 404.
 
 The tests in `tests/ApexPost.Api.Tests/Security` cover 401 (missing, expired, bad signature, wrong issuer or audience,
 malformed), 403 (wrong role, other courierId, no courierId claim), success for each role and `/dev/token`.

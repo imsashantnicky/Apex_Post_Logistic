@@ -1,0 +1,189 @@
+@page "/shipments/{TrackingNumber}"
+@attribute [Authorize(Roles = AdminRoles.Admin)]
+@using System.Globalization
+@inject IAdminApiService Api
+@inject ApiErrorHandler Errors
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@TrackingNumber · ApexPost Admin</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Shipment @TrackingNumber</MudText>
+<MudLink Href="shipments" Class="mb-3 d-block">Back to shipments</MudLink>
+
+<ProblemAlert Problem="_problem" OnReload="LoadAsync" />
+
+@if (_shipment is { } shipment)
+{
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudCard>
+                <MudCardContent>
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <StatusChip Status="shipment.Status" />
+                        <MudText Typo="Typo.caption">version @shipment.Version</MudText>
+                    </MudStack>
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <tbody>
+                            <tr><th>Recipient</th><td>@shipment.Recipient.Name</td></tr>
+                            <tr><th>Phone</th><td>@shipment.Recipient.Phone</td></tr>
+                            <tr><th>Address</th><td>@shipment.Recipient.Address, @shipment.Recipient.City</td></tr>
+                            <tr><th>Weight</th><td>@shipment.WeightKg.ToString("0.0", Invariant) kg</td></tr>
+                            <tr><th>Created</th><td>@shipment.CreatedAtUtc.ToString(Minute, Invariant) UTC</td></tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Href="@($"shipments/{shipment.TrackingNumber}/edit")" Variant="Variant.Outlined"
+                               Disabled="IsFinal(shipment.Status)">Edit</MudButton>
+                    <MudButton OnClick="DeleteAsync" Color="Color.Error" Variant="Variant.Outlined"
+                               Disabled="_saving || shipment.Status != ShipmentStatus.Created" data-testid="delete">
+                        Delete
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudCard>
+                <MudCardContent>
+                    <MudText Typo="Typo.h6">Change status</MudText>
+                    @if (IsFinal(shipment.Status))
+                    {
+                        <MudText Typo="Typo.body2">@shipment.Status is final; the status cannot change.</MudText>
+                    }
+                    else
+                    {
+                        <MudSelect T="ShipmentStatus" @bind-Value="_nextStatus" Label="New status">
+                            @foreach (var status in Later(shipment.Status))
+                            {
+                                <MudSelectItem T="ShipmentStatus" Value="status">@status</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton OnClick="ChangeStatusAsync" Disabled="_saving || _nextStatus <= shipment.Status"
+                                   Variant="Variant.Filled" Color="Color.Primary" Class="mt-3">
+                            @if (_saving)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                            }
+                            Change status
+                        </MudButton>
+                    }
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h6" Class="mt-6 mb-2">Scans</MudText>
+    <MudTable Items="_scans" Dense="true" Hover="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>Scanned (UTC)</MudTh>
+            <MudTh>Type</MudTh>
+            <MudTh>Courier</MudTh>
+            <MudTh>Location</MudTh>
+            <MudTh>Notes</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.ScannedAtUtc.ToString(Minute, Invariant)</MudTd>
+            <MudTd>@context.ScanType</MudTd>
+            <MudTd>@context.CourierId</MudTd>
+            <MudTd>@context.Location</MudTd>
+            <MudTd>@context.Notes</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>No scans yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+else if (_problem is null)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+
+@code {
+    private ShipmentResponse? _shipment;
+    private IReadOnlyList<ScanResponse> _scans = [];
+    private ShipmentStatus _nextStatus;
+    private ApiProblem? _problem;
+    private bool _saving;
+
+    /// <summary>The shipment shown.</summary>
+    [Parameter]
+    public string TrackingNumber { get; set; } = string.Empty;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private const string Minute = "yyyy-MM-dd HH:mm";
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    private static IEnumerable<ShipmentStatus> Later(ShipmentStatus current) =>
+        Enum.GetValues<ShipmentStatus>().Where(status => status > current);
+
+    private static bool IsFinal(ShipmentStatus status) =>
+        status is ShipmentStatus.Delivered or ShipmentStatus.Failed;
+
+    private async Task LoadAsync()
+    {
+        _problem = null;
+        try
+        {
+            var shipment = Api.GetAsync(TrackingNumber, CancellationToken.None);
+            var scans = Api.GetScansAsync(TrackingNumber, CancellationToken.None);
+            await Task.WhenAll(shipment, scans);
+            (_shipment, _scans) = (await shipment, await scans);
+            _nextStatus = _shipment.Status;
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            _shipment = null;
+            _problem = Errors.Handle(exception);
+        }
+    }
+
+    private async Task ChangeStatusAsync()
+    {
+        await RunAsync(async () =>
+        {
+            _shipment = await Api.ChangeStatusAsync(TrackingNumber, _nextStatus, CancellationToken.None);
+            Snackbar.Add($"{TrackingNumber} is now {_shipment.Status}.", Severity.Success);
+        });
+    }
+
+    private async Task DeleteAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<ConfirmDialog>("Delete shipment", new DialogParameters<ConfirmDialog>
+        {
+            { dialog => dialog.Message, $"Delete shipment {TrackingNumber}? This cannot be undone." },
+        });
+        if (await dialog.Result is not { Canceled: false })
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await Api.DeleteAsync(TrackingNumber, CancellationToken.None);
+            Snackbar.Add($"Shipment {TrackingNumber} deleted.", Severity.Success);
+            Navigation.NavigateTo("shipments");
+        });
+    }
+
+    // Disables the buttons while a change is sent and shows any API failure on the page.
+    private async Task RunAsync(Func<Task> change)
+    {
+        _saving = true;
+        _problem = null;
+        try
+        {
+            await change();
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            _problem = Errors.Handle(exception);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

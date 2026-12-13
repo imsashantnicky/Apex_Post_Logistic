@@ -51,6 +51,7 @@ docs/WEEK5-CONTEXT.md
 
 # Week 6: diagnostics dumps and traces, local env files, logs, SonarQube scanner and coverage output
 *.dmp
+dumps/
 *.gcdump
 *.nettrace
 .env

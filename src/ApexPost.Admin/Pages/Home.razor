@@ -1,0 +1,48 @@
+@page "/"
+@attribute [Authorize(Roles = AdminRoles.Admin)]
+@inject IAdminApiService Api
+@inject ApiErrorHandler Errors
+
+<PageTitle>Dashboard · ApexPost Admin</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Dashboard</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Shipments by status, counted by the API.</MudText>
+
+<ProblemAlert Problem="_problem" />
+
+@if (_counts is null && _problem is null)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else if (_counts is not null)
+{
+    <MudGrid>
+        @foreach (var (status, count) in _counts)
+        {
+            <MudItem xs="6" sm="4" md="2">
+                <MudPaper Class="pa-4" Elevation="1">
+                    <StatusChip Status="status" />
+                    <MudText Typo="Typo.h4" data-testid="@($"count-{status}")">@count</MudText>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+    <MudText Class="mt-4">Total: @_counts.Values.Sum() shipments</MudText>
+}
+
+@code {
+    private IReadOnlyDictionary<ShipmentStatus, int>? _counts;
+    private ApiProblem? _problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _counts = await Api.CountByStatusAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (ApiErrorHandler.IsApiFailure(exception))
+        {
+            _problem = Errors.Handle(exception);
+        }
+    }
+}

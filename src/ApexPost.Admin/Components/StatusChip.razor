@@ -1,0 +1,16 @@
+@* A shipment status as a coloured chip: in progress blue, Delivered green, Failed red, Created grey. *@
+<MudChip T="string" Size="Size.Small" Color="ColorOf(Status)" Variant="Variant.Text">@Status</MudChip>
+
+@code {
+    /// <summary>The status to show.</summary>
+    [Parameter]
+    public ShipmentStatus Status { get; set; }
+
+    private static Color ColorOf(ShipmentStatus status) => status switch
+    {
+        ShipmentStatus.Delivered => Color.Success,
+        ShipmentStatus.Failed => Color.Error,
+        ShipmentStatus.Created => Color.Default,
+        _ => Color.Info,
+    };
+}

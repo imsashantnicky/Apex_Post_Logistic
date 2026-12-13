@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ApexPost.Application.Abstractions;
 using ApexPost.Domain.Tracking;
 
 namespace ApexPost.Api.Contracts.V1;
@@ -7,6 +8,7 @@ namespace ApexPost.Api.Contracts.V1;
 /// The body of PUT /api/shipments/{trackingNumber}: the new recipient and weight. The tracking number comes from
 /// the route and cannot change.
 /// </summary>
+[SensitiveData]
 public sealed class UpdateShipmentRequest
 {
     /// <summary>Who receives the shipment.</summary>

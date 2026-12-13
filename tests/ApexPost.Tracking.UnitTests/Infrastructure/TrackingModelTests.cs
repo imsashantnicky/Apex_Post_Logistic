@@ -83,9 +83,15 @@ public sealed class TrackingModelTests
         });
         using var scope = provider.CreateScope();
 
-        Assert.IsType<ShipmentTrackingService>(scope.ServiceProvider.GetRequiredService<IShipmentTrackingService>());
+        Assert.IsType<InstrumentedShipmentTrackingService>(
+            scope.ServiceProvider.GetRequiredService<IShipmentTrackingService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ShipmentTrackingService>());
         Assert.All(
-            new[] { typeof(TrackingDbContext), typeof(ITrackedShipmentRepository), typeof(ITrackingUnitOfWork) },
+            new[]
+            {
+                typeof(TrackingDbContext), typeof(ITrackedShipmentRepository), typeof(ITrackingUnitOfWork),
+                typeof(ShipmentTrackingService), typeof(IShipmentTrackingService),
+            },
             type => Assert.Equal(
                 ServiceLifetime.Scoped,
                 services.Single(descriptor => descriptor.ServiceType == type).Lifetime));
