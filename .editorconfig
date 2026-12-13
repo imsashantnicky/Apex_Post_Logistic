@@ -23,8 +23,8 @@ dotnet_sort_system_directives_first = true
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
 
-# SAST false positives (SECURITY-FINDINGS.md S-05 to S-08). Each entry names its files, never a whole project.
-# CA5394: deterministic Random for fictional development data; a seed must repeat the same 48 transactions.
+# SAST false positives (SECURITY-FINDINGS.md S-05 to S-09). Each entry is as narrow as its finding.
+# CA5394: deterministic Random for fictional development data; a seed must repeat the same history.
 [src/ApexPost.Infrastructure/Persistence/Seeding/DevelopmentHistory.cs]
 dotnet_diagnostic.CA5394.severity = none
 
