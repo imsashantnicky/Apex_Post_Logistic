@@ -23,6 +23,28 @@ dotnet_sort_system_directives_first = true
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
 
+# SAST false positives (SECURITY-FINDINGS.md S-05 to S-09). Each entry is as narrow as its finding.
+# CA5394: deterministic Random for fictional development data; a seed must repeat the same history.
+[src/ApexPost.Infrastructure/Persistence/Seeding/DevelopmentHistory.cs]
+dotnet_diagnostic.CA5394.severity = none
+
+# CA5394: Random only simulates upload delays and failures in the offline harness; no security decision uses it.
+[src/Courier/ApexPost.Courier.Offline/Outbox/FakeShipmentUploader.cs]
+dotnet_diagnostic.CA5394.severity = none
+
+# CA5394: tests pick fictional tracking numbers and scan orders at random; nothing secret depends on them.
+[tests/**/*.cs]
+dotnet_diagnostic.CA5394.severity = none
+
+# CA2100: test helpers run constant SQL (role set-up, EXECUTE AS, permission probes from InlineData); no user input.
+[tests/ApexPost.IntegrationTests/{Support/ImpersonatingInterceptor.cs,Support/LeastPrivilegeFactory.cs,Support/RawSql.cs,Sql/LeastPrivilegeTests.cs}]
+dotnet_diagnostic.CA2100.severity = none
+
+# CA5405: the test lifetime validator checks expiry and not-before against the fake clock and throws on failure;
+# the analyzer only sees that every returning path returns true.
+[tests/ApexPost.Api.Tests/Support/ApiFactory.cs]
+dotnet_diagnostic.CA5405.severity = none
+
 # EF Core writes the migrations, so analyzers skip them as generated code.
 [src/ApexPost.Infrastructure/Persistence/Migrations/*.cs]
 generated_code = true
