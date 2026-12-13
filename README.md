@@ -387,6 +387,33 @@ Week 5 run on 2026-11-15 (Windows 11, SQL Server reachable), Release build with 
 | `Category=Integration` | 757 | 0 | 0 |
 | `Category!=Measurement` (all of CI) | 1,860 | 0 | 0 |
 
+## Running SonarQube
+
+A local SonarQube Community Edition server analyses the solution together with test coverage. It needs Docker; the
+scanner tools come from [dotnet-tools.json](dotnet-tools.json) (`dotnet-sonarscanner`, plus `dotnet-coverage` for
+ad-hoc coverage files).
+
+1. Start the server: `docker compose -f docker-compose.sonar.yml up -d`, then open <http://localhost:9000>
+   (first sign-in `admin` / `admin`, SonarQube asks for a new password). Projects and settings survive restarts in
+   named volumes.
+2. Create a token under *My Account > Security* and put it in the `SONAR_TOKEN` environment variable of your shell
+   only. The token is never written to a file in this repository.
+3. Run the scan from the repository root:
+
+```bash
+# PowerShell:  $env:SONAR_TOKEN = "<token>";  ./scripts/sonar-scan.ps1
+export SONAR_TOKEN="<token>"
+./scripts/sonar-scan.sh
+```
+
+The script runs `sonarscanner begin` (project key `apexpost`, host `http://localhost:9000`), builds the solution,
+runs the tests with `--filter "Category!=Measurement"` and coverlet coverage, and ends with `sonarscanner end`; the
+result is at <http://localhost:9000/dashboard?id=apexpost>. [coverage.runsettings](coverage.runsettings) makes each
+test project write `coverage.opencover.xml` and leaves out generated code (`*/Generated/*`, EF Core `Migrations`,
+`*.g.cs`); `sonar.exclusions` skips the same folders plus `wwwroot/lib`. Extra build arguments are passed through,
+for example `./scripts/sonar-scan.sh -p:NuGetAudit=false` (PowerShell: `-BuildArgs '-p:NuGetAudit=false'`) while a
+NuGet advisory blocks restore. Without a reachable SQL Server the SQL tests are skipped, so coverage is lower.
+
 ## Test results
 
 Verified on 2026-11-02 after the evaluator fixes: Windows 11, .NET SDK 10.0.402, SQL Server 2025. The Release build
