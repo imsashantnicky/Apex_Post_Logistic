@@ -7,9 +7,10 @@
 # Usage:   export SONAR_TOKEN=<token from My Account > Security>
 #          ./scripts/sonar-scan.sh [extra dotnet build arguments, e.g. -p:NuGetAudit=false]
 # Env:     SONAR_HOST_URL (default http://localhost:9000)
+# Arguments use the "-k:" / "-d:" form: Git Bash on Windows rewrites arguments that start with "/" as paths.
 set -euo pipefail
 
-PROJECT_KEY="apexpost"
+PROJECT_KEY="ApexPost"
 HOST_URL="${SONAR_HOST_URL:-http://localhost:9000}"
 SOLUTION="Apex_Post_Logistic.slnx"
 RESULTS_DIR="TestResults/sonar"
@@ -29,11 +30,11 @@ dotnet tool restore
 
 echo "==> Begin analysis"
 dotnet dotnet-sonarscanner begin \
-  /k:"$PROJECT_KEY" \
-  /d:sonar.host.url="$HOST_URL" \
-  /d:sonar.token="$SONAR_TOKEN" \
-  /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
-  /d:sonar.exclusions="**/Generated/**,**/Migrations/**,**/wwwroot/lib/**"
+  -k:"$PROJECT_KEY" \
+  -d:sonar.host.url="$HOST_URL" \
+  -d:sonar.token="$SONAR_TOKEN" \
+  -d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
+  -d:sonar.exclusions="**/Generated/**,**/Migrations/**,**/wwwroot/lib/**"
 
 echo "==> Build"
 dotnet build "$SOLUTION" -c Release "$@"
@@ -43,6 +44,6 @@ dotnet test "$SOLUTION" -c Release --no-build --filter "Category!=Measurement" \
   --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory "$RESULTS_DIR"
 
 echo "==> End analysis"
-dotnet dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+dotnet dotnet-sonarscanner end -d:sonar.token="$SONAR_TOKEN"
 
 echo "Done. Open $HOST_URL/dashboard?id=$PROJECT_KEY"

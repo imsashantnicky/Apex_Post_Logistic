@@ -406,9 +406,9 @@ export SONAR_TOKEN="<token>"
 ./scripts/sonar-scan.sh
 ```
 
-The script runs `sonarscanner begin` (project key `apexpost`, host `http://localhost:9000`), builds the solution,
+The script runs `sonarscanner begin` (project key `ApexPost`, host `http://localhost:9000`), builds the solution,
 runs the tests with `--filter "Category!=Measurement"` and coverlet coverage, and ends with `sonarscanner end`; the
-result is at <http://localhost:9000/dashboard?id=apexpost>. [coverage.runsettings](coverage.runsettings) makes each
+result is at <http://localhost:9000/dashboard?id=ApexPost>. [coverage.runsettings](coverage.runsettings) makes each
 test project write `coverage.opencover.xml` and leaves out generated code (`*/Generated/*`, EF Core `Migrations`,
 `*.g.cs`); `sonar.exclusions` skips the same folders plus `wwwroot/lib`. Extra build arguments are passed through,
 for example `./scripts/sonar-scan.sh -p:NuGetAudit=false` (PowerShell: `-BuildArgs '-p:NuGetAudit=false'`) while a

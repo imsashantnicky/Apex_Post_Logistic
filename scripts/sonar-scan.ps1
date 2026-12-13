@@ -19,7 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ProjectKey = 'apexpost'
+$ProjectKey = 'ApexPost'
 $Solution = 'Apex_Post_Logistic.slnx'
 $ResultsDir = 'TestResults/sonar'
 
