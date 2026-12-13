@@ -42,18 +42,34 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
     private const string BodyColumn = "_";
 
     private readonly CourierDatabase _database;
+    private readonly IScanFieldKeySource? _keys;
+    private IScanFieldCipher? _cipher;
 
-    /// <summary>Creates a repository over an open database. The caller keeps ownership of the database.</summary>
+    /// <summary>
+    /// Creates a repository over an open database that stores notes and location as they are (console harness,
+    /// tests). The caller keeps ownership of the database.
+    /// </summary>
     public CouchbaseScanRepository(CourierDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
         _database = database;
     }
 
+    /// <summary>
+    /// Creates a repository that encrypts notes and location with AES-GCM (<see cref="AesGcmScanFieldCipher"/>)
+    /// under the key from <paramref name="keys"/>. The courier app uses this one (MOBILE-SECURITY.md).
+    /// </summary>
+    public CouchbaseScanRepository(CourierDatabase database, IScanFieldKeySource keys)
+        : this(database)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        _keys = keys;
+    }
+
     /// <inheritdoc />
     /// <exception cref="ArgumentException">The scan id is not of the form <c>scan::{Guid}</c>.</exception>
     /// <exception cref="InvalidOperationException">A scan with the same id already exists.</exception>
-    public Task CreateAsync(ShipmentScan scan, CancellationToken ct)
+    public async Task CreateAsync(ShipmentScan scan, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scan);
         ct.ThrowIfCancellationRequested();
@@ -62,25 +78,25 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
             throw new ArgumentException($"Scan id must look like '{ScanIds.Prefix}{{guid}}'.", nameof(scan));
         }
 
+        var cipher = await CipherAsync(ct).ConfigureAwait(false);
         var collection = _database.GetDefaultCollection();
         if (collection.GetDocument(scan.Id) is not null
-            || !collection.Save(ScanDocumentMapper.ToDocument(scan), ConcurrencyControl.FailOnConflict))
+            || !collection.Save(ScanDocumentMapper.ToDocument(scan, cipher), ConcurrencyControl.FailOnConflict))
         {
             throw new InvalidOperationException($"A scan with id '{scan.Id}' already exists.");
         }
-
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
     /// <remarks>
     /// A key-value lookup by document id; no query runs. An invalid id returns <see langword="null"/>.
     /// </remarks>
-    public Task<ShipmentScan?> GetByIdAsync(string id, CancellationToken ct)
+    public async Task<ShipmentScan?> GetByIdAsync(string id, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        var cipher = await CipherAsync(ct).ConfigureAwait(false);
         var document = Find(id);
-        return Task.FromResult(document is null ? null : ScanDocumentMapper.FromDocument(document));
+        return document is null ? null : ScanDocumentMapper.FromDocument(document, cipher);
     }
 
     /// <inheritdoc />
@@ -89,16 +105,16 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
     /// even when it was <see cref="SyncStatus.Synced"/> before.
     /// </remarks>
     /// <exception cref="KeyNotFoundException">No scan with this id exists.</exception>
-    public Task UpdateAsync(ShipmentScan scan, CancellationToken ct)
+    public async Task UpdateAsync(ShipmentScan scan, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scan);
         ct.ThrowIfCancellationRequested();
+        var cipher = await CipherAsync(ct).ConfigureAwait(false);
         var document = Find(scan.Id) ?? throw new KeyNotFoundException($"No scan with id '{scan.Id}' exists.");
 
-        var mutable = ScanDocumentMapper.Write(document.ToMutable(), scan);
+        var mutable = ScanDocumentMapper.Write(document.ToMutable(), scan, cipher);
         mutable.SetString(ScanDocumentMapper.SyncStatusField, nameof(SyncStatus.Pending));
         _database.GetDefaultCollection().Save(mutable);
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -117,9 +133,10 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
 
     /// <inheritdoc />
     /// <remarks>Ordered oldest first by <c>scannedAtUtc</c>.</remarks>
-    public Task<IReadOnlyList<ShipmentScan>> ListAllAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<ShipmentScan>> ListAllAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        var cipher = await CipherAsync(ct).ConfigureAwait(false);
         using var query = _database.CreateQuery(ListAllQuery);
         query.Parameters = new Parameters().SetString(TypeParameter, ScanDocumentMapper.TypeValue);
         using var results = query.Execute();
@@ -130,10 +147,10 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
             ct.ThrowIfCancellationRequested();
             var id = row.GetString(IdColumn) ?? throw new FormatException("A query row has no id.");
             var body = row.GetDictionary(BodyColumn) ?? throw new FormatException($"Row '{id}' has no body.");
-            scans.Add(ScanDocumentMapper.FromDictionary(id, body));
+            scans.Add(ScanDocumentMapper.FromDictionary(id, body, cipher));
         }
 
-        return Task.FromResult<IReadOnlyList<ShipmentScan>>(scans);
+        return scans;
     }
 
     /// <inheritdoc />
@@ -163,34 +180,36 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
     /// The value is bound as <c>$trackingNumber</c>, never inserted into the query text, so an input such as
     /// <c>APX-00000000' OR '1'='1</c> is compared as one plain string and matches nothing.
     /// </remarks>
-    public Task<IReadOnlyList<ShipmentScan>> GetByTrackingNumberAsync(string trackingNumber, CancellationToken ct)
+    public async Task<IReadOnlyList<ShipmentScan>> GetByTrackingNumberAsync(
+        string trackingNumber,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(trackingNumber);
         ct.ThrowIfCancellationRequested();
         using var query = _database.CreateQuery(ByTrackingNumberQuery);
         query.Parameters = new Parameters()
             .SetString(TrackingNumberParameter, trackingNumber.Trim().ToUpperInvariant());
-        return Task.FromResult<IReadOnlyList<ShipmentScan>>(ReadScans(query, ct));
+        return ReadScans(query, await CipherAsync(ct).ConfigureAwait(false), ct);
     }
 
     /// <inheritdoc />
     /// <remarks>Ordered oldest first by <c>scannedAtUtc</c>, so the outbox uploads in recording order.</remarks>
-    public Task<IReadOnlyList<ShipmentScan>> GetPendingAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<ShipmentScan>> GetPendingAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         using var query = _database.CreateQuery(BySyncStatusQuery);
         query.Parameters = PendingParameters();
-        return Task.FromResult<IReadOnlyList<ShipmentScan>>(ReadScans(query, ct));
+        return ReadScans(query, await CipherAsync(ct).ConfigureAwait(false), ct);
     }
 
     /// <inheritdoc />
     /// <remarks>Uses the same indexed query as <see cref="GetPendingAsync"/> with <c>$syncStatus</c> = Failed.</remarks>
-    public Task<IReadOnlyList<ShipmentScan>> GetFailedAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<ShipmentScan>> GetFailedAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         using var query = _database.CreateQuery(BySyncStatusQuery);
         query.Parameters = new Parameters().SetString(SyncStatusParameter, nameof(SyncStatus.Failed));
-        return Task.FromResult<IReadOnlyList<ShipmentScan>>(ReadScans(query, ct));
+        return ReadScans(query, await CipherAsync(ct).ConfigureAwait(false), ct);
     }
 
     /// <inheritdoc />
@@ -245,7 +264,7 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
     private static Parameters PendingParameters() =>
         new Parameters().SetString(SyncStatusParameter, nameof(SyncStatus.Pending));
 
-    private static List<ShipmentScan> ReadScans(IQuery query, CancellationToken ct)
+    private static List<ShipmentScan> ReadScans(IQuery query, IScanFieldCipher cipher, CancellationToken ct)
     {
         using var results = query.Execute();
         var scans = new List<ShipmentScan>();
@@ -253,10 +272,23 @@ public sealed class CouchbaseScanRepository : IScanRepository, IScanQueries, ISc
         {
             ct.ThrowIfCancellationRequested();
             var id = row.GetString(IdColumn) ?? throw new FormatException("A query row has no id.");
-            scans.Add(ScanDocumentMapper.FromDictionary(id, row));
+            scans.Add(ScanDocumentMapper.FromDictionary(id, row, cipher));
         }
 
         return scans;
+    }
+
+    // The key is read once (SecureStorage is asynchronous) and the cipher is kept for the life of the repository.
+    private async ValueTask<IScanFieldCipher> CipherAsync(CancellationToken ct)
+    {
+        if (_cipher is null)
+        {
+            _cipher = _keys is null
+                ? PlainScanFieldCipher.Instance
+                : new AesGcmScanFieldCipher(await _keys.GetOrCreateKeyAsync(ct).ConfigureAwait(false));
+        }
+
+        return _cipher;
     }
 
     private Document? Find(string id) =>
