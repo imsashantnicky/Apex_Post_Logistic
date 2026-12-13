@@ -22,6 +22,9 @@ public sealed class ShipmentTrackingService(
     private const string UnknownTrackingNumber = "Unknown tracking number.";
     private const string NotACourier = "Only a signed-in courier can upload scans.";
 
+    // REPRO (week6-debug-repro, never merged) D-3: the leaking cache, see UploadAsync.
+    private static readonly Dictionary<string, ScanUpload[]> UploadedBatches = new(StringComparer.Ordinal);
+
     public Task<PagedResult<ShipmentView>> ListAsync(
         int page,
         int pageSize,
@@ -146,6 +149,13 @@ public sealed class ShipmentTrackingService(
         string? onlyShipment,
         CancellationToken cancellationToken)
     {
+        // REPRO (week6-debug-repro, never merged) D-3: memory leak. A static "recently uploaded" cache keeps every
+        // batch for the life of the process: nothing ever removes an entry, and the static field roots them all.
+        lock (UploadedBatches)
+        {
+            UploadedBatches[string.Join('|', scans.Select(scan => scan.ScanId))] = [.. scans];
+        }
+
         try
         {
             return await UploadOnceAsync(scans, onlyShipment, cancellationToken).ConfigureAwait(false);
