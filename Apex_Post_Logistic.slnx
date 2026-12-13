@@ -22,6 +22,7 @@
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <File Path="tests/Common/SqlTestServer.cs" />
+    <Project Path="tests/ApexPost.Admin.Tests/ApexPost.Admin.Tests.csproj" />
     <Project Path="tests/ApexPost.Api.Tests/ApexPost.Api.Tests.csproj" />
     <Project Path="tests/ApexPost.Courier.Offline.Tests/ApexPost.Courier.Offline.Tests.csproj" />
     <Project Path="tests/ApexPost.IntegrationTests/ApexPost.IntegrationTests.csproj" />
