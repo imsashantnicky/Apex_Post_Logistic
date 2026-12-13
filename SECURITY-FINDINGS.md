@@ -28,7 +28,7 @@ second reported CA5394.
 | ID | Tool | Category | File:Line | Severity | Status | Fix commit | Reasoning |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S-01 | NuGet audit (NU1903) | Vulnerable dependency | `src/ApexPost.Api/ApexPost.Api.csproj:23` (transitive `Microsoft.Bcl.Cryptography` 10.0.2 via SqlClient 6.1.7 → IdentityModel 8.19.2) | High (GHSA-jhxf-6qff-p2jg) | fixed | `a66f509`, test `26a317c` | The API pins the patched 10.0.16. After the fix, 21 of 21 projects report no vulnerable package, and restore works again with NuGetAudit on. Regression test: `PatchedDependencyTests` fails when the version drops below 10.0.0.16; checked by lowering the pin to 10.0.2. |
-| S-02 | Manual review | XSS (content sniffing) | `src/ApexPost.Api/Program.cs:42` (pipeline had no `X-Content-Type-Options`) | Low | fixed | `d24e55a` | The API returns user-entered text (recipient name, address, scan notes) and echoes rule messages in ProblemDetails (`ApiExceptionHandler.cs:53`). Without `nosniff`, a browser may sniff a JSON body as HTML. `NoSniffHeader` now sets the header on response start, so it survives the exception handler. Regression test: `NoSniffHeaderTests` (5 cases: 200, 400, 500, 404, 401) all fail without the middleware. |
+| S-02 | Manual review | XSS (content sniffing) | `src/ApexPost.Api/Program.cs:42` (pipeline had no `X-Content-Type-Options`) | Low | fixed | `d24e55a` | The API returns user-entered text (recipient name, address, scan notes) and echoes rule messages in ProblemDetails (`ApiExceptionHandler.cs:53`). Without `nosniff`, a browser may sniff a JSON body as HTML. `NoSniffHeader` set the header on response start, so it survives the exception handler. It was later merged into `ApiSecurityHeaders` (S-11, `19d9ca8`). Regression test: originally `NoSniffHeaderTests` (5 cases: 200, 400, 500, 404, 401), which all failed without the middleware; now `ApiSecurityHeadersTests`. |
 | S-03 | Manual review | Insecure storage | `src/Courier/ApexPost.Courier.Offline/CourierDatabase.cs:42` | Low | accepted risk | – | The offline scan store (Couchbase Lite Community) is not encrypted. Encryption is an Enterprise feature. A scan holds a tracking number, courier id, location, scan time and optional notes. Tokens are never stored there: they are in `SecureStorage` (`src/Mobile/ApexPost.Courier/Security/SecureStorageTokenStore.cs:25`). The data sits in the app's private folder, which other apps cannot read on a non-rooted device. Synced scans stay on the device until deleted. Adding a purge of old synced scans would reduce the exposure (follow-up). |
 | S-04 | Git history review | Hardcoded secret | `.github/workflows/ci.yml:21` | Low | accepted risk | – | The SQL Server password of the CI container is `Ci-<run id>-<attempt>-aA1!`. Anyone who can see the run can derive it. It only opens a throw-away container on the CI runner's localhost, which lives for one run and holds only test data. A random password would need a step before the service container starts, which GitHub Actions does not offer. |
 | S-05 | CA5394 | Insecure randomness | `src/ApexPost.Infrastructure/Persistence/Seeding/DevelopmentHistory.cs:80` (14 hits, lines 80–210) | – | false positive | `bb17546` | A seeded `Random` builds fictional development history. It must be repeatable, so a cryptographic generator is wrong here. Seeding runs only in Development. Off in `.editorconfig` for this file only. |
@@ -36,6 +36,8 @@ second reported CA5394.
 | S-07 | CA5394 | Insecure randomness | `tests/ApexPost.Api.Tests/Support/ApiClient.cs:26`, `tests/ApexPost.IntegrationTests/Tracking/TrackingRepositorySqlTests.cs:197,233`, `tests/ApexPost.IntegrationTests/Tracking/TrackingSqlTests.cs:134` | – | false positive | `bb17546` | Test code picks fictional tracking numbers and orders at random to avoid collisions; nothing secret. Off under `tests/**`. |
 | S-08 | CA2100 | SQL injection | `tests/ApexPost.IntegrationTests/Support/RawSql.cs:12,22,36`, `Support/ImpersonatingInterceptor.cs:12,22`, `Support/LeastPrivilegeFactory.cs:68`, `Sql/LeastPrivilegeTests.cs:134` | – | false positive | `bb17546` | Test helpers run constant SQL: role set-up, `EXECUTE AS USER` with a constant user name, and permission probes from `[InlineData]`. No request or user input reaches them. Off for these four files only. |
 | S-09 | CA5405 | Token validation | `tests/ApexPost.Api.Tests/Support/ApiFactory.cs:96` | – | false positive | `bb17546` | The test lifetime validator checks expiry and not-before against the fake clock and throws on failure. The analyzer only sees that every path that returns, returns `true`. Production uses the default validator. Off for this file only. |
+| S-10 | Manual review (Burp plan B-H7) | Insecure cookie | `src/ApexPost.Web/Composition/WebRegistration.cs:38` (antiforgery cookie used the framework default) | Low | fixed | `10a2d5e` | The antiforgery cookie was `HttpOnly` and `SameSite=Strict` but **not `Secure`**, so a browser would also send it over plain HTTP. `AddAntiforgery` now sets `SecurePolicy=Always`, the same flags as the auth cookie. Regression test: `CookieFlagTests.LoginPage_AntiforgeryCookie_IsHttpOnlySecureAndSameSiteStrict` fails without the fix (`path=/; samesite=strict; httponly`). |
+| S-11 | Manual review (Burp plan B-H2 to B-H4) | Missing security headers | `src/ApexPost.Api/Program.cs:42` | Low | fixed | `19d9ca8` | `SecurityHeadersMiddleware` exists only in the Web app; the API sent `nosniff` only. `ApiSecurityHeaders` adds `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Swagger UI, which exists in Development only, keeps every header except the CSP. Regression test: `ApiSecurityHeadersTests` (6 cases). |
 
 **No code suppressions:** there is no `[SuppressMessage]`, no `#pragma` and no `NoWarn`. Each false positive is turned
 off in [.editorconfig](.editorconfig) for the narrowest set of files, with the reason as a comment. A new CA2100, CA3xxx
@@ -109,8 +111,60 @@ from `dotnet user-jwts`.
 | Finding | Test | Proof that it guards the fix |
 | --- | --- | --- |
 | S-01 | `tests/ApexPost.Api.Tests/Security/PatchedDependencyTests.cs` | Pin lowered to 10.0.2 → fails with "Microsoft.Bcl.Cryptography 10.0.0.2 is below 10.0.0.16"; restored → passes |
-| S-02 | `tests/ApexPost.Api.Tests/Security/NoSniffHeaderTests.cs` (5 cases) | `UseNoSniffHeader()` removed → 5 failed; restored → 5 passed |
+| S-02, S-11 | `tests/ApexPost.Api.Tests/Security/ApiSecurityHeadersTests.cs` (6 cases) | `UseApiSecurityHeaders()` removed → 6 failed; restored → 6 passed (the original `NoSniffHeaderTests` were checked the same way: 5 failed) |
+| S-10 | `tests/ApexPost.IntegrationTests/Security/CookieFlagTests.cs` (2 cases) | Fix stashed → antiforgery case failed; restored → passed |
 | S-05 to S-09 | The build itself | Security rules are errors; a new hit outside the named files breaks `dotnet build` |
 
 Full run after the fixes (Release, `--filter "Category!=Measurement"`, SQL Server reachable, NuGetAudit on): build 0 warnings,
-**1,998 passed, 0 failed, 0 skipped** (1,992 before plus the 6 new security tests).
+**1,998 passed, 0 failed, 0 skipped** on `week6-sast` (1,992 before plus the 6 new security tests). On `week6-burp`, after
+S-10, S-11 and the Burp tests: **2,014 passed, 0 failed, 0 skipped**.
+
+## 5. Burp testing
+
+The plan, with the full requests, headers and bodies, is in
+[docs/week6/burp/BURP-PLAN.md](docs/week6/burp/BURP-PLAN.md). It runs on localhost only:
+API `https://localhost:7310`, Web `https://localhost:7242`.
+"Vulnerable?" and "Re-test result" come from the code review and from the automated test named in the plan. Each was
+run on branch `week6-burp` and passed after the fixes. "Actual" and "Screenshot" are filled in from the manual Burp run.
+
+| Test ID | Request | Expected | Actual | Vulnerable? | Fix commit | Re-test result | Screenshot |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B-A1 | API `GET /api/v2/shipments/APX-20000001`, no `Authorization` | 401 ProblemDetails, `WWW-Authenticate: Bearer` | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A2 | Same, expired token (`dotnet user-jwts … --expires-on <past>`) | 401 "token has expired" | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A3 | Same, `alg=none` token with empty signature | 401 "not valid" | TODO | No | – | Pass (`TokenTamperingTests`) | TODO |
+| B-A4 | `POST /api/v1/shipments`, courier token with role edited to Admin, signature kept | 401, nothing created | TODO | No | – | Pass (`TokenTamperingTests`) | TODO |
+| B-A5 | `GET /api/v2/shipments`, last signature character changed | 401 | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A6 | `GET /api/v2/partner/shipments/APX-20000001`, no `X-Api-Key` | 401, `WWW-Authenticate: ApiKey` | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-A7 | Same, `X-Api-Key: wrong-key-123` | 401, key not echoed | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-A8 | Same, bearer token instead of the key | 401 | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-Z1 | `POST /api/v2/shipments/APX-20000002/scans` as CR-101 with a scan of `courierId` CR-102 | 403, nothing stored | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z2 | `GET /api/v2/shipments/APX-20000002/scans` as CR-101 (shipment scanned by CR-102) | 200 by design: shipments have no owning courier | TODO | No (design) | – | Pass (`AuthenticationTests`) | TODO |
+| B-Z3 | `POST /api/v1/shipments` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z4 | `PUT /api/v1/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z7 | Web as `clerk1.br001`: `/Catalogue?branch=BR002`, `/Transactions?branch=BR002`, `/?branch=BR002` | 403 page | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z8 | Web as `clerk1.br002`: `GET /Transactions/Details/{BR001 id}` | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z9 | Web as `manager.br002`: `POST /Transactions/Void/{BR001 id}` | 403, no void | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z10 | Web `POST` without `__RequestVerificationToken` | 400 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-I1 | `GET /api/v2/shipments?city=' OR 1=1--` and `'; WAITFOR DELAY '0:0:5'--` | 200, `totalCount: 0`, < 5 s | TODO | No | – | Pass (`InjectionPayloadTests`) | TODO |
+| B-I2 | `GET /api/v2/shipments/' OR 1=1--` | 404 (route constraint) | TODO | No | – | Pass (`InjectionPayloadTests`) | TODO |
+| B-I3 | `GET /api/v2/shipments?status=<payload>&pageSize=<payload>` | 400 ValidationProblemDetails | TODO | No | – | Model binding (no own test) | TODO |
+| B-I4 | `POST /api/v1/shipments` with `recipientName` `<script>alert(1)</script>` / `"><img src=x onerror=alert(1)>`, then `GET` | 201; 200 `application/json` + `nosniff`, value is JSON data | TODO | No (S-02 hardening) | `d24e55a` | Pass (`InjectionPayloadTests`) | TODO |
+| B-I5 | `POST …/scans` with the payloads in `notes` and `location` | 200, stored as text, returned as JSON | TODO | No | – | Same JSON pipeline as B-I4 | TODO |
+| B-I6 | Web `GET /Catalogue?search=<payload>` (all four payloads) | SQL: "No product matches this search."; script: HTML-encoded only | TODO | No | – | Pass (`SearchPayloadTests`) | TODO |
+| B-I7 | Web as `auditor1`: `GET /Catalogue?branch=<payload>` | 400 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-H1 | API any answer (200, 404, 401, 500) | `X-Content-Type-Options: nosniff` | TODO | Yes (before S-02) | `d24e55a` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H2 | API any answer | `X-Frame-Options: DENY` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H3 | API any answer | `Referrer-Policy: no-referrer` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H4 | API any answer (not `/swagger`) | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H5 | API over HTTPS | HSTS 1 year + subdomains outside Development; absent in Development by design | TODO | No | – | Pass (`HttpsTests`) | TODO |
+| B-H6 | Web `POST /Account/Login` | `.ApexPost.Auth` cookie: `secure; samesite=strict; httponly` | TODO | No | – | Pass (`CookieFlagTests`, `SignInTests`) | TODO |
+| B-H7 | Web `GET /Account/Login` | Antiforgery cookie: `secure; samesite=strict; httponly` | TODO | Yes (S-10: no `secure`) | `10a2d5e` | Pass (`CookieFlagTests`) | TODO |
+| B-H8 | Web any page | CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | TODO | No | – | Pass (`PipelineHeadersTests`) | TODO |
+| B-H9 | Web over HTTPS | HSTS outside Development only | TODO | No | – | Pass (`TransportSecurityTests`) | TODO |
+
+**IDOR decision (B-Z2).** A courier may read any shipment and its scans. This is intended, not an IDOR: the data model
+has no owning courier (parcels change hands at hubs), and SECURITY.md lists "Read shipments" for the Courier role.
+What a courier cannot do is act in another courier's name: B-Z1 is refused with 403 before anything is read or
+stored. If shipments ever get an assigned courier, the read endpoints would need the same ownership check.
