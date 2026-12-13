@@ -490,7 +490,7 @@ their numbers after the merge. Week 6 changed two rows from kept to modified (ro
 | UnitTests | `Measurements/CatalogCacheMeasurements.cs` | 2 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
 | UnitTests | `Measurements/CourierConcurrencyMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
 | UnitTests | `Measurements/DashboardMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
-| UnitTests | `Measurements/GeneratedSqlMeasurements.cs` | 1 | – (not run) | Measurement | kept | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md |
+| UnitTests | `Measurements/GeneratedSqlMeasurements.cs` | 1 | – (not run) | Measurement | modified | Measurement, excluded from CI by the Category filter; its numbers are quoted in DESIGN.md and PERFORMANCE.md. Week 6: asserts that every section holds a SELECT and that the file was written (SonarQube S2699, a test without an assertion) |
 | UnitTests | `Rules/ClosedBranchRuleTests.cs` | 4 | 4 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
 | UnitTests | `Rules/FeeAndCashRoundingRuleTests.cs` | 3 | 12 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
 | UnitTests | `Rules/HomeBranchRuleTests.cs` | 5 | 7 | Unit | kept | Week 3 business rule with its boundary, proved once at unit level (R10) |
