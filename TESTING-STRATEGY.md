@@ -579,7 +579,7 @@ their numbers after the merge. Week 6 changed two rows from kept to modified (ro
 | IntegrationTests | `Middleware/MaintenanceModeTests.cs` | 3 | 3 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/PipelineHeadersTests.cs` | 6 | 9 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/PipelineOrderTests.cs` | 6 | 6 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
-| IntegrationTests | `Middleware/ProblemExceptionHandlerTests.cs` | 3 | 9 | Unit | kept | Calls the handler directly without a host (unit level); stack trace only in Development (R8) |
+| IntegrationTests | `Middleware/ProblemExceptionHandlerTests.cs` | 3 | 9 | Unit | modified | Calls the handler directly without a host (unit level); stack trace only in Development (R8). Week 6: theory rows are exception types instead of instances, so each of the 6 rows is listed on its own (SonarQube xUnit1045) |
 | IntegrationTests | `Middleware/StatusPageTests.cs` | 6 | 8 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/TemporaryStorageTests.cs` | 1 | 1 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |
 | IntegrationTests | `Middleware/TransportSecurityTests.cs` | 2 | 2 | Integration | kept | Middleware order, headers and error pages need the real pipeline (R8) |

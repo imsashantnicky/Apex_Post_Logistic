@@ -15,20 +15,23 @@ public sealed class ProblemExceptionHandlerTests
 {
     private const string Internal = "internal detail";
 
-    public static TheoryData<Exception, int> Mapped => new()
+    // Type rows (not exception instances) are serializable, so Test Explorer lists every row on its own (xUnit1045).
+    public static TheoryData<Type, int> Mapped => new()
     {
-        { new NotFoundException(Internal), StatusCodes.Status404NotFound },
-        { new ForbiddenException(Internal), StatusCodes.Status403Forbidden },
-        { new ConcurrencyException(Internal), StatusCodes.Status409Conflict },
-        { new ExternalServiceTimeoutException(Internal), StatusCodes.Status504GatewayTimeout },
-        { new ExternalServiceException(Internal), StatusCodes.Status502BadGateway },
-        { new InvalidOperationException(Internal), StatusCodes.Status500InternalServerError },
+        { typeof(NotFoundException), StatusCodes.Status404NotFound },
+        { typeof(ForbiddenException), StatusCodes.Status403Forbidden },
+        { typeof(ConcurrencyException), StatusCodes.Status409Conflict },
+        { typeof(ExternalServiceTimeoutException), StatusCodes.Status504GatewayTimeout },
+        { typeof(ExternalServiceException), StatusCodes.Status502BadGateway },
+        { typeof(InvalidOperationException), StatusCodes.Status500InternalServerError },
     };
 
     [Theory]
     [MemberData(nameof(Mapped))]
-    public async Task Exception_maps_to_its_status_without_showing_its_message(Exception exception, int status)
+    public async Task Exception_maps_to_its_status_without_showing_its_message(Type type, int status)
     {
+        var exception = (Exception)Activator.CreateInstance(type, Internal)!;
+
         var (context, body) = await HandleAsync(exception, Environments.Production);
 
         Assert.Equal(status, context.Response.StatusCode);
