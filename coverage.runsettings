@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Coverage settings for coverlet.collector (referenced by every test project through tests/Directory.Build.props).
+  Pass it to dotnet test with the settings option together with collect "XPlat Code Coverage"
+  (scripts/sonar-scan.ps1 and scripts/sonar-scan.sh do this). Each test project writes TestResults/<run id>/coverage.opencover.xml, which SonarQube reads.
+  Generated code (NSwag client, EF Core migrations, *.g.cs) is excluded because no human writes or tests it.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>opencover</Format>
+          <ExcludeByFile>**/Generated/**,**/Migrations/**,**/*.g.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
