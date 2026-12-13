@@ -85,7 +85,11 @@ public static class MauiProgram
         services.AddSingleton(provider => new CourierDatabase(
             Path.Combine(FileSystem.Current.AppDataDirectory, CourierDatabase.DefaultFolderName),
             provider.GetRequiredService<ILogger<CourierDatabase>>()));
-        services.AddSingleton<CouchbaseScanRepository>();
+        // Notes and location are encrypted at rest with a key from SecureStorage (MOBILE-SECURITY.md M-5).
+        services.AddSingleton<IScanFieldKeySource, SecureStorageScanKey>();
+        services.AddSingleton(provider => new CouchbaseScanRepository(
+            provider.GetRequiredService<CourierDatabase>(),
+            provider.GetRequiredService<IScanFieldKeySource>()));
         services.AddSingleton<IScanRepository>(provider => provider.GetRequiredService<CouchbaseScanRepository>());
         services.AddSingleton<IScanQueries>(provider => provider.GetRequiredService<CouchbaseScanRepository>());
 
