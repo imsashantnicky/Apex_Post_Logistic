@@ -70,6 +70,27 @@ Content-Type: {{json}}
   "courierId": "CR-999"
 }
 
+### 200 - Development admin sign-in for the Admin panel: a 30-minute token with role Admin. Store the account once
+# with "dotnet run scripts/setup-admin-secret.cs", then type the same user name and password here locally only
+# (never commit them). {{adminLogin.response.body.$.accessToken}} can replace @adminToken.
+# @name adminLogin
+POST {{baseUrl}}/dev/admin-token
+Content-Type: {{json}}
+
+{
+  "username": "type-your-admin-user-name",
+  "password": "type-your-admin-password"
+}
+
+### 401 - wrong user name or password: one generic message; the 6th attempt within a minute gets 429
+POST {{baseUrl}}/dev/admin-token
+Content-Type: {{json}}
+
+{
+  "username": "nobody",
+  "password": "not-the-admin-password"
+}
+
 ### 200 - a valid token of any role may read
 GET {{v2}}/{{createdShipment}}
 Authorization: Bearer {{courierToken}}

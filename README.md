@@ -676,6 +676,26 @@ signed with the same key, for the MAUI login. It is not part of the OpenAPI docu
 controller is not registered, so the route answers 404. `ApexPost.Api.http` starts with these requests and sends
 `{{courierToken}}` or `{{adminToken}}` with every call.
 
+**Admin sign-in for the Admin panel (Development only).** `POST /dev/admin-token` with
+`{ "username": "…", "password": "…" }` returns a 30-minute Admin token
+(`{ accessToken, tokenType, expiresAtUtc, username }`), signed with the same key. Wrong credentials get one generic
+401, and more than 5 attempts a minute from one address get 429 with `Retry-After`. The account lives only in the
+API's user-secrets (`Admin:Username`, `Admin:PasswordHash`). Set it once from the repository root:
+
+```bash
+# Asks for a user name and a password (not echoed, at least 12 characters), hashes the password with the API's
+# PBKDF2 hasher and stores both values with dotnet user-secrets. No password is written to a file or a command line.
+dotnet run scripts/setup-admin-secret.cs
+
+# Or print only the hash and store it yourself:
+dotnet run scripts/setup-admin-secret.cs -- --hash-only
+dotnet user-secrets set "Admin:Username" "<user name>" --project src/ApexPost.Api
+dotnet user-secrets set "Admin:PasswordHash" "<printed hash>" --project src/ApexPost.Api
+```
+
+Like `/dev/token`, the endpoint is not in the OpenAPI documents, so the contracts and the NSwag client are
+unchanged. Outside Development it answers 404.
+
 The tests in `tests/ApexPost.Api.Tests/Security` cover 401 (missing, expired, bad signature, wrong issuer or audience,
 malformed), 403 (wrong role, other courierId, no courierId claim), success for each role and `/dev/token`.
 
