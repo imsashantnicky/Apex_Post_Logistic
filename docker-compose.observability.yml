@@ -1,0 +1,34 @@
+# Local observability back-ends (Week 6). Everything listens on 127.0.0.1 only and keeps no data between restarts.
+# Start:  docker compose -f docker-compose.observability.yml up -d
+# Stop:   docker compose -f docker-compose.observability.yml down
+#
+# Then start the API and Web with (PowerShell):
+#   $env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://localhost:4317"           # traces + metrics -> Aspire dashboard
+#   $env:Serilog__WriteTo__2__Name = "Seq"                               # logs -> Seq (optional third sink)
+#   $env:Serilog__WriteTo__2__Args__serverUrl = "http://localhost:5341"
+# See OBSERVABILITY.md for the walkthrough.
+name: apexpost-observability
+
+services:
+  # .NET Aspire dashboard: traces (with the ApexPost.Scans span), metrics (apexpost.scans.uploaded, runtime) and the
+  # OTLP receiver. UI http://localhost:18888. Anonymous access is acceptable here because it is bound to localhost.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    container_name: apexpost-aspire-dashboard
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:18888:18888"   # dashboard UI
+      - "127.0.0.1:4317:18889"    # OTLP gRPC (OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317)
+      - "127.0.0.1:4318:18890"    # OTLP HTTP
+
+  # Seq: searchable structured logs from Serilog. UI http://localhost:8081, ingestion http://localhost:5341.
+  seq:
+    image: datalust/seq:latest
+    container_name: apexpost-seq
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "127.0.0.1:8081:80"       # Seq UI
+      - "127.0.0.1:5341:5341"     # Serilog.Sinks.Seq ingestion

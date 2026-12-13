@@ -1,3 +1,5 @@
+using ApexPost.Application.Abstractions;
+
 namespace ApexPost.Api.Security;
 
 /// <summary>A courier token from POST /dev/token.</summary>
@@ -5,4 +7,5 @@ namespace ApexPost.Api.Security;
 /// <param name="TokenType">Always Bearer.</param>
 /// <param name="ExpiresAtUtc">When the token stops being accepted.</param>
 /// <param name="CourierId">The courier the token belongs to (its courierId claim).</param>
+[SensitiveData]
 public sealed record DevTokenResponse(string AccessToken, string TokenType, DateTime ExpiresAtUtc, string CourierId);

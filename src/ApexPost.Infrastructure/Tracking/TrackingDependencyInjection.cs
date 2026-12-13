@@ -17,7 +17,8 @@ public static class TrackingDependencyInjection
 
     /// <summary>
     /// Registers <see cref="TrackingDbContext"/>, its repository, queries and unit of work (all scoped),
-    /// <see cref="IShipmentTrackingService"/> and the singleton <see cref="ScanAgePolicy"/> (its
+    /// <see cref="IShipmentTrackingService"/> as <see cref="InstrumentedShipmentTrackingService"/> around the real
+    /// service (span and counter of <see cref="ScanTelemetry"/>) and the singleton <see cref="ScanAgePolicy"/> (its
     /// <see cref="TrackingOptions"/> keep their defaults unless the host binds them). The connection string is read
     /// when a context is built, from user-secrets or the environment.
     /// </summary>
@@ -32,7 +33,12 @@ public static class TrackingDependencyInjection
         services.AddScoped<ITrackedShipmentRepository, TrackedShipmentRepository>();
         services.AddScoped<ITrackingQueries, SqlTrackingQueries>();
         services.AddScoped<ITrackingUnitOfWork, TrackingUnitOfWork>();
-        services.AddScoped<IShipmentTrackingService, ShipmentTrackingService>();
+        services.AddMetrics();
+        services.TryAddSingleton<ScanTelemetry>();
+        services.AddScoped<ShipmentTrackingService>();
+        services.AddScoped<IShipmentTrackingService>(provider => new InstrumentedShipmentTrackingService(
+            provider.GetRequiredService<ShipmentTrackingService>(),
+            provider.GetRequiredService<ScanTelemetry>()));
         return services;
     }
 
