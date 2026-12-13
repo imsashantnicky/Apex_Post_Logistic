@@ -1,0 +1,15 @@
+@* Part of the layout: when the session expires (token near its end or a 401 from the API), go to the login page. *@
+@implements IDisposable
+@inject AdminSession Session
+@inject NavigationManager Navigation
+
+@code {
+    /// <summary>Where an expired session lands; the login page shows the "session expired" message.</summary>
+    public const string ExpiredLoginPath = "login?expired=true";
+
+    protected override void OnInitialized() => Session.Expired += OnExpired;
+
+    public void Dispose() => Session.Expired -= OnExpired;
+
+    private void OnExpired() => _ = InvokeAsync(() => Navigation.NavigateTo(ExpiredLoginPath));
+}
