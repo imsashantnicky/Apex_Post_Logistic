@@ -187,15 +187,31 @@ Saved in [docs/week6/admin/](docs/week6/admin/):
 - [ ] `01b-login-expired.png` – the sign-in page with the expired message
 - [x] `02-dashboard.png` – counts by status, user and session expiry in the header
 - [x] `03-shipments-list.png` – the shipments list with the tracking-number, status and city filters (no filter applied)
-- [ ] `04-details-scans.png` – a shipment with its scans and the status change
-- [ ] `05-validation-errors.png` – field errors from the API under the inputs plus the summary
-- [ ] `06-conflict-409.png` – "Changed by someone else – reload."
-- [ ] `07-delete-confirm.png` – the confirm dialog
-- [ ] `08-trace-admin-api-sql.png` – one trace Admin → API → SQL in the Aspire dashboard
+- [x] `04-details-scans.png` – a shipment with its scans and the status change
+- [x] `05-validation-errors.png` – field errors under the inputs plus the summary (form-side validation in the panel,
+  not an API 400)
+- [x] `06-conflict-409.png` – a real API 409 for a duplicate tracking number; the panel still shows
+  "Changed by someone else – reload." above the API message
+- [x] `07-delete-confirm.png` – the confirm dialog (cancelled, nothing deleted)
+- [x] `08-trace-admin-api-sql.png` – one trace Admin → API → SQL in the Aspire dashboard (trace `c9b4d03…`)
 - [x] `09-new-shipment.png` – the empty New shipment form
+- [x] `10-status-change-403.png` – the status change refused with 403: the PATCH endpoint is Courier-only and the
+  panel signs in as Admin
+- [x] `11-xss-payload-rendered-as-text.png` – a stored `<script>` / `onerror` payload shown as plain text
+
+Screenshots 04–08, 10 and 11 were taken with Playwright/Chromium by Claude Code on 2026-12-14, in a Linux container
+running this repository's code (Development, fictional seed data). 01–03 and 09 were taken by hand on Windows.
 
 | Sign-in | Dashboard |
 | --- | --- |
 | ![Sign-in page](docs/week6/admin/01-login.png) | ![Dashboard](docs/week6/admin/02-dashboard.png) |
 | **Shipments** | **New shipment** |
 | ![Shipments list](docs/week6/admin/03-shipments-list.png) | ![New shipment form](docs/week6/admin/09-new-shipment.png) |
+| **Details and scans** | **Validation errors** |
+| ![Shipment details with scans](docs/week6/admin/04-details-scans.png) | ![Validation errors](docs/week6/admin/05-validation-errors.png) |
+| **409 duplicate** | **Delete confirm** |
+| ![409 duplicate tracking number](docs/week6/admin/06-conflict-409.png) | ![Delete confirm dialog](docs/week6/admin/07-delete-confirm.png) |
+| **Trace Admin → API → SQL** | **Status change 403** |
+| ![Trace Admin to API to SQL](docs/week6/admin/08-trace-admin-api-sql.png) | ![Status change 403](docs/week6/admin/10-status-change-403.png) |
+| **XSS payload as text** | |
+| ![XSS payload rendered as text](docs/week6/admin/11-xss-payload-rendered-as-text.png) | |
