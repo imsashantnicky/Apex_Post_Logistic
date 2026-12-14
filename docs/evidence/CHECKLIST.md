@@ -126,7 +126,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 
 | Part | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| A1 | SonarQube: server, scanner, coverage, baseline, quality gate, fixes, complexity refactor | Done (screenshots open) | [QUALITY-REPORT.md](../../QUALITY-REPORT.md), [docker-compose.sonar.yml](../../docker-compose.sonar.yml), [scripts/sonar-scan.ps1](../../scripts/sonar-scan.ps1), [baseline-issues.json](../week6/sonar/baseline-issues.json) |
+| A1 | SonarQube: server, scanner, coverage, baseline, quality gate, fixes, complexity refactor | Done (12 dashboard screenshots added; false-positive, coverage drill-down and custom gate still open) | [QUALITY-REPORT.md](../../QUALITY-REPORT.md), [docker-compose.sonar.yml](../../docker-compose.sonar.yml), [scripts/sonar-scan.ps1](../../scripts/sonar-scan.ps1), [baseline-issues.json](../week6/sonar/baseline-issues.json) |
 | A2 | SAST: .NET security analyzers, vulnerable packages, SQLi/XSS/storage/secrets review, fixes with tests | Done | [SECURITY-FINDINGS.md](../../SECURITY-FINDINGS.md) §1–4, [vulnerable-packages.txt](../week6/security/vulnerable-packages.txt) |
 | A2 | Vulnerability demo for scanner evidence (branch `week6-vuln-demo`, never merged) | Open | Demo commit `1a4000b` exists on the local branch only (not pushed); the fix commit waits for the user's Sonar and analyzer screenshots |
 | A2 | Mobile security review (MASVS), fixes with tests | Done | [MOBILE-SECURITY.md](../../MOBILE-SECURITY.md), SECURITY-FINDINGS.md §6 |
@@ -143,7 +143,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 
 | Item | Where |
 | --- | --- |
-| Screenshots: none of the listed images exist yet | `docs/week6/sonar/` (6), `docs/week6/admin/` (9), `docs/week6/observability/` (5), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID) |
+| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (9), `docs/week6/observability/` (5), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID) |
 | Burp "Actual" and "Screenshot" columns (34 TODO cells) | SECURITY-FINDINGS.md §5 |
 | Debugging evidence (13 TODO items: screenshots, counters and dump output) | DEBUGGING-LOG.md |
 | Sample log line (2 TODO) | OBSERVABILITY.md §6 |
