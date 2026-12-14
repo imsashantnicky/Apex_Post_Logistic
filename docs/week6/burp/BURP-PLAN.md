@@ -100,3 +100,10 @@ Send one request of each kind and read the response headers in Repeater (*Respon
 Save them here as `docs/week6/burp/<ID>.png`, for example `B-A3.png`: the Repeater request on the left, the
 response on the right, with the status code and the relevant header or body line visible. Then fill in the "Actual"
 and "Screenshot" columns in SECURITY-FINDINGS.md section 5.
+
+## 7. Reference run with curl
+
+[a3-http-transcripts.md](a3-http-transcripts.md) holds the real requests and responses for 23 of these IDs, sent
+with `curl` (not Burp) by Claude Code on 2026-12-14 against this repository's code: 22 PASS, 1 FAIL (B-H7/H8, the
+Web TempData cookie is not `Secure` and uses `SameSite=Lax`). Use it as the expected/actual reference for the
+Burp Repeater run.

@@ -249,5 +249,13 @@ Saved in [docs/week6/observability/](docs/week6/observability/):
 - [ ] `01-seq-request-line.png` – Seq: the request line with `CorrelationId`, `CourierId`, `TraceId`, and a masked value (`***`)
 - [ ] `02-trace-api-sql.png` – Aspire dashboard: trace `4bf92f35…` with the ASP.NET Core span, `scans.upload` and the SQL spans
 - [ ] `03-same-traceid.png` – the same `TraceId` in Seq and in the trace view, side by side
-- [ ] `04-scans-metric.png` – Aspire dashboard: `apexpost.scans.uploaded` by `apexpost.result`
+- [x] `04-scans-metric.png` – Aspire dashboard: `apexpost.scans.uploaded` (graph over the last 15 minutes)
 - [ ] `05-log-file.png` – a line of `logs/apexpost-api-<date>.json`
+- [x] `06-trace-admin-api-sql.png` – Aspire dashboard: trace `c9b4d03…` from the Admin panel through the API to SQL
+
+04 and 06 were taken with Playwright/Chromium by Claude Code on 2026-12-14, in a Linux container running this
+repository's code (Development, fictional data).
+
+![apexpost.scans.uploaded metric](docs/week6/observability/04-scans-metric.png)
+
+![Trace Admin to API to SQL](docs/week6/observability/06-trace-admin-api-sql.png)
