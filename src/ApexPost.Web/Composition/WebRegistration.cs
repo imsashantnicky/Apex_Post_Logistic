@@ -5,6 +5,7 @@ using ApexPost.Web.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace ApexPost.Web.Composition;
 
@@ -12,6 +13,7 @@ namespace ApexPost.Web.Composition;
 public static class WebRegistration
 {
     private const string AuthCookieName = ".ApexPost.Auth";
+    private const string TempDataCookieName = ".ApexPost.TempData";
     private static readonly TimeSpan SessionLength = TimeSpan.FromMinutes(30);
 
     public static IServiceCollection AddApexWeb(this IServiceCollection services)
@@ -38,6 +40,15 @@ public static class WebRegistration
         // The antiforgery cookie gets the same flags as the auth cookie; by default it is not Secure (Burp B-H7).
         services.AddAntiforgery(options =>
         {
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+        });
+        // TempData holds flash messages and remembered form fields; by default its cookie is not Secure and is
+        // SameSite=Lax (S-19, curl B-H7).
+        services.Configure<CookieTempDataProviderOptions>(options =>
+        {
+            options.Cookie.Name = TempDataCookieName;
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;

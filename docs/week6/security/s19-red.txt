@@ -1,0 +1,8 @@
+S-19 RED run (before the fix), 2026-12-14, Windows, local SQL Server
+dotnet test tests/ApexPost.IntegrationTests -c Release --filter "FullyQualifiedName~CookieFlagTests"
+
+  Failed ApexPost.IntegrationTests.Security.CookieFlagTests.InvalidForm_TempDataCookie_IsHttpOnlySecureAndSameSiteStrict [8 s]
+   Assert.Contains() Failure: Filter not matched in collection
+Collection: ["path=/", "samesite=lax", "httponly"]
+     at ApexPost.IntegrationTests.Security.CookieFlagTests.AssertHardened(String cookie) in ...\tests\ApexPost.IntegrationTests\Security\CookieFlagTests.cs:line 87
+Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3, Duration: 8 s - ApexPost.IntegrationTests.dll (net10.0)
