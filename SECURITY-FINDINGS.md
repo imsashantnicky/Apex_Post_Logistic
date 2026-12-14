@@ -125,43 +125,46 @@ The plan, with the full requests, headers and bodies, is in
 [docs/week6/burp/BURP-PLAN.md](docs/week6/burp/BURP-PLAN.md). It runs on localhost only:
 API `https://localhost:7310`, Web `https://localhost:7242`.
 "Vulnerable?" and "Re-test result" come from the code review and from the automated test named in the plan. Each was
-run on branch `week6-burp` and passed after the fixes. "Actual" and "Screenshot" are filled in from the manual Burp run.
+run on branch `week6-burp` and passed after the fixes. "Actual" marked "(curl)" comes from the curl reference run in
+[a3-http-transcripts.md](docs/week6/burp/a3-http-transcripts.md) (Claude Code, Linux container, 2026-12-14, this
+repository's code). Rows that run did not cover stay TODO; the curl run's own "B-I5" tested `<script>` in the URL
+(404, not reflected), not the scan payloads in the table's B-I5. "Screenshot" is filled in from the manual Burp run.
 
 | Test ID | Request | Expected | Actual | Vulnerable? | Fix commit | Re-test result | Screenshot |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| B-A1 | API `GET /api/v2/shipments/APX-20000001`, no `Authorization` | 401 ProblemDetails, `WWW-Authenticate: Bearer` | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
-| B-A2 | Same, expired token (`dotnet user-jwts … --expires-on <past>`) | 401 "token has expired" | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
-| B-A3 | Same, `alg=none` token with empty signature | 401 "not valid" | TODO | No | – | Pass (`TokenTamperingTests`) | TODO |
-| B-A4 | `POST /api/v1/shipments`, courier token with role edited to Admin, signature kept | 401, nothing created | TODO | No | – | Pass (`TokenTamperingTests`) | TODO |
-| B-A5 | `GET /api/v2/shipments`, last signature character changed | 401 | TODO | No | – | Pass (`AuthenticationTests`) | TODO |
-| B-A6 | `GET /api/v2/partner/shipments/APX-20000001`, no `X-Api-Key` | 401, `WWW-Authenticate: ApiKey` | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
-| B-A7 | Same, `X-Api-Key: wrong-key-123` | 401, key not echoed | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
-| B-A8 | Same, bearer token instead of the key | 401 | TODO | No | – | Pass (`PartnerApiKeyTests`) | TODO |
-| B-Z1 | `POST /api/v2/shipments/APX-20000002/scans` as CR-101 with a scan of `courierId` CR-102 | 403, nothing stored | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z2 | `GET /api/v2/shipments/APX-20000002/scans` as CR-101 (shipment scanned by CR-102) | 200 by design: shipments have no owning courier | TODO | No (design) | – | Pass (`AuthenticationTests`) | TODO |
-| B-Z3 | `POST /api/v1/shipments` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-A1 | API `GET /api/v2/shipments/APX-20000001`, no `Authorization` | 401 ProblemDetails, `WWW-Authenticate: Bearer` | 401, `www-authenticate: Bearer`, ProblemDetails (curl) | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A2 | Same, expired token (`dotnet user-jwts … --expires-on <past>`) | 401 "token has expired" | 401, `www-authenticate: Bearer error="invalid_token"`, "The bearer token has expired." (curl) | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A3 | Same, `alg=none` token with empty signature | 401 "not valid" | 401, `www-authenticate: Bearer error="invalid_token"`, "The bearer token is not valid." (curl) | No | – | Pass (`TokenTamperingTests`) | TODO |
+| B-A4 | `POST /api/v1/shipments`, courier token with role edited to Admin, signature kept | 401, nothing created | 401, `error="invalid_token"`, nothing created; sent to `/api/v2/shipments` (curl) | No | – | Pass (`TokenTamperingTests`) | TODO |
+| B-A5 | `GET /api/v2/shipments`, last signature character changed | 401 | 401, `www-authenticate: Bearer error="invalid_token"` (curl) | No | – | Pass (`AuthenticationTests`) | TODO |
+| B-A6 | `GET /api/v2/partner/shipments/APX-20000001`, no `X-Api-Key` | 401, `WWW-Authenticate: ApiKey` | 401, `www-authenticate: ApiKey` (curl) | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-A7 | Same, `X-Api-Key: wrong-key-123` | 401, key not echoed | 401, "The API key is not valid.", key not echoed (curl) | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-A8 | Same, bearer token instead of the key | 401 | 401, "An API key is required." (curl) | No | – | Pass (`PartnerApiKeyTests`) | TODO |
+| B-Z1 | `POST /api/v2/shipments/APX-20000002/scans` as CR-101 with a scan of `courierId` CR-102 | 403, nothing stored | 403 "Courier CR-101 cannot upload scan …, which was recorded by CR-102."; sent to APX-20000005 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z2 | `GET /api/v2/shipments/APX-20000002/scans` as CR-101 (shipment scanned by CR-102) | 200 by design: shipments have no owning courier | 200 with the scans; run the other way round: CR-102 read APX-20000001 scanned by CR-101 (curl) | No (design) | – | Pass (`AuthenticationTests`) | TODO |
+| B-Z3 | `POST /api/v1/shipments` with a Courier token | 403 | 403 "The role of your token does not allow this action."; sent to `/api/v2/shipments` (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z4 | `PUT /api/v1/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with a Courier token | 403 | 403; sent to APX-20000011 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 403 | 403; sent to APX-20000004 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z7 | Web as `clerk1.br001`: `/Catalogue?branch=BR002`, `/Transactions?branch=BR002`, `/?branch=BR002` | 403 page | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z8 | Web as `clerk1.br002`: `GET /Transactions/Details/{BR001 id}` | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z9 | Web as `manager.br002`: `POST /Transactions/Void/{BR001 id}` | 403, no void | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z10 | Web `POST` without `__RequestVerificationToken` | 400 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-I1 | `GET /api/v2/shipments?city=' OR 1=1--` and `'; WAITFOR DELAY '0:0:5'--` | 200, `totalCount: 0`, < 5 s | TODO | No | – | Pass (`InjectionPayloadTests`) | TODO |
-| B-I2 | `GET /api/v2/shipments/' OR 1=1--` | 404 (route constraint) | TODO | No | – | Pass (`InjectionPayloadTests`) | TODO |
-| B-I3 | `GET /api/v2/shipments?status=<payload>&pageSize=<payload>` | 400 ValidationProblemDetails | TODO | No | – | Model binding (no own test) | TODO |
-| B-I4 | `POST /api/v1/shipments` with `recipientName` `<script>alert(1)</script>` / `"><img src=x onerror=alert(1)>`, then `GET` | 201; 200 `application/json` + `nosniff`, value is JSON data | TODO | No (S-02 hardening) | `d24e55a` | Pass (`InjectionPayloadTests`) | TODO |
+| B-Z10 | Web `POST` without `__RequestVerificationToken` | 400 | 400 ProblemDetails "The request could not be processed." (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-I1 | `GET /api/v2/shipments?city=' OR 1=1--` and `'; WAITFOR DELAY '0:0:5'--` | 200, `totalCount: 0`, < 5 s | 200, `"totalCount":0` for both payloads, 0.06 s and 0.01 s (curl) | No | – | Pass (`InjectionPayloadTests`) | TODO |
+| B-I2 | `GET /api/v2/shipments/' OR 1=1--` | 404 (route constraint) | 404 (curl) | No | – | Pass (`InjectionPayloadTests`) | TODO |
+| B-I3 | `GET /api/v2/shipments?status=<payload>&pageSize=<payload>` | 400 ValidationProblemDetails | 400 `application/problem+json`, errors for `status` and `pageSize` (curl) | No | – | Model binding (no own test) | TODO |
+| B-I4 | `POST /api/v1/shipments` with `recipientName` `<script>alert(1)</script>` / `"><img src=x onerror=alert(1)>`, then `GET` | 201; 200 `application/json` + `nosniff`, value is JSON data | GET only: 200 `application/json`, `x-content-type-options: nosniff`, payload as JSON string (curl) | No (S-02 hardening) | `d24e55a` | Pass (`InjectionPayloadTests`) | TODO |
 | B-I5 | `POST …/scans` with the payloads in `notes` and `location` | 200, stored as text, returned as JSON | TODO | No | – | Same JSON pipeline as B-I4 | TODO |
 | B-I6 | Web `GET /Catalogue?search=<payload>` (all four payloads) | SQL: "No product matches this search."; script: HTML-encoded only | TODO | No | – | Pass (`SearchPayloadTests`) | TODO |
 | B-I7 | Web as `auditor1`: `GET /Catalogue?branch=<payload>` | 400 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-H1 | API any answer (200, 404, 401, 500) | `X-Content-Type-Options: nosniff` | TODO | Yes (before S-02) | `d24e55a` | Pass (`ApiSecurityHeadersTests`) | TODO |
-| B-H2 | API any answer | `X-Frame-Options: DENY` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
-| B-H3 | API any answer | `Referrer-Policy: no-referrer` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
-| B-H4 | API any answer (not `/swagger`) | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` | TODO | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
-| B-H5 | API over HTTPS | HSTS 1 year + subdomains outside Development; absent in Development by design | TODO | No | – | Pass (`HttpsTests`) | TODO |
+| B-H1 | API any answer (200, 404, 401, 500) | `X-Content-Type-Options: nosniff` | `x-content-type-options: nosniff` on a 404 (curl) | Yes (before S-02) | `d24e55a` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H2 | API any answer | `X-Frame-Options: DENY` | `x-frame-options: DENY` on a 404 (curl) | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H3 | API any answer | `Referrer-Policy: no-referrer` | `referrer-policy: no-referrer` on a 404 (curl) | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H4 | API any answer (not `/swagger`) | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` | `content-security-policy: default-src 'none'; frame-ancestors 'none'` on a 404 (curl) | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
+| B-H5 | API over HTTPS | HSTS 1 year + subdomains outside Development; absent in Development by design | 200, no HSTS header in Development (curl) | No | – | Pass (`HttpsTests`) | TODO |
 | B-H6 | Web `POST /Account/Login` | `.ApexPost.Auth` cookie: `secure; samesite=strict; httponly` | TODO | No | – | Pass (`CookieFlagTests`, `SignInTests`) | TODO |
-| B-H7 | Web `GET /Account/Login` | Antiforgery cookie: `secure; samesite=strict; httponly` | TODO | Yes (S-10: no `secure`) | `10a2d5e` | Pass (`CookieFlagTests`) | TODO |
-| B-H8 | Web any page | CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | TODO | No | – | Pass (`PipelineHeadersTests`) | TODO |
+| B-H7 | Web `GET /Account/Login` | Antiforgery cookie: `secure; samesite=strict; httponly` | Antiforgery cookie `secure; samesite=strict; httponly`. New finding: the TempData cookie has no `secure` and `samesite=lax` (curl) | Yes (S-10: no `secure`) | `10a2d5e` | Pass (`CookieFlagTests`) | TODO |
+| B-H8 | Web any page | CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | CSP `default-src 'self'; …; frame-ancestors 'none'`, `nosniff`, `DENY`, `strict-origin-when-cross-origin` (curl) | No | – | Pass (`PipelineHeadersTests`) | TODO |
 | B-H9 | Web over HTTPS | HSTS outside Development only | TODO | No | – | Pass (`TransportSecurityTests`) | TODO |
 
 **IDOR decision (B-Z2).** A courier may read any shipment and its scans. This is intended, not an IDOR: the data model

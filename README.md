@@ -829,13 +829,17 @@ The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
   developing.
 - **Drafting docs:** QUALITY-REPORT.md, SECURITY-FINDINGS.md, BURP-PLAN.md, OBSERVABILITY.md, DEBUGGING-LOG.md,
   ADMIN-PANEL.md, MOBILE-SECURITY.md, commit messages and pull-request text.
+- **Evidence capture:** ran the app in a Linux container on 2026-12-14 and captured the Admin panel screenshots
+  04–11 (Playwright), the observability screenshots 04 and 06, and the curl A3 transcripts
+  ([a3-http-transcripts.md](docs/week6/burp/a3-http-transcripts.md)) used for the "Actual" column in
+  SECURITY-FINDINGS.md §5.
 
 **What I did myself**
 
-- Ran SonarQube and reviewed its findings in the web UI, and ran the .NET analyzers in Visual Studio.
-- Ran Burp Suite against the local API and Web app.
-- Ran the debugging sessions: breakpoints, Diagnostic Tools, dotnet-counters and dotnet-dump.
-- Took all the screenshots under `docs/week6/` and filled in the evidence placeholders.
+- Ran SonarQube, reviewed its findings in the web UI and took the screenshots in `docs/week6/sonar/`.
+- Took the Admin panel screenshots 01–03 and 09.
+- Burp Suite run (screenshots in docs/week6/burp/): TODO
+- Visual Studio debugging (D-1, D-2 screenshots): TODO
 - Reviewed every change before merging.
 
 Claude Code was told never to invent results: every number in the docs comes from a command that was actually
