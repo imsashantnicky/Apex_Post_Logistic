@@ -23,31 +23,35 @@ internal static class ScanDocumentMapper
 
     private const string RoundTripFormat = "O";
 
-    /// <summary>Creates a new document whose id is the scan id.</summary>
-    internal static MutableDocument ToDocument(ShipmentScan scan) => Write(new MutableDocument(scan.Id), scan);
+    /// <summary>Creates a new document whose id is the scan id; notes and location go through the cipher.</summary>
+    internal static MutableDocument ToDocument(ShipmentScan scan, IScanFieldCipher? cipher = null) =>
+        Write(new MutableDocument(scan.Id), scan, cipher);
 
     /// <summary>Copies every scan field onto <paramref name="document"/> and returns it.</summary>
-    internal static MutableDocument Write(MutableDocument document, ShipmentScan scan)
+    internal static MutableDocument Write(MutableDocument document, ShipmentScan scan, IScanFieldCipher? cipher = null)
     {
+        cipher ??= PlainScanFieldCipher.Instance;
         document.SetString(TypeField, TypeValue);
         document.SetString(TrackingNumberField, scan.TrackingNumber);
         document.SetString(ScanTypeField, scan.ScanType.ToString());
         document.SetString(CourierIdField, scan.CourierId);
-        document.SetString(LocationField, scan.Location);
+        document.SetString(LocationField, cipher.Protect(scan.Location));
         document.SetString(ScannedAtUtcField, FormatTimestamp(scan.ScannedAtUtc));
-        document.SetString(NotesField, scan.Notes);
+        document.SetString(NotesField, scan.Notes is null ? null : cipher.Protect(scan.Notes));
         document.SetString(SyncStatusField, scan.SyncStatus.ToString());
         return document;
     }
 
     /// <summary>Rebuilds a scan from a stored document.</summary>
     /// <exception cref="FormatException">A field is missing or has an invalid value.</exception>
-    internal static ShipmentScan FromDocument(Document document) => FromDictionary(document.Id, document);
+    internal static ShipmentScan FromDocument(Document document, IScanFieldCipher? cipher = null) =>
+        FromDictionary(document.Id, document, cipher);
 
     /// <summary>Rebuilds a scan from a document body, for example a row returned by a query.</summary>
     /// <exception cref="FormatException">A field is missing or has an invalid value.</exception>
-    internal static ShipmentScan FromDictionary(string id, IDictionaryObject values)
+    internal static ShipmentScan FromDictionary(string id, IDictionaryObject values, IScanFieldCipher? cipher = null)
     {
+        cipher ??= PlainScanFieldCipher.Instance;
         try
         {
             return ShipmentScan.Restore(
@@ -55,11 +59,11 @@ internal static class ScanDocumentMapper
                 Required(values, TrackingNumberField),
                 ParseEnum<ScanType>(values, ScanTypeField),
                 Required(values, CourierIdField),
-                Required(values, LocationField),
+                cipher.Unprotect(Required(values, LocationField)),
                 DateTimeOffset.ParseExact(
                     Required(values, ScannedAtUtcField), RoundTripFormat,
                     CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-                values.GetString(NotesField),
+                values.GetString(NotesField) is { } notes ? cipher.Unprotect(notes) : null,
                 ParseEnum<SyncStatus>(values, SyncStatusField));
         }
         catch (ArgumentException ex)

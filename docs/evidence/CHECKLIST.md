@@ -106,3 +106,45 @@ After the evaluator's remarks (same day, same machine): Release build 0 warnings
 | SSMS screenshots and two SSMS sessions | SSMS is installed now and the scripts are ready, but the screenshots have not been taken yet; until then the evidence is the `sqlcmd` output |
 | Signing in as `apexpost_app_login` | The server accepts Windows logins only. The role was tested by impersonation |
 | Load, disk performance | No test ran many users at once, and all runs were served from memory |
+
+---
+
+# Week 6 checklist – security, quality, observability and admin panel
+
+**Read this first.** The Week 6 brief is not in the repository. The part labels below come from the task prompts:
+"A5" is named there for observability, and B1–B4 are the Admin panel parts as listed in its prompt. A1–A4 follow the
+order of the work. Compare this with the official rubric; no score is claimed.
+
+Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reachable):
+
+| Check | Result |
+| --- | --- |
+| `dotnet build Apex_Post_Logistic.slnx -c Release -warnaserror --no-incremental` | 0 warnings, 0 errors |
+| `dotnet test Apex_Post_Logistic.slnx -c Release --filter "Category!=Measurement"` | 2,130 passed, 0 failed, 0 skipped |
+| MAUI courier app (`net10.0-android`, `net10.0-windows10.0.19041.0`) | 0 warnings, 0 errors |
+| Secrets, dumps, `.env` and logs in the tree and all of git history | None found (accepted: CI per-run SQL password, SECURITY-FINDINGS.md S-04) |
+
+| Part | Requirement | Status | Evidence |
+| --- | --- | --- | --- |
+| A1 | SonarQube: server, scanner, coverage, baseline, quality gate, fixes, complexity refactor | Done (12 dashboard screenshots added; false-positive, coverage drill-down and custom gate still open) | [QUALITY-REPORT.md](../../QUALITY-REPORT.md), [docker-compose.sonar.yml](../../docker-compose.sonar.yml), [scripts/sonar-scan.ps1](../../scripts/sonar-scan.ps1), [baseline-issues.json](../week6/sonar/baseline-issues.json) |
+| A2 | SAST: .NET security analyzers, vulnerable packages, SQLi/XSS/storage/secrets review, fixes with tests | Done | [SECURITY-FINDINGS.md](../../SECURITY-FINDINGS.md) §1–4, [vulnerable-packages.txt](../week6/security/vulnerable-packages.txt) |
+| A2 | Vulnerability demo for scanner evidence (branch `week6-vuln-demo`, never merged) | Open | Demo commit `1a4000b` exists on the local branch only (not pushed); the fix commit waits for the user's Sonar and analyzer screenshots |
+| A2 | Mobile security review (MASVS), fixes with tests | Done | [MOBILE-SECURITY.md](../../MOBILE-SECURITY.md), SECURITY-FINDINGS.md §6 |
+| A3 | Burp plan, API security headers, cookie flags, tests per case | Done (manual run open) | [BURP-PLAN.md](../week6/burp/BURP-PLAN.md), SECURITY-FINDINGS.md §5 |
+| A4 | Debugging: data-specific, performance, memory dump; fixes and regression tests | Done (screenshots and dump output open) | [DEBUGGING-LOG.md](../../DEBUGGING-LOG.md), [debug.http](../week6/debugging/debug.http), [load.ps1](../week6/debugging/load.ps1), branch `week6-debug-repro` |
+| A5 | Observability: Serilog with masking, OpenTelemetry, custom span and metric, back-ends | Done (screenshots open) | [OBSERVABILITY.md](../../OBSERVABILITY.md), [docker-compose.observability.yml](../../docker-compose.observability.yml) |
+| B1 | Admin auth: login via /dev/admin-token, server-side token, AuthorizeRouteView, 401/expiry redirect | Done | [ADMIN-PANEL.md](../../ADMIN-PANEL.md) §3, `tests/ApexPost.Admin.Tests` |
+| B2 | Admin CRUD: list/search/filter/paging, details with scans, create, PUT, PATCH, delete, dashboard | Done (partner view left out, reason in ADMIN-PANEL.md §8) | [ADMIN-PANEL.md](../../ADMIN-PANEL.md) §6 |
+| B3 | Admin errors: ProblemDetails parser, field errors, 401/403/404/409/5xx handling, spinners and toasts | Done | ADMIN-PANEL.md §4, `ProblemDetailsParserTests`, `ShipmentFormTests` |
+| B4 | Admin structure: typed client only, architecture test, Serilog/OTel, bUnit tests, README, ADMIN-PANEL.md | Done | ADMIN-PANEL.md §5, `AdminLayeringTests`, [README "Run the Admin panel"](../../README.md#run-the-admin-panel) |
+| – | AI usage note | Done | [README "AI usage (Week 6)"](../../README.md#ai-usage-week-6) |
+
+## Week 6 open items (need the user)
+
+| Item | Where |
+| --- | --- |
+| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (9), `docs/week6/observability/` (5), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID) |
+| Burp "Actual" and "Screenshot" columns (34 TODO cells) | SECURITY-FINDINGS.md §5 |
+| Debugging evidence (13 TODO items: screenshots, counters and dump output) | DEBUGGING-LOG.md |
+| Sample log line (2 TODO) | OBSERVABILITY.md §6 |
+| `week6-vuln-demo`: take the demo screenshots, then Claude commits the fix and pushes the branch (no PR) | local branch `week6-vuln-demo` |

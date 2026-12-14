@@ -812,6 +812,35 @@ Tests: `dotnet test tests/Mobile/ApexPost.Courier.Presentation.Tests -c Release`
 are in [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md), and the screenshot list is in
 [docs/screenshots/week4-partD/README.md](docs/screenshots/week4-partD/README.md).
 
+## AI usage (Week 6)
+
+The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
+
+**What Claude Code was used for**
+
+- **Scaffolding:** the SonarQube compose file and scan scripts, `ApexPost.Observability`, the Admin panel project
+  (`src/ApexPost.Admin`) and its test project, the debugging repro branch, `/dev/admin-token`, and the mobile
+  field encryption.
+- **Analysis:** reading the code for SAST categories (SQL injection, XSS, storage, secrets), the git-history secret
+  search, triaging analyzer and SonarQube findings, finding the page-offset overflow (DEBUGGING-LOG.md D-1), and the
+  mobile security review.
+- **Tests:** unit, integration and bUnit tests for every fix, plus the regression guards. It also ran the builds,
+  the tests and the command-line scans (`scripts/sonar-scan.sh`, `dotnet list package --vulnerable`) while
+  developing.
+- **Drafting docs:** QUALITY-REPORT.md, SECURITY-FINDINGS.md, BURP-PLAN.md, OBSERVABILITY.md, DEBUGGING-LOG.md,
+  ADMIN-PANEL.md, MOBILE-SECURITY.md, commit messages and pull-request text.
+
+**What I did myself**
+
+- Ran SonarQube and reviewed its findings in the web UI, and ran the .NET analyzers in Visual Studio.
+- Ran Burp Suite against the local API and Web app.
+- Ran the debugging sessions: breakpoints, Diagnostic Tools, dotnet-counters and dotnet-dump.
+- Took all the screenshots under `docs/week6/` and filled in the evidence placeholders.
+- Reviewed every change before merging.
+
+Claude Code was told never to invent results: every number in the docs comes from a command that was actually
+run, and what still has to be captured by hand is marked TODO.
+
 ## Known limitations
 
 - The allowlists see the address of the direct connection. Behind a proxy that is the proxy, so all callers would

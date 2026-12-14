@@ -179,11 +179,68 @@ vulnerabilities among them (S6418, S4502, S2245) are resolved in the UI as False
 
 ## 8. Screenshots
 
-The images are added to [docs/week6/sonar/](docs/week6/sonar/) with these names:
+Screenshots of the SonarQube dashboard for project `ApexPost`, taken on 2026-12-13 (baseline at 18:45, after
+the fixes at 19:12). The dashboard groups issues by software quality (Security, Reliability, Maintainability). One
+issue can count in more than one quality, so the three numbers add up to more than the total.
 
-- [ ] `docs/week6/sonar/01-baseline-overview.png` – project overview of the first analysis
-- [ ] `docs/week6/sonar/02-baseline-issues.png` – Issues tab grouped by severity
-- [ ] `docs/week6/sonar/03-quality-gate.png` – the passing quality gate panel (and the ApexPost way gate once created)
-- [ ] `docs/week6/sonar/04-false-positives.png` – an issue resolved as False positive with its comment
-- [ ] `docs/week6/sonar/05-after-overview.png` – project overview after the fixes
-- [ ] `docs/week6/sonar/06-coverage.png` – the Coverage measure, drilled down to `src/`
+| Software quality | Baseline | After | Change |
+| --- | --- | --- | --- |
+| Issues (total) | 56 | 25 | −31 |
+| Security | 9 (E) | 9 (E) | 0 |
+| Reliability | 46 (C) | 17 (C) | −29 (S6966 "Awaitable method should be used") |
+| Maintainability | 21 (A) | 19 (A) | −2 |
+| Coverage / Duplications | 93.5 % / 1.8 % | 93.5 % / 1.8 % | 0 |
+| Quality gate (Sonar way) | Passed | Passed | – |
+
+### Baseline (first analysis)
+
+Project overview: gate Passed, 56 issues, 1.8 % duplication, 93.5 % coverage.
+
+![Baseline overview](docs/week6/sonar/01-baseline-overview.png)
+
+Summary, overall code: Security E (9), Reliability C (46), Maintainability A (21).
+
+![Baseline summary](docs/week6/sonar/06-baseline-summary.png)
+
+Security snapshot: 9 issues; top rules are model binding (3), pseudorandom numbers (2), secrets (2),
+IP addresses (1) and CSRF protection (1).
+
+![Baseline security](docs/week6/sonar/02-baseline-security.png)
+
+![Baseline security closed](docs/week6/sonar/03-baseline-security-closed.png)
+
+Reliability snapshot: 46 issues, 29 of them "Awaitable method should be used" (S6966).
+
+![Baseline reliability](docs/week6/sonar/04-baseline-reliability.png)
+
+Maintainability snapshot: 21 issues.
+
+![Baseline maintainability](docs/week6/sonar/05-baseline-maintainability.png)
+
+### After the fixes (second analysis)
+
+Summary: gate still Passed, Reliability down from 46 to 17, Maintainability from 21 to 19.
+
+![After summary](docs/week6/sonar/07-after-summary.png)
+
+Activity graph: total issues falling from 56 to 25 between the two analyses.
+
+![After activity](docs/week6/sonar/08-after-activity.png)
+
+Project overview: 25 issues, coverage and duplication unchanged.
+
+![After overview](docs/week6/sonar/09-after-overview.png)
+
+![After security](docs/week6/sonar/10-after-security.png)
+
+Reliability: 17 issues left (S6845 14, S6932 3); 29 reliability issues closed.
+
+![After reliability](docs/week6/sonar/11-after-reliability.png)
+
+![After maintainability](docs/week6/sonar/12-after-maintainability.png)
+
+### Still to capture
+
+- [ ] `docs/week6/sonar/13-false-positives.png` – an issue resolved as False positive with its comment
+- [ ] `docs/week6/sonar/14-coverage.png` – the Coverage measure, drilled down to `src/`
+- [ ] `docs/week6/sonar/15-apexpost-way-gate.png` – the custom ApexPost way gate of section 3, once created
