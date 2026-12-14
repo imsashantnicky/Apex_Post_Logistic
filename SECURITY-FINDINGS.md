@@ -38,7 +38,7 @@ second reported CA5394.
 | S-09 | CA5405 | Token validation | `tests/ApexPost.Api.Tests/Support/ApiFactory.cs:96` | – | false positive | `bb17546` | The test lifetime validator checks expiry and not-before against the fake clock and throws on failure. The analyzer only sees that every path that returns, returns `true`. Production uses the default validator. Off for this file only. |
 | S-10 | Manual review (Burp plan B-H7) | Insecure cookie | `src/ApexPost.Web/Composition/WebRegistration.cs:38` (antiforgery cookie used the framework default) | Low | fixed | `10a2d5e` | The antiforgery cookie was `HttpOnly` and `SameSite=Strict` but **not `Secure`**, so a browser would also send it over plain HTTP. `AddAntiforgery` now sets `SecurePolicy=Always`, the same flags as the auth cookie. Regression test: `CookieFlagTests.LoginPage_AntiforgeryCookie_IsHttpOnlySecureAndSameSiteStrict` fails without the fix (`path=/; samesite=strict; httponly`). |
 | S-11 | Manual review (Burp plan B-H2 to B-H4) | Missing security headers | `src/ApexPost.Api/Program.cs:42` | Low | fixed | `19d9ca8` | `SecurityHeadersMiddleware` exists only in the Web app; the API sent `nosniff` only. `ApiSecurityHeaders` adds `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Swagger UI, which exists in Development only, keeps every header except the CSP. Regression test: `ApiSecurityHeadersTests` (6 cases). |
-| S-19 | Manual review (curl B-H7) | Insecure cookie | `src/ApexPost.Web/Composition/WebRegistration.cs:49` (TempData cookie used the framework default) | Low | fixed | see S-19 commit `fix(web)` | The TempData cookie `.AspNetCore.Mvc.CookieTempDataProvider` was sent **without `Secure`** and with `SameSite=Lax`. `RememberForm` stores posted form fields in it, so a browser could send them over plain HTTP. `CookieTempDataProviderOptions` now sets the name `.ApexPost.TempData`, `SecurePolicy=Always`, `SameSite=Strict` and `HttpOnly`. Regression test: `CookieFlagTests.InvalidForm_TempDataCookie_IsHttpOnlySecureAndSameSiteStrict` fails without the fix (`path=/; samesite=lax; httponly`, [s19-red.txt](docs/week6/security/s19-red.txt)). |
+| S-19 | Manual review (curl B-H7) | Insecure cookie | `src/ApexPost.Web/Composition/WebRegistration.cs:49` (TempData cookie used the framework default) | Low | fixed | `4d31a0b` | The TempData cookie `.AspNetCore.Mvc.CookieTempDataProvider` was sent **without `Secure`** and with `SameSite=Lax`. `RememberForm` stores posted form fields in it, so a browser could send them over plain HTTP. `CookieTempDataProviderOptions` now sets the name `.ApexPost.TempData`, `SecurePolicy=Always`, `SameSite=Strict` and `HttpOnly`. Regression test: `CookieFlagTests.InvalidForm_TempDataCookie_IsHttpOnlySecureAndSameSiteStrict` fails without the fix (`path=/; samesite=lax; httponly`, [s19-red.txt](docs/week6/security/s19-red.txt)). |
 
 **No code suppressions:** there is no `[SuppressMessage]`, no `#pragma` and no `NoWarn`. Each false positive is turned
 off in [.editorconfig](.editorconfig) for the narrowest set of files, with the reason as a comment. A new CA2100, CA3xxx
@@ -119,7 +119,9 @@ from `dotnet user-jwts`.
 
 Full run after the fixes (Release, `--filter "Category!=Measurement"`, SQL Server reachable, NuGetAudit on): build 0 warnings,
 **1,998 passed, 0 failed, 0 skipped** on `week6-sast` (1,992 before plus the 6 new security tests). On `week6-burp`, after
-S-10, S-11 and the Burp tests: **2,014 passed, 0 failed, 0 skipped**.
+S-10, S-11 and the Burp tests: **2,014 passed, 0 failed, 0 skipped**. On `week6-final-evidence`, after S-19, the
+Admin status-change fix and the 409 messages (2026-12-14, Windows, local SQL Server; `-warnaserror` build 0 warnings):
+**2,141 passed, 0 failed, 0 skipped** in 10 test projects.
 
 ## 5. Burp testing
 
@@ -147,7 +149,7 @@ repository's code). Rows that run did not cover stay TODO; the curl run's own "B
 | B-Z3 | `POST /api/v1/shipments` with a Courier token | 403 | 403 "The role of your token does not allow this action."; sent to `/api/v2/shipments` (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z4 | `PUT /api/v1/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with a Courier token | 403 | 403; sent to APX-20000011 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 200 (Courier or Admin since the Week 6 fix; 403 before) | 403 before the fix; sent to APX-20000004 (curl) | No (design change) | Admin status fix | Pass (`AuthorizationTests.PatchStatus_*`) | TODO |
+| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 200 (Courier or Admin since the Week 6 fix; 403 before) | 403 before the fix; sent to APX-20000004 (curl) | No (design change) | `25d5d12` | Pass (`AuthorizationTests.PatchStatus_*`) | TODO |
 | B-Z7 | Web as `clerk1.br001`: `/Catalogue?branch=BR002`, `/Transactions?branch=BR002`, `/?branch=BR002` | 403 page | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z8 | Web as `clerk1.br002`: `GET /Transactions/Details/{BR001 id}` | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z9 | Web as `manager.br002`: `POST /Transactions/Void/{BR001 id}` | 403, no void | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
@@ -165,7 +167,7 @@ repository's code). Rows that run did not cover stay TODO; the curl run's own "B
 | B-H4 | API any answer (not `/swagger`) | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` | `content-security-policy: default-src 'none'; frame-ancestors 'none'` on a 404 (curl) | Yes (S-11) | `19d9ca8` | Pass (`ApiSecurityHeadersTests`) | TODO |
 | B-H5 | API over HTTPS | HSTS 1 year + subdomains outside Development; absent in Development by design | 200, no HSTS header in Development (curl) | No | – | Pass (`HttpsTests`) | TODO |
 | B-H6 | Web `POST /Account/Login` | `.ApexPost.Auth` cookie: `secure; samesite=strict; httponly` | TODO | No | – | Pass (`CookieFlagTests`, `SignInTests`) | TODO |
-| B-H7 | Web `GET /Account/Login` | Antiforgery cookie: `secure; samesite=strict; httponly` | Antiforgery cookie `secure; samesite=strict; httponly`. New finding: the TempData cookie has no `secure` and `samesite=lax` (curl) | Yes (S-10: no `secure`; S-19: TempData cookie) | `10a2d5e`, S-19 | Pass (`CookieFlagTests`, 3 cases) | TODO |
+| B-H7 | Web `GET /Account/Login` | Antiforgery cookie: `secure; samesite=strict; httponly` | Antiforgery cookie `secure; samesite=strict; httponly`. New finding: the TempData cookie has no `secure` and `samesite=lax` (curl) | Yes (S-10: no `secure`; S-19: TempData cookie) | `10a2d5e`, `4d31a0b` | Pass (`CookieFlagTests`, 3 cases) | TODO |
 | B-H8 | Web any page | CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | CSP `default-src 'self'; …; frame-ancestors 'none'`, `nosniff`, `DENY`, `strict-origin-when-cross-origin` (curl) | No | – | Pass (`PipelineHeadersTests`) | TODO |
 | B-H9 | Web over HTTPS | HSTS outside Development only | TODO | No | – | Pass (`TransportSecurityTests`) | TODO |
 

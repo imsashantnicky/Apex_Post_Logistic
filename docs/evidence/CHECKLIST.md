@@ -120,7 +120,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 | Check | Result |
 | --- | --- |
 | `dotnet build Apex_Post_Logistic.slnx -c Release -warnaserror --no-incremental` | 0 warnings, 0 errors |
-| `dotnet test Apex_Post_Logistic.slnx -c Release --filter "Category!=Measurement"` | 2,130 passed, 0 failed, 0 skipped |
+| `dotnet test Apex_Post_Logistic.slnx -c Release --filter "Category!=Measurement"` | 2,141 passed, 0 failed, 0 skipped (branch `week6-final-evidence`, after S-19, the Admin status fix and the 409 messages) |
 | MAUI courier app (`net10.0-android`, `net10.0-windows10.0.19041.0`) | 0 warnings, 0 errors |
 | Secrets, dumps, `.env` and logs in the tree and all of git history | None found (accepted: CI per-run SQL password, SECURITY-FINDINGS.md S-04) |
 
