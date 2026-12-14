@@ -144,7 +144,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 | Item | Where |
 | --- | --- |
 | Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (1: expired login `01b`), `docs/week6/observability/` (4 of 6: `01`, `02`, `03`, `05`), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID `B-A1`…`B-H9`, from your own Burp run) |
-| Burp "Actual" and "Screenshot" columns (34 TODO cells) | SECURITY-FINDINGS.md §5 |
+| Burp "Screenshot" column (34 TODO cells) and "Actual" for the 9 rows the curl run did not cover (B-Z4, B-Z7–B-Z9, B-I5–B-I7, B-H6, B-H9) | SECURITY-FINDINGS.md §5 |
 | B-Z2: any courier may read the scans of any shipment (by design). Adding a courier filter on `GET …/scans` is a behaviour decision | SECURITY-FINDINGS.md §5 B-Z2 |
 | Debugging evidence (13 TODO items: screenshots, counters and dump output) | DEBUGGING-LOG.md |
 | Sample log line (2 TODO) | OBSERVABILITY.md §6 |
