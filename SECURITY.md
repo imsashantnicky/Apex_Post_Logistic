@@ -8,7 +8,7 @@ change before the API meets a real identity provider. All names, keys and hosts 
 | Caller | Credential | Header | Checked by | Can do |
 | --- | --- | --- | --- | --- |
 | Courier app (MAUI) | JWT access token, role `Courier`, claim `courierId` | `Authorization: Bearer <jwt>` | JWT bearer handler + role attributes + `ShipmentTrackingService` | Read shipments, upload **its own** scans, move a status forward |
-| Back office | JWT access token, role `Admin` | `Authorization: Bearer <jwt>` | JWT bearer handler + role attributes | Read, create, replace and delete shipments |
+| Back office | JWT access token, role `Admin` | `Authorization: Bearer <jwt>` | JWT bearer handler + role attributes | Read, create, replace and delete shipments, move a status forward (the Admin panel) |
 | Partner system | API key per partner | `X-Api-Key: <key>` | `PartnerApiKeyFilter` | Read one shipment at `GET /api/v2/partner/shipments/{trackingNumber}` (status, city, latest scan; no recipient details) |
 
 Every other caller gets 401. A valid caller with the wrong role gets 403. Both answers are RFC 9457 ProblemDetails
@@ -18,7 +18,7 @@ with a `traceId`, so a client can always read the reason.
 | --- | --- |
 | `GET` shipments, one shipment, scans | any valid JWT |
 | `POST .../scans` | role `Courier`, and every scan's `courierId` equals the token's `courierId` claim |
-| `PATCH .../status` | role `Courier` |
+| `PATCH .../status` | role `Courier` or `Admin` (no courier ownership check: shipments have no owning courier) |
 | `POST`, `PUT`, `DELETE` shipment | role `Admin` |
 | `GET /api/v2/partner/shipments/{trackingNumber}` | a known partner key; a JWT does not open it |
 | `POST /dev/token` | Development only (404 elsewhere); anonymous; fictional couriers CR-101 and CR-102 |

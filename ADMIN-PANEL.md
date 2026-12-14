@@ -195,8 +195,8 @@ Saved in [docs/week6/admin/](docs/week6/admin/):
 - [x] `07-delete-confirm.png` – the confirm dialog (cancelled, nothing deleted)
 - [x] `08-trace-admin-api-sql.png` – one trace Admin → API → SQL in the Aspire dashboard (trace `c9b4d03…`)
 - [x] `09-new-shipment.png` – the empty New shipment form
-- [x] `10-status-change-403.png` – the status change refused with 403: the PATCH endpoint is Courier-only and the
-  panel signs in as Admin
+- [x] `10-status-change-403.png` – before the fix: the status change refused with 403, because the PATCH endpoint
+  was Courier-only and the panel signs in as Admin. Since the fix, Courier and Admin may both change the status
 - [x] `11-xss-payload-rendered-as-text.png` – a stored `<script>` / `onerror` payload shown as plain text
 
 Screenshots 04–08, 10 and 11 were taken with Playwright/Chromium by Claude Code on 2026-12-14, in a Linux container
@@ -211,7 +211,7 @@ running this repository's code (Development, fictional seed data). 01–03 and 0
 | ![Shipment details with scans](docs/week6/admin/04-details-scans.png) | ![Validation errors](docs/week6/admin/05-validation-errors.png) |
 | **409 duplicate** | **Delete confirm** |
 | ![409 duplicate tracking number](docs/week6/admin/06-conflict-409.png) | ![Delete confirm dialog](docs/week6/admin/07-delete-confirm.png) |
-| **Trace Admin → API → SQL** | **Status change 403** |
-| ![Trace Admin to API to SQL](docs/week6/admin/08-trace-admin-api-sql.png) | ![Status change 403](docs/week6/admin/10-status-change-403.png) |
+| **Trace Admin → API → SQL** | **Status change 403 (before the fix)** |
+| ![Trace Admin to API to SQL](docs/week6/admin/08-trace-admin-api-sql.png) | ![Status change 403 before the fix](docs/week6/admin/10-status-change-403.png) |
 | **XSS payload as text** | |
 | ![XSS payload rendered as text](docs/week6/admin/11-xss-payload-rendered-as-text.png) | |

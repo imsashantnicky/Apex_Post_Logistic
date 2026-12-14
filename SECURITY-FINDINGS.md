@@ -147,7 +147,7 @@ repository's code). Rows that run did not cover stay TODO; the curl run's own "B
 | B-Z3 | `POST /api/v1/shipments` with a Courier token | 403 | 403 "The role of your token does not allow this action."; sent to `/api/v2/shipments` (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z4 | `PUT /api/v1/shipments/APX-20000001` with a Courier token | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with a Courier token | 403 | 403; sent to APX-20000011 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
-| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 403 | 403; sent to APX-20000004 (curl) | No | – | Pass (`AuthorizationTests`) | TODO |
+| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with an Admin token | 200 (Courier or Admin since the Week 6 fix; 403 before) | 403 before the fix; sent to APX-20000004 (curl) | No (design change) | Admin status fix | Pass (`AuthorizationTests.PatchStatus_*`) | TODO |
 | B-Z7 | Web as `clerk1.br001`: `/Catalogue?branch=BR002`, `/Transactions?branch=BR002`, `/?branch=BR002` | 403 page | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z8 | Web as `clerk1.br002`: `GET /Transactions/Details/{BR001 id}` | 403 | TODO | No | – | Pass (`AuthorizationTests`) | TODO |
 | B-Z9 | Web as `manager.br002`: `POST /Transactions/Void/{BR001 id}` | 403, no void | TODO | No | – | Pass (`AuthorizationTests`) | TODO |

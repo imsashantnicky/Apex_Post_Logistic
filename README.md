@@ -680,7 +680,7 @@ validated. Issuer and audiences are read from `Authentication:Schemes:Bearer` in
 | --- | --- |
 | `GET` shipments, one shipment, scans | any valid token |
 | `POST .../scans` (upload) | role `Courier`, and only scans whose `courierId` equals the token's `courierId` claim |
-| `PATCH .../status` | role `Courier` |
+| `PATCH .../status` | role `Courier` or `Admin` |
 | `POST` shipments, `PUT` shipment, `DELETE` shipment | role `Admin` |
 
 401 (no token, expired, bad signature, wrong issuer or audience) and 403 (wrong role) are ProblemDetails with a
