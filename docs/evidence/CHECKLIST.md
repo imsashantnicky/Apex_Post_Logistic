@@ -143,8 +143,10 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 
 | Item | Where |
 | --- | --- |
-| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (9), `docs/week6/observability/` (5), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID) |
+| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (6 of 10: expired login, details with scans, validation errors, 409, delete confirm, trace; login, dashboard, list and new-shipment form are added), `docs/week6/observability/` (5), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID `B-A1`…`B-H9`) |
 | Burp "Actual" and "Screenshot" columns (34 TODO cells) | SECURITY-FINDINGS.md §5 |
+| `docs/week6/burp/a3-*` and `a5-*` files: added as supplied, but captured on a separate run (ports 7241/7141/7341, tables `Parcels`/`ParcelScans`, couriers `courier-007`/`courier008`, code commits `5669fe5`/`ad85572` that are not in this repository). They are not linked as results for this code. Decide: re-run against this repository, or keep them labelled as a separate run | `docs/week6/burp/` |
+| B-07 in that run is a courier filter on `GET …/scans`; this repository keeps B-Z2 (any courier may read scans, by design). Changing it is a behaviour decision | SECURITY-FINDINGS.md §5 B-Z2 |
 | Debugging evidence (13 TODO items: screenshots, counters and dump output) | DEBUGGING-LOG.md |
 | Sample log line (2 TODO) | OBSERVABILITY.md §6 |
 | `week6-vuln-demo`: take the demo screenshots, then Claude commits the fix and pushes the branch (no PR) | local branch `week6-vuln-demo` |
