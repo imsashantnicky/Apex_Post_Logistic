@@ -14,7 +14,8 @@ and never use real data: all couriers (`CR-101`, `CR-102`), tracking numbers (`A
    `dotnet run --project src/ApexPost.Api --launch-profile https` and
    `dotnet run --project src/ApexPost.Web --launch-profile https`.
    The API seeds the shipments `APX-20000001` to `APX-20000010`; the Web app seeds the demo staff of README.md.
-2. Burp: *Proxy → Options*: listener `127.0.0.1:8080`. Install Burp's CA certificate in the test browser profile only.
+2. Burp: *Proxy → Options*: listener `127.0.0.1:8080` (the recorded run used `127.0.0.1:8081`, because another
+   program held 8080). Install Burp's CA certificate in the test browser profile only.
    *Target → Scope*: add `https://localhost:7310` and `https://localhost:7242`, and tick "Drop all out-of-scope
    requests".
 3. Tokens and keys. Create them once in a terminal; they come from user-secrets and are never committed. Paste them
@@ -98,12 +99,15 @@ Send one request of each kind and read the response headers in Repeater (*Respon
 ## 6. Screenshots to take
 
 Save them here as `docs/week6/burp/<ID>.png`, for example `B-A3.png`: the Repeater request on the left, the
-response on the right, with the status code and the relevant header or body line visible. Then fill in the "Actual"
-and "Screenshot" columns in SECURITY-FINDINGS.md section 5.
+response on the right, with the status code and the relevant header or body line visible.
+
+The screenshots of the run on 2026-12-15 are in this folder, one per test ID. `B-H1.png` covers B-H1 to B-H4;
+B-I6 and B-H7 have a second picture. The "Actual" and "Screenshot" columns in SECURITY-FINDINGS.md section 5 are
+filled in from that run.
 
 ## 7. Reference run with curl
 
 [a3-http-transcripts.md](a3-http-transcripts.md) holds the real requests and responses for 23 of these IDs, sent
 with `curl` (not Burp) by Claude Code on 2026-12-14 against this repository's code: 22 PASS, 1 FAIL (B-H7/H8, the
-Web TempData cookie is not `Secure` and uses `SameSite=Lax`). Use it as the expected/actual reference for the
-Burp Repeater run.
+Web TempData cookie is not `Secure` and uses `SameSite=Lax`). The Burp Repeater run on 2026-12-15
+(SECURITY-FINDINGS.md section 5) gave the same answers, and shows B-H7/H8 fixed by S-19 (`4d31a0b`).

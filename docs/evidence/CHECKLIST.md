@@ -130,7 +130,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 | A2 | SAST: .NET security analyzers, vulnerable packages, SQLi/XSS/storage/secrets review, fixes with tests | Done | [SECURITY-FINDINGS.md](../../SECURITY-FINDINGS.md) §1–4, [vulnerable-packages.txt](../week6/security/vulnerable-packages.txt) |
 | A2 | Vulnerability demo for scanner evidence (branch `week6-vuln-demo`, never merged) | Open | Demo commit `1a4000b` exists on the local branch only (not pushed); the fix commit waits for the user's Sonar and analyzer screenshots |
 | A2 | Mobile security review (MASVS), fixes with tests | Done | [MOBILE-SECURITY.md](../../MOBILE-SECURITY.md), SECURITY-FINDINGS.md §6 |
-| A3 | Burp plan, API security headers, cookie flags, tests per case | Done (manual Burp run open) | [BURP-PLAN.md](../week6/burp/BURP-PLAN.md), [a3-http-transcripts.md](../week6/burp/a3-http-transcripts.md) (curl reference run), SECURITY-FINDINGS.md §5 |
+| A3 | Burp plan, API security headers, cookie flags, tests per case, Burp run with screenshots | Done | [BURP-PLAN.md](../week6/burp/BURP-PLAN.md), Burp screenshots in [docs/week6/burp/](../week6/burp/) (34, 2026-12-15), [a3-http-transcripts.md](../week6/burp/a3-http-transcripts.md) (curl reference run), SECURITY-FINDINGS.md §5 |
 | A4 | Debugging: data-specific, performance, memory dump; fixes and regression tests | Done (screenshots and dump output open) | [DEBUGGING-LOG.md](../../DEBUGGING-LOG.md), [debug.http](../week6/debugging/debug.http), [load.ps1](../week6/debugging/load.ps1), branch `week6-debug-repro` |
 | A5 | Observability: Serilog with masking, OpenTelemetry, custom span and metric, back-ends | Done (screenshots open) | [OBSERVABILITY.md](../../OBSERVABILITY.md), [docker-compose.observability.yml](../../docker-compose.observability.yml) |
 | B1 | Admin auth: login via /dev/admin-token, server-side token, AuthorizeRouteView, 401/expiry redirect | Done | [ADMIN-PANEL.md](../../ADMIN-PANEL.md) §3, `tests/ApexPost.Admin.Tests` |
@@ -143,8 +143,7 @@ Results at the end of the work (2026-12-14, Windows 11, .NET 10, SQL Server reac
 
 | Item | Where |
 | --- | --- |
-| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (1: expired login `01b`), `docs/week6/observability/` (4 of 6: `01`, `02`, `03`, `05`), `docs/week6/debugging/` (7), `docs/week6/burp/` (one per test ID `B-A1`…`B-H9`, from your own Burp run) |
-| Burp "Screenshot" column (34 TODO cells) and "Actual" for the 9 rows the curl run did not cover (B-Z4, B-Z7–B-Z9, B-I5–B-I7, B-H6, B-H9) | SECURITY-FINDINGS.md §5 |
+| Screenshots still missing | `docs/week6/sonar/` (3 of 15: false positive, coverage, custom gate), `docs/week6/admin/` (1: expired login `01b`), `docs/week6/observability/` (4 of 6: `01`, `02`, `03`, `05`), `docs/week6/debugging/` (7) |
 | B-Z2: any courier may read the scans of any shipment (by design). Adding a courier filter on `GET …/scans` is a behaviour decision | SECURITY-FINDINGS.md §5 B-Z2 |
 | Debugging evidence (13 TODO items: screenshots, counters and dump output) | DEBUGGING-LOG.md |
 | Sample log line (2 TODO) | OBSERVABILITY.md §6 |
