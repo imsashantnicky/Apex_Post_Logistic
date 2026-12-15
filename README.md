@@ -836,12 +836,16 @@ The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
   (screen capture and simulated clicks, proxy `127.0.0.1:8081`). It sent every request of BURP-PLAN.md through
   the proxy, re-sent each one in Repeater, took the 34 screenshots in `docs/week6/burp/` and filled in the
   "Actual" and "Screenshot" columns of SECURITY-FINDINGS.md §5. I installed and opened Burp and set the listener.
+- **Debugging runs (2026-12-15):** at my request, Claude Code ran the three DEBUGGING-LOG.md investigations on my
+  Windows machine against a throw-away database: it drove Visual Studio 2026 (breakpoints, tracepoint, hit count,
+  CPU profile, memory snapshots) by screen capture and simulated clicks, ran `dotnet-counters` and `dotnet-dump`,
+  and took the screenshots and command output in `docs/week6/debugging/`. It also found the side finding at the end
+  of DEBUGGING-LOG.md.
 
 **What I did myself**
 
 - Ran SonarQube, reviewed its findings in the web UI and took the screenshots in `docs/week6/sonar/`.
 - Took the Admin panel screenshots 01–03 and 09.
-- Visual Studio debugging (D-1, D-2 screenshots): TODO
 - Reviewed every change before merging.
 
 Claude Code was told never to invent results: every number in the docs comes from a command that was actually

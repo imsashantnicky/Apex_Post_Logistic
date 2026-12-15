@@ -1,0 +1,176 @@
+D-3 memory leak - real command output, 2026-12-15, Windows, .NET 10.0.16, dotnet-dump/dotnet-counters 10.0.750501
+API: week6-debug-repro @ 88cbdb4, Release, Development, throw-away database ApexPostDebug. Dumps are NOT committed.
+Paths shortened to <scratch>. Load: 1000 POST /api/v2/shipments/APX-20000005/scans, 50 scans each, 8 in parallel.
+
+=== Timeline
+baseline dump at 10:45:21
+load start 10:45:37
+upload finished: 1000 request(s), parallel 8, in 99.7 s; status codes:
+    999 200
+      1 400
+load end 10:47:19
+after dump at 10:47:42
+run 2 load start 10:48:33
+upload finished: 1000 request(s), parallel 8, in 174.3 s; status codes:
+    999 200
+      1 400
+run 2 load end 10:51:30
+(1 of 1000 requests per round answered 400; the counters show one JsonException per round. Not investigated:
+ the 999 accepted batches are what the dumps below count, so it does not change the result)
+
+=== dotnet-counters collect -p <pid> --counters System.Runtime --refresh-interval 5 (second load round, 30 s steps)
+time         gen2 (MB)    heap (MB)   gen2 GCs  working set
+10:47:58           7.6         52.2          0        258 MB
+10:48:28           7.6         52.2          0        260 MB
+10:48:58          27.9         34.1          1        261 MB
+10:49:28          27.9         41.8          0        266 MB
+10:49:58          27.9         47.8          0        274 MB
+10:50:28          27.9         54.5          0        282 MB
+10:50:58          27.9         60.6          0        286 MB
+10:51:28          45.5         49.6          1        289 MB
+10:51:58          45.5         49.6          0        289 MB
+10:52:28          45.5         49.6          0        394 MB
+10:52:58          45.5         49.6          0        394 MB
+10:53:23          45.5         49.6          0        394 MB
+(the working-set jump at 10:52:28 is the full dump collected at 10:52:25)
+
+=== dotnet-dump collect --type Heap -o api-before.dmp ; dumpheap -stat (largest 15 types)
+7ffcc86c9390  3,376   134,104 System.RuntimeType[]
+7ffcc86cbe18  1,628   156,288 System.RuntimeMethodInfoStub
+7ffcc8bb2930  3,366   161,568 System.Reflection.CustomAttributeNamedParameter
+7ffcc8e8b2c0  2,562   163,968 System.Xml.Linq.XElement
+7ffcc8f1dd88  3,458   165,984 System.Xml.Linq.XText
+7ffcc8bb2ac0  4,315   172,600 System.Reflection.CustomAttributeType
+7ffcc869e3a8  1,179   198,072 System.RuntimeType+RuntimeTypeCache
+7ffcc85ab188  1,731   200,428 System.Int32[]
+7ffcc86d3630  2,917   233,360 System.Signature
+7ffcc8582308  1,949   241,344 System.Object[]
+7ffcc84ba180  6,431   257,240 System.RuntimeType
+7ffcc86b35f8  1,161   341,916 System.Byte[]
+7ffcc86bb3a8  4,418   388,784 System.Reflection.RuntimeParameterInfo
+7ffcc86b9c20  4,923   511,992 System.Reflection.RuntimeMethodInfo
+7ffcc85add88 23,505 1,675,780 System.String
+Total 142,127 objects, 9,452,496 bytes
+
+=== after round 1: dotnet-dump collect --type Heap -o api-after.dmp ; dumpheap -stat (largest 15 types)
+7ffcc8658238  40,681  1,301,792 System.Guid
+7ffccb4580e0  13,317  1,384,968 Microsoft.EntityFrameworkCore.ChangeTracking.Internal.Snapshot<System.Guid, System.String, System.String, System.String, System.DateTime, System.String, ApexPost.Domain.Tracking.ScanType, System.DateTime, System.Guid>
+7ffccae56408  24,882  1,393,392 System.ComponentModel.DataAnnotations.ValidationContext
+7ffcc86b35f8   5,285  1,408,221 System.Byte[]
+7ffcc8650848   1,796  1,591,200 System.Collections.Generic.Dictionary<System.String, System.Object>+Entry[]
+7ffccae56530  24,882  1,592,448 System.Func<System.Type, System.Object>
+7ffcca486428  33,764  1,620,672 Microsoft.EntityFrameworkCore.Storage.Internal.TypeMappedRelationalParameter
+7ffcc90dfdf0     587  1,751,488 System.Collections.Generic.Dictionary<Microsoft.Extensions.DependencyInjection.ServiceLookup.ServiceCacheKey, System.Object>+Entry[]
+7ffcc85ab188  23,095  1,931,500 System.Int32[]
+7ffcc89187a8  25,140  2,011,200 System.Collections.Generic.Dictionary<System.Object, System.Object>
+7ffccb053410  49,950  3,596,400 ApexPost.Application.Tracking.ScanUpload
+7ffcc8762308  22,475  3,844,042 System.Char[]
+7ffcc9fb3e58  26,618  4,258,880 Microsoft.Data.SqlClient.SqlParameter
+7ffccb50f600  39,600  5,068,800 Microsoft.EntityFrameworkCore.Update.ColumnModification
+7ffcc85add88 337,737 24,098,252 System.String
+Total 1,388,536 objects, 101,106,233 bytes
+
+=== after round 1: dumpheap -stat | ScanUpload types
+7ffccb0ba000       1         80 System.Collections.Generic.Dictionary<System.String, ApexPost.Application.Tracking.ScanUpload[]>
+7ffccb0bb2e0       6     86,640 System.Collections.Generic.Dictionary<System.String, ApexPost.Application.Tracking.ScanUpload[]>+Entry[]
+7ffccb054228   1,611    632,632 ApexPost.Application.Tracking.ScanUpload[]
+7ffccb053410  49,950  3,596,400 ApexPost.Application.Tracking.ScanUpload
+
+=== after round 2: dotnet-dump collect --type Full -o api-full.dmp ; dumpheap -stat -type ApexPost.Application.Tracking.ScanUpload (last lines)
+7ffccb0bb2e0      2   143,568 System.Collections.Generic.Dictionary<System.String, ApexPost.Application.Tracking.ScanUpload[]>+Entry[]
+7ffccb054228  2,444   959,664 ApexPost.Application.Tracking.ScanUpload[]
+7ffccb053410 99,900 7,192,800 ApexPost.Application.Tracking.ScanUpload
+Total 1 objects, 80 bytes
+Total 103,174 objects, 8,359,264 bytes
+
+=== gcroot 0282ac2878c0   (the Dictionary<string, ScanUpload[]>)
+Found 0 unique roots.
+(SOS on .NET 10 did not report the static root here, so the static field is read directly below)
+
+=== dumpobj 0282ac2878c0
+Name:        System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[ApexPost.Application.Tracking.ScanUpload[], ApexPost.Application]]
+MethodTable: 00007ffccb0ba000
+Size:        80(0x50) bytes
+File:        C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.16\System.Private.CoreLib.dll
+Fields:
+              MT    Field   Offset                 Type   VT     Attr            Value Name
+00007ffcc85ab188 040024b2        8       System.Int32[]   No instance 00000282ba28aa68 _buckets
+00007ffccaed4490 040024b3       10 ...ivate.CoreLib]][]   No instance 00000282ae418098 _entries
+00007ffcc859ba18 040024b4       30        System.UInt64  Yes instance 4555876530923575 _fastModMultiplier
+00007ffcc8587520 040024b5       38         System.Int32  Yes instance             1998 _count
+00007ffcc8587520 040024b6       3c         System.Int32  Yes instance               -1 _freeList
+00007ffcc8587520 040024b7       40         System.Int32  Yes instance                0 _freeCount
+00007ffcc8587520 040024b8       44         System.Int32  Yes instance             1998 _version
+00007ffcc86511e0 040024b9       18 ...Private.CoreLib]]   No instance 00000282ab400430 _comparer
+00007ffcc8780b40 040024ba       20 ...Private.CoreLib]]   No instance 0000000000000000 _keys
+00007ffcc876b830 040024bb       28 ...Private.CoreLib]]   No instance 0000000000000000 _values
+
+=== dumpclass 00007ffcc8d9c960   (ShipmentTrackingService, method table from name2ee)
+Class Name:      ApexPost.Application.Tracking.ShipmentTrackingService
+mdToken:         000000000200001E
+File:            E:\week-3-assignment\apex-repro\src\ApexPost.Api\bin\Release\net10.0\ApexPost.Application.dll
+Parent:    00007ffcc84b4738
+Module:          00007ffcc8d1a760
+Method Table:    00007ffcc8d9c960
+Class Attributes:    00100101  Sealed 
+NumInstanceFields:   6
+NumStaticFields:     1
+              MT    Field   Offset                 Type   VT     Attr            Value Name
+00007ffcc8d9b938 04000049        8 ...hipmentRepository   No instance                  <shipments>P
+00007ffcc8d9bca0 0400004a       10 ....ITrackingQueries   No instance                  <queries>P
+00007ffcc8d9bf98 0400004b       18 ...rackingUnitOfWork   No instance                  <unitOfWork>P
+00007ffcc8e4c230 0400004c       20 ...g.ICurrentCourier   No instance                  <courier>P
+00007ffcc8d97c68 0400004d       28  System.TimeProvider   No instance                  <time>P
+00007ffcc8d9b378 0400004e       30 ...ing.ScanAgePolicy   No instance                  <scanAge>P
+00007ffccb0ba000 04000051        8 ...ost.Application]]   No   static 00000282ac2878c0 UploadedBatches
+
+=== objsize 0282ac2878c0   (everything the static dictionary keeps alive)
+Statistics:
+          MT   Count  TotalSize Class Name
+7ffcc8654e50       1         24 System.Collections.Generic.NonRandomizedStringEqualityComparer+OrdinalComparer
+7ffcc8655ab0       1         24 System.OrdinalCaseSensitiveComparer
+7ffccb0ba000       1         80 System.Collections.Generic.Dictionary<System.String, ApexPost.Application.Tracking.ScanUpload[]>
+7ffcc85ab188       1     16,220 System.Int32[]
+7ffccb0bb2e0       1     97,200 System.Collections.Generic.Dictionary<System.String, ApexPost.Application.Tracking.ScanUpload[]>+Entry[]
+7ffccb054228   1,998    847,152 ApexPost.Application.Tracking.ScanUpload[]
+7ffccb053410  99,900  7,192,800 ApexPost.Application.Tracking.ScanUpload
+7ffcc85add88 401,598 31,608,360 System.String
+Total 503,501 objects, 39,761,860 bytes
+
+=== clrthreads
+ThreadCount:      19
+UnstartedThread:  0
+BackgroundThread: 15
+PendingThread:    0
+DeadThread:       3
+Hosted Runtime:   no
+                                                                                                            Lock  
+ DBG   ID     OSID ThreadOBJ           State GC Mode     GC Alloc Context                  Domain           Count Apt Exception
+   3    1     5624 00000282A14909C0    21220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 MTA (Finalizer) 
+   0    2     51f4 00000282A141DFD0  202a020 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn 
+   8    4     51cc 000002C33827D8C0  102b220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 MTA (Threadpool Worker) 
+   9    5     4bc8 000002C33835EB60  202b220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 MTA 
+  12    6     5a14 000002C338395C30  202b220 Preemptive  00000282B9902310:00000282B99026F8 00000282A1476510 -00001 MTA 
+XXXX    8        0 000002C3382A7D80  1039820 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn (Threadpool Worker) 
+  10    9     1f68 000002C33836B730  302b220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 MTA (Threadpool Worker) 
+  11   12     4f38 000002C3385FA4A0    20220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn 
+XXXX   13        0 000002C3385DCEE0  1039820 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn (Threadpool Worker) 
+  14   11     1bf4 00000282A1424FF0  102b220 Preemptive  00000282B98C3278:00000282B98C3D48 00000282A1476510 -00001 MTA (Threadpool Worker) 
+   1   10     58f4 000002C33B7CC6B0    20220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn 
+  15   16     49b4 000002C33B7CC9E0  202b220 Preemptive  00000282B9924D68:00000282B9926938 00000282A1476510 -00001 MTA 
+  16   14     4908 000002C33B7CB390  202b220 Preemptive  00000282B992C0E0:00000282B992C998 00000282A1476510 -00001 MTA 
+  17   21     37cc 000002C33B7CB6C0    21220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn 
+XXXX   23        0 000002C3382510C0  1039820 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn (Threadpool Worker) 
+  18   24     23bc 000002C3382533D0  102b220 Preemptive  00000282B98DCF10:00000282B98DE4B8 00000282A1476510 -00001 MTA (Threadpool Worker) 
+  19   25     1f34 000002C338251720    21220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 Ukn 
+  20   18     4d24 000002C338250A60  102b220 Preemptive  00000282B982C320:00000282B982E2F0 00000282A1476510 -00001 MTA (Threadpool Worker) 
+  21    3     4b90 000002C338253700    2b220 Preemptive  0000000000000000:0000000000000000 00000282A1476510 -00001 MTA 
+
+=== setthread 8 ; clrstack
+OS Thread Id: 0x51cc (8)
+        Child SP               IP Call Site
+0000009D625EF6A8 00007ffd5b966c24 [InlinedCallFrame: 0000009d625ef6a8] 
+0000009D625EF6A8 00007ffc81035faf [InlinedCallFrame: 0000009d625ef6a8] 
+0000009D625EF640 00007FFC81035FAF System.Threading.PortableThreadPool+IOCompletionPoller.Poll() [/_/src/runtime/src/libraries/System.Private.CoreLib/src/System/Threading/PortableThreadPool.IO.Windows.cs @ 242]
+0000009D625EF750 00007FFC8101489B System.Threading.Thread.StartCallback()
+0000009D625EF9A0 00007ffd28213743 [DebuggerU2MCatchHandlerFrame: 0000009d625ef9a0] 

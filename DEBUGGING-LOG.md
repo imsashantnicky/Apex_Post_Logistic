@@ -55,9 +55,13 @@ Conditional breakpoint, hit count and tracepoint in Visual Studio; the D-1 reque
 3. **Hit count:** add a second breakpoint on the same line, *Conditions → Hit Count, "Is equal to" 2*, with no other
    condition. Send the first two D-1 requests in order: the first hit (page 42949673) runs on, and the second
    (page 42949674) stops.
-4. **Tracepoint:** on `src/ApexPost.Application/Tracking/ShipmentListFilter.cs`, **line 8**
-   (`public int Skip => (Page - 1) * PageSize;`), *Actions → Show a message in the Output window:*
-   `Page {Page} size {PageSize} skip {(Page - 1) * PageSize}`, with "Continue code execution" ticked.
+4. **Tracepoint:** on `src/ApexPost.Infrastructure/Tracking/SqlTrackingQueries.cs`, **line 30**
+   (`var total = await shipments.CountAsync(...)`, which runs before line 34 for every request), *Actions → Show a
+   message in the Output window:*
+   `D-1 tracepoint: page {filter.Page} size {filter.PageSize} skip {filter.Skip} (64-bit offset {(long)(filter.Page - 1) * filter.PageSize})`,
+   with "Continue code execution" ticked. (A tracepoint on the expression-bodied `ShipmentListFilter.Skip`, line 8,
+   was hit, as the Breakpoints window shows, but printed nothing in Visual Studio 2026 18.12, so the recorded run
+   uses line 30.)
 5. Send the three D-1 requests (`debug.http`, or `./docs/week6/debugging/load.ps1 -Scenario page`).
 6. At the stop, inspect `filter` in **Locals**. **Immediate Window:** `filter.Skip`, `(long)(filter.Page - 1) * filter.PageSize`.
 
@@ -67,7 +71,7 @@ Real output of the regression tests run against the code before the fix (this se
 
 ```text
 PageSkipTests.ShipmentListFilterSkip_PageAroundTheIntLimit_IsNeverNegative(page: 42949674, pageSize: 50 …)
-  Expected: 2147483647   Actual: -2147483596
+  Expected: 2147483647   Actual: -2147483646
 PageSkipTests.PageRequestSkip_PageAroundTheIntLimit_IsNeverNegative(number: 21474838, size: 100 …)
   Expected: 2147483647   Actual: -2147483596
 PageBoundaryTests.ListShipments_PageNumberAtTheIntLimit_Returns200WithAnEmptyPage(page: 42949674)
@@ -77,10 +81,27 @@ PageBoundaryTests.ListShipments_PageNumberAtTheIntLimit_Returns200WithAnEmptyPag
 (page: 42949673 passed)
 ```
 
-- [ ] TODO screenshot `docs/week6/debugging/d1-conditional-breakpoint.png`: the breakpoint settings with the condition
-- [ ] TODO screenshot `docs/week6/debugging/d1-locals.png`: Locals at the stop, `filter.Page = 42949674`, `Skip` negative
-- [ ] TODO screenshot `docs/week6/debugging/d1-tracepoint-output.png`: the Output window with the three tracepoint lines
-- [ ] TODO paste: the `SqlException` text from the API log (`logs/apexpost-api-<date>.json`), which mentions `OFFSET`
+(Correction, 2026-12-15: this excerpt first showed `-2147483596` on the first line. That number belongs to the
+`PageRequest` case (21474837 × 100); for page 42949674 × 50 the wrapped value is `-2147483646`, which is also what
+the debugger shows below.)
+
+**Visual Studio run, 2026-12-15** (Visual Studio Community 2026 18.12.2, `week6-debug-repro` @ `88cbdb4`, Debug, F5,
+throw-away database `ApexPostDebug`). The three requests answered **200, 500, 500**:
+
+| Screenshot | What it shows |
+| --- | --- |
+| [d1-conditional-breakpoint.png](docs/week6/debugging/d1-conditional-breakpoint.png) | Breakpoint Settings on line 34: *Conditional Expression, Is true,* `filter.Skip < 0` |
+| [d1-locals.png](docs/week6/debugging/d1-locals.png) | The stop for page 42949674 (page 42949673 ran through): Locals `Page = 42949674`, `PageSize = 50`, **`Skip = -2147483646`** |
+| [d1-sqlexception.png](docs/week6/debugging/d1-sqlexception.png) | After *Continue*: `$exception` and the Output window: `Microsoft.Data.SqlClient.SqlException` **"The offset specified in a OFFSET clause may not be negative."** |
+| [d1-locals-maxpage.png](docs/week6/debugging/d1-locals-maxpage.png) | The stop for page 2147483647: **`Skip = -100`** |
+| [d1-tracepoint-settings.png](docs/week6/debugging/d1-tracepoint-settings.png) | The tracepoint on line 30: *Actions*, the message, "Continue code execution" |
+| [d1-tracepoint-output.png](docs/week6/debugging/d1-tracepoint-output.png) | The Output window, without stopping: `page 42949673 … skip 2147483600`, `page 42949674 … skip -2147483646 (64-bit offset 2147483650)`, `page 2147483647 … skip -100 (64-bit offset 107374182300)`, each bad one followed by the `SqlException` |
+| [d1-breakpoints-window.png](docs/week6/debugging/d1-breakpoints-window.png) | The Breakpoints window: the condition `when 'filter.Skip < 0' is true` with hit count **2** (only the two bad pages), the tracepoints with their hit counts |
+
+The 500 answer of the API (Development, so the stack trace is included) names the same error:
+`Microsoft.Data.SqlClient.SqlException (0x80131904): The offset specified in a OFFSET clause may not be negative.`
+… `at ApexPost.Infrastructure.Tracking.SqlTrackingQueries.ListAsync(…) in …\SqlTrackingQueries.cs:line 34` …
+`Error Number:10742,State:1,Class:15`.
 
 ### Root cause
 
@@ -145,10 +166,28 @@ Database), a breakpoint with a hit count, and EF Core command logging.
 Real output of the regression test run against the reproduced N+1 (this session): `Expected: 2, Actual: 22` SQL
 commands for a page of 20 (1 count + 1 page + 20 latest-scan queries).
 
-- [ ] TODO screenshot `docs/week6/debugging/d2-hit-count.png`: the hit-count breakpoint stopping after 50 hits
-- [ ] TODO screenshot `docs/week6/debugging/d2-cpu-profile.png`: the CPU Usage details with the hot path
-- [ ] TODO screenshot `docs/week6/debugging/d2-database-or-events.png`: the repeated scan queries (Database tool or Events)
-- [ ] TODO numbers: `load.ps1 -Scenario list -Requests 500 -Parallel 8` duration on `week6-debug-repro` vs `week6-security-admin`
+**Run of 2026-12-15** (same Visual Studio session as D-1; throw-away database `ApexPostDebug` with 55 shipments,
+one scan each). Full output: [d2-sql-and-load-output.txt](docs/week6/debugging/d2-sql-and-load-output.txt).
+
+| Screenshot | What it shows |
+| --- | --- |
+| [d2-hit-count-settings.png](docs/week6/debugging/d2-hit-count-settings.png) | Breakpoint on line 42 with *Hit Count, Is a multiple of, 50* |
+| [d2-hit-count.png](docs/week6/debugging/d2-hit-count.png) | The stop after **one** `pageSize=50` request: Locals `page` Count = 50, `items` Count = 49, so line 42 ran once per shipment |
+| [d2-cpu-callers.png](docs/week6/debugging/d2-cpu-callers.png) | Diagnostic Tools CPU profile of 200 requests, Caller/Callee: `SqlTrackingQueries` is the top callee of our code (28.25 % of samples) |
+| [d2-cpu-profile.png](docs/week6/debugging/d2-cpu-profile.png) | `SqlTrackingQueries.ListAsync()` 29.44 %, EF Core under it 20.43 %; the source view puts **25.25 % on line 42** (the per-shipment query) against 0.72 % for the page query on line 34 |
+
+SQL Server's own statistics (`sys.dm_exec_query_stats`, executions before and after one `pageSize=50` request,
+Release builds, three runs each):
+
+| Build | SQL statements per request | 500 requests, 8 in parallel |
+| --- | --- | --- |
+| `week6-debug-repro` (N+1) | **53** (1 count + 1 page + 50 latest-scan queries, + 1) | 32.1 s, 31.1 s, 30.6 s |
+| Main line (`0483d5f`) | **3** | 24.1 s, 26.1 s (a first 48.3 s round overlapped leftover requests and is not counted) |
+
+On a local SQL Server the time difference is modest (about 20 %); the statement count shows the problem, and it
+grows with `pageSize` and with the network round trip to a remote database server. `load.ps1` needs PowerShell 7,
+which was not installed, so the load came from an equivalent bash + curl loop. No Database-tool or Events
+screenshot was taken; the SQL Server statement counts above are the database-side evidence instead.
 
 ### Root cause
 
@@ -234,11 +273,29 @@ Expected on the repro branch:
 
 ### Evidence
 
-- [ ] TODO paste `dotnet-counters` output: heap size before, during and 2 minutes after the load
-- [ ] TODO paste `dumpheap -stat` (top 15 lines) from `api-before.dmp` and `api-after.dmp`
-- [ ] TODO paste `gcroot <addr>`, which should end at the `UploadedBatches` static field
-- [ ] TODO paste `clrthreads` and one `clrstack`
-- [ ] TODO screenshot `docs/week6/debugging/d3-memory-snapshots.png`: Diagnostic Tools snapshot diff (count of `ScanUpload` grows)
+**Run of 2026-12-15** (`week6-debug-repro` @ `88cbdb4`, Release, throw-away database `ApexPostDebug`, dotnet-dump
+and dotnet-counters 10.0.750501, .NET 10.0.16; two rounds of 1000 uploads × 50 scans, 8 in parallel). The full,
+unedited command output is in [d3-dotnet-dump-output.txt](docs/week6/debugging/d3-dotnet-dump-output.txt); the dumps
+stayed outside the repository and were deleted afterwards.
+
+| Evidence | Result |
+| --- | --- |
+| `dotnet-counters` (second round, 30 s steps) | Gen 2 grows 7.6 → 27.9 → 45.5 MB with each gen 2 collection during the load, then stays at **45.5 MB** for the 2 minutes after the load ended |
+| `dumpheap -stat`, `api-before.dmp` → `api-after.dmp` (round 1) | `ScanUpload`: 0 → **49,950** (999 accepted batches × 50); `ScanUpload[]`: 0 → 1,611; heap 9.4 MB → 101.1 MB |
+| Full dump after round 2, `dumpheap -stat -type …ScanUpload` | **99,900** `ScanUpload`: the count doubles with the second round |
+| `dumpobj` on the `Dictionary<string, ScanUpload[]>` | `_count = 1998`: one entry per accepted batch, never removed |
+| `dumpclass` on `ShipmentTrackingService` | Its only static field, `UploadedBatches`, holds **that same dictionary** (`00000282ac2878c0`) |
+| `objsize` on the dictionary | **39.8 MB** kept alive by the static field (503,501 objects) |
+| `clrthreads`, `clrstack` | 19 managed threads, idle; no request thread holds the batches, so the static field is the only root |
+| [d3-memory-snapshots.png](docs/week6/debugging/d3-memory-snapshots.png) | Visual Studio Memory Usage, two snapshots around 200 uploads × 50 scans under the debugger: **`ScanUpload` +10,000**, +3.2 MB, after the forced GC of each snapshot |
+| [d3-paths-to-root.png](docs/week6/debugging/d3-paths-to-root.png) | Paths To Root: `ScanUpload` → `ScanUpload[]` → `Dictionary Entry[]` → `Dictionary<String, ScanUpload[]>` **[Static variable ApexPost.Application.Tracking.ShipmentTrackingService.UploadedBatches]** |
+
+Two things behaved differently from the steps above and are recorded as they happened. `gcroot` reported "Found 0
+unique roots" in both the heap and the full dump (SOS did not resolve the static root here), so the root was proven
+with `dumpclass`, which lists the static field and its value, and with Visual Studio's Paths To Root. Most likely
+for the same reason, `dumpheap -stat -live` hid the cached objects, so the counts above come from `dumpheap -stat` without
+`-live` (the full dump after round 2 confirms them). One of the 1000 requests per round answered 400 (the counters
+show a `JsonException`); it was not investigated and does not change the counts.
 
 ### Root cause
 
@@ -262,3 +319,25 @@ Observability and Admin. It fails on any static field that is a growable collect
 `HashSet`, concurrent collections), except caches keyed by `Type`, which are bounded by the number of types. It
 fails against the reproduced service and passes on `week6-security-admin`. Limitation: `ApexPost.Api` and
 `ApexPost.Web` are not referenced by that test project, so they are not scanned.
+
+---
+
+## Side finding during D-2: the main-line list query with a very long scan history (open, not fixed)
+
+Found by accident on 2026-12-15, not planted. After the D-3 load, one shipment (`APX-20000005`) had 99,912 scans
+in the throw-away database. On the **main line**, one `GET /api/v2/shipments?pageSize=50` then took about 30 s and
+answered **500**, and `pageSize=10` took 27 s. SQL Server's statistics show the single list query averaging
+**21.1 s and 142,123 logical reads** per execution, while the repro's per-shipment `TOP(1)` query averaged 22 ms on
+the same data. The output is in [d2-sql-and-load-output.txt](docs/week6/debugging/d2-sql-and-load-output.txt).
+
+Likely cause, not yet proven with an execution plan: the projection's `OUTER APPLY (SELECT TOP(1) … ORDER BY
+ScannedAtUtc DESC, ScanId DESC)` has a tie-break column that `IX_TrackingScans_ShipmentId_ScannedAtUtc` does not
+contain (and the index does not include the selected columns), so for a shipment with many scans SQL Server reads
+and sorts all of them. In this run all of the shipment's scans also had the same `ScannedAtUtc`, which is the
+worst case for the tie-break.
+
+Real parcels have a handful of scans, but the API accepts any number of uploads per shipment, so one client could
+slow the list endpoint for everyone. Possible fixes, each a production change that needs a decision: an index on
+`(ShipmentId, ScannedAtUtc DESC, ScanId DESC)` that includes the projected columns, a limit on scans per shipment,
+or a stored "latest scan" column. Next step: capture the actual execution plan and add a regression test with a
+shipment that has many scans.
