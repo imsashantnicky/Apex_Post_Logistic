@@ -1,0 +1,43 @@
+D-2 N+1 - real command output, 2026-12-15, Windows, local SQL Server, throw-away database ApexPostDebug.
+Both APIs in Release, Development, same database: 55 shipments (10 seeded + 45 test shipments APX-21000001..045),
+one scan each. Repro = week6-debug-repro @ 88cbdb4. Main line = week6-final-evidence @ 0483d5f.
+
+=== SQL statements per request (sys.dm_exec_query_stats: executions of statements on TrackingScans/TrackedShipments
+    before and after one GET /api/v2/shipments?page=1&pageSize=50)
+repro run 1: 53 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+repro run 2: 53 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+repro run 3: 53 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+main run 1: 3 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+main run 2: 3 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+main run 3: 3 SQL statement executions for one GET /api/v2/shipments?page=1&pageSize=50 (40 items with a latest scan, 50 items)
+
+=== Load: 500 x GET /api/v2/shipments?page=1&pageSize=50, 8 in parallel (bash + curl; load.ps1 needs PowerShell 7)
+repro: list finished: 500 request(s), parallel 8, in 32.1 s; status codes:
+repro:     500 200
+repro: list finished: 500 request(s), parallel 8, in 31.1 s; status codes:
+repro:     500 200
+repro: list finished: 500 request(s), parallel 8, in 30.6 s; status codes:
+repro:     500 200
+main: list finished: 500 request(s), parallel 8, in 48.3 s; status codes:
+main:     500 200
+main: list finished: 500 request(s), parallel 8, in 24.1 s; status codes:
+main:     500 200
+main: list finished: 500 request(s), parallel 8, in 26.1 s; status codes:
+main:     500 200
+(main round 1 overlapped with leftover requests from an earlier stopped run; rounds 2 and 3 are clean)
+
+=== Same build under the debugger (Debug), Diagnostic Tools CPU recording: 200 requests, 8 in parallel
+list finished: 200 request(s), parallel 8, in 10.0 s; status codes:
+    200 200
+
+=== Side finding (main line, NOT the planted bug) - before the D-3 bulk scans were removed from ApexPostDebug:
+    one shipment (APX-20000005) had 99,912 scans; one main-line list request then took ~27-30 s and returned 500:
+pageSize=50: 500 in 30.080153s
+pageSize=10: 200 in 27.226663s
+    slowest statements (sys.dm_exec_query_stats, statement text shortened):
+33 execs | avg ms 21119 | avg reads 142123 | (@p int,@p1 int)SELECT [t1].[TrackingNumber], [t1].[RecipientName], [t1].[RecipientPhone], [t1].[Recipien
+1098 execs | avg ms 1042 | avg reads 2278 | (@trackingNumber varchar(12))SELECT [t1].[TrackingNumber], [t1].[RecipientName], [t1].[RecipientPhone], [t
+    the repro's per-shipment query on the same data:
+50220 execs | avg ms 21.826000 | avg reads 6407 | (@shipment_Id uniqueidentifier)SELECT TOP(1) [t].[ScanId], [t].[ScanType], [t].[CourierId], [t].[Loc
+    indexes on TrackingScans: PK_TrackingScans (Id), IX_TrackingScans_ScanId (ScanId),
+    IX_TrackingScans_ShipmentId_ScannedAtUtc (ShipmentId, ScannedAtUtc) - ScanId (the ORDER BY tie-break) is not in it.
