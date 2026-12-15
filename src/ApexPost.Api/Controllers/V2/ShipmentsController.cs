@@ -156,10 +156,10 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     /// <response code="409">The move is not forward, or the shipment was changed by someone else.</response>
     /// <response code="415">The body is not application/json.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
-    /// <response code="403">The token does not have the Courier role.</response>
+    /// <response code="403">The token has neither the Courier nor the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
     [HttpPatch(ApiRoutes.TrackingNumber + ApiRoutes.StatusSegment, Name = ApiRoutes.ChangeShipmentStatus)]
-    [Authorize(Roles = ApiRoles.Courier)]
+    [Authorize(Roles = ApiRoles.CourierOrAdmin)]
     [EndpointSummary("Change the status of a shipment")]
     [EndpointDescription(
         "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move " +

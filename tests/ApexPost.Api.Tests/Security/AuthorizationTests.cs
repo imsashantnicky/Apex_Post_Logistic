@@ -9,7 +9,8 @@ using static ApexPost.Api.Tests.Support.ApiClient;
 namespace ApexPost.Api.Tests.Security;
 
 /// <summary>
-/// Role rules: scan upload and status PATCH need Courier, create/replace/DELETE need Admin; a wrong role is 403
+/// Role rules: scan upload needs Courier, status PATCH needs Courier or Admin, create/replace/DELETE need Admin;
+/// a wrong role is 403
 /// ProblemDetails. A courier may upload only its own scans: the tracking service compares each scan's courierId
 /// with the token's courierId claim and answers 403 for any other.
 /// </summary>
@@ -41,18 +42,39 @@ public sealed class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.NotNull(problem.TraceId);
     }
 
-    [Fact]
-    public async Task Admin_cannot_change_the_status_in_v2()
+    [Theory]
+    [InlineData(V1Shipments)]
+    [InlineData(V2Shipments)]
+    public async Task PatchStatus_AdminToken_Returns200(string baseUrl)
     {
+        // Arrange: the Admin panel changes the status with an Admin token (B-Z6, changed in Week 6).
         var trackingNumber = await NewShipmentAsync();
         using var admin = factory.ClientWith(AdminToken());
 
-        var response = await admin.PatchAsJsonAsync(
-            $"{V2Shipments}/{trackingNumber}/status",
-            new { status = "PickedUp" },
-            Ct);
+        // Act
+        using var body = StatusBody(baseUrl);
+        var response = await admin.PatchAsync($"{baseUrl}/{trackingNumber}/status", body, Ct);
 
-        await Problem.ReadAsync(response, HttpStatusCode.Forbidden);
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(V1Shipments)]
+    [InlineData(V2Shipments)]
+    public async Task PatchStatus_TokenWithNeitherRole_Returns403(string baseUrl)
+    {
+        // Arrange: a valid token that is neither Courier nor Admin.
+        var trackingNumber = await NewShipmentAsync();
+        using var nobody = factory.ClientWith(TestTokens.Create([], courierId: null));
+
+        // Act
+        using var body = StatusBody(baseUrl);
+        var response = await nobody.PatchAsync($"{baseUrl}/{trackingNumber}/status", body, Ct);
+
+        // Assert
+        var problem = await Problem.ReadAsync(response, HttpStatusCode.Forbidden);
+        Assert.Equal(BearerProblemEvents.ForbiddenDetail, problem.Detail);
     }
 
     [Fact]
@@ -172,6 +194,12 @@ public sealed class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFa
 
         await Problem.ReadAsync(response, HttpStatusCode.Forbidden);
     }
+
+    /// <summary>v1 takes the status as its number (unchanged since Part B); v2 takes its name.</summary>
+    private static JsonContent StatusBody(string baseUrl) =>
+        baseUrl == V1Shipments
+            ? JsonContent.Create(new UpdateStatusRequest { Status = ShipmentStatus.PickedUp })
+            : JsonContent.Create(new { status = nameof(ShipmentStatus.PickedUp) });
 
     private async Task<string> NewShipmentAsync()
     {

@@ -818,7 +818,7 @@
             }
           },
           "403": {
-            "description": "The token does not have the Courier role.",
+            "description": "The token has neither the Courier nor the Admin role.",
             "content": {
               "application/problem+json": {
                 "schema": {

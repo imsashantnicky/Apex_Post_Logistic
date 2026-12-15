@@ -14,7 +14,8 @@ and never use real data: all couriers (`CR-101`, `CR-102`), tracking numbers (`A
    `dotnet run --project src/ApexPost.Api --launch-profile https` and
    `dotnet run --project src/ApexPost.Web --launch-profile https`.
    The API seeds the shipments `APX-20000001` to `APX-20000010`; the Web app seeds the demo staff of README.md.
-2. Burp: *Proxy → Options*: listener `127.0.0.1:8080`. Install Burp's CA certificate in the test browser profile only.
+2. Burp: *Proxy → Options*: listener `127.0.0.1:8080` (the recorded run used `127.0.0.1:8081`, because another
+   program held 8080). Install Burp's CA certificate in the test browser profile only.
    *Target → Scope*: add `https://localhost:7310` and `https://localhost:7242`, and tick "Drop all out-of-scope
    requests".
 3. Tokens and keys. Create them once in a terminal; they come from user-secrets and are never committed. Paste them
@@ -57,7 +58,7 @@ Every API request below also sends `Accept: application/json`. JSON bodies send 
 | B-Z3 | **Role escalation.** `POST /api/v1/shipments` with `{{courier101}}`, body `{"trackingNumber":"APX-30000001","recipientName":"Ava Example","recipientPhone":"+44 20 7946 0101","recipientAddress":"12 Quay Street","recipientCity":"Harbour Point","weightKg":2.5}` | 403 "The role of your token does not allow this action." | `AuthorizationTests.Courier_cannot_create_replace_or_delete_shipments` |
 | B-Z4 | `PUT /api/v1/shipments/APX-20000001` with `{{courier101}}` and the same body without `trackingNumber` | 403 | same test |
 | B-Z5 | `DELETE /api/v2/shipments/APX-20000001` with `{{courier101}}` | 403 | same test |
-| B-Z6 | Reverse: `PATCH /api/v2/shipments/APX-20000001/status` with `{{admin}}`, body `{"status":"InTransit"}` | 403: only couriers move a parcel | `AuthorizationTests.Admin_cannot_change_the_status_in_v2` |
+| B-Z6 | `PATCH /api/v2/shipments/APX-20000001/status` with `{{admin}}`, body `{"status":"InTransit"}` | 200 since the Week 6 fix: Courier and Admin may both move a status (the Admin panel uses an Admin token). Before the fix: 403. A token with neither role still gets 403 | `AuthorizationTests.PatchStatus_AdminToken_Returns200`, `AuthorizationTests.PatchStatus_TokenWithNeitherRole_Returns403` |
 | B-Z7 | **Web, other branch.** Signed in as `clerk1.br001`: `GET https://localhost:7242/Catalogue?branch=BR002`, then `/Transactions?branch=BR002` and `/?branch=BR002` | 403 page "403 – Access denied" | `AuthorizationTests.Clerk_gets_403_when_naming_another_branch` |
 | B-Z8 | **Web, other branch's record.** As `clerk1.br001`, open a transaction and copy its URL `/Transactions/Details/{id}`. Then, as `clerk1.br002`, send that `GET` from Repeater with the BR002 cookie | 403 | `AuthorizationTests.Staff_of_another_branch_get_403_on_a_transaction` |
 | B-Z9 | As `manager.br002`, `POST /Transactions/Void/{BR001 id}` with a valid antiforgery token from a BR002 page and `reason=test` | 403 and no void | same test |
@@ -91,19 +92,22 @@ Send one request of each kind and read the response headers in Repeater (*Respon
 | B-H4 | same | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. `/swagger/index.html` (Development only) has no CSP | `ApiSecurityHeadersTests` |
 | B-H5 | API over HTTPS | `Strict-Transport-Security: max-age=31536000; includeSubDomains` **outside Development only**. On localhost in Development it is absent on purpose, so a developer's localhost is never pinned. To see it, run the API with `ASPNETCORE_ENVIRONMENT=Production` and a database connection | `HttpsTests.Production_https_answer_carries_hsts_for_a_year_with_subdomains` |
 | B-H6 | Web: sign in (`POST /Account/Login`) | `Set-Cookie: .ApexPost.Auth=…; secure; samesite=strict; httponly` | `CookieFlagTests.SignIn_AuthCookie_IsHttpOnlySecureAndSameSiteStrict`, `SignInTests` |
-| B-H7 | Web: `GET /Account/Login` | `Set-Cookie: .AspNetCore.Antiforgery.…=…; secure; samesite=strict; httponly`. Before fix `10a2d5e` the `secure` flag was missing | `CookieFlagTests.LoginPage_AntiforgeryCookie_IsHttpOnlySecureAndSameSiteStrict` |
+| B-H7 | Web: `GET /Account/Login`, and a form that fails validation (TempData) | `Set-Cookie: .AspNetCore.Antiforgery.…=…; secure; samesite=strict; httponly` and `Set-Cookie: .ApexPost.TempData=…; secure; samesite=strict; httponly`. Before fix `10a2d5e` the antiforgery cookie had no `secure`; before the S-19 fix the TempData cookie (`.AspNetCore.Mvc.CookieTempDataProvider`) had no `secure` and `samesite=lax` | `CookieFlagTests.LoginPage_AntiforgeryCookie_IsHttpOnlySecureAndSameSiteStrict`, `CookieFlagTests.InvalidForm_TempDataCookie_IsHttpOnlySecureAndSameSiteStrict` |
 | B-H8 | Web: any page | `Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | `PipelineHeadersTests.Security_headers_are_present` |
 | B-H9 | Web over HTTPS | HSTS outside Development only (same reason as B-H5) | `TransportSecurityTests.Hsts_is_sent_outside_development` |
 
 ## 6. Screenshots to take
 
 Save them here as `docs/week6/burp/<ID>.png`, for example `B-A3.png`: the Repeater request on the left, the
-response on the right, with the status code and the relevant header or body line visible. Then fill in the "Actual"
-and "Screenshot" columns in SECURITY-FINDINGS.md section 5.
+response on the right, with the status code and the relevant header or body line visible.
+
+The screenshots of the run on 2026-12-15 are in this folder, one per test ID. `B-H1.png` covers B-H1 to B-H4;
+B-I6 and B-H7 have a second picture. The "Actual" and "Screenshot" columns in SECURITY-FINDINGS.md section 5 are
+filled in from that run.
 
 ## 7. Reference run with curl
 
 [a3-http-transcripts.md](a3-http-transcripts.md) holds the real requests and responses for 23 of these IDs, sent
 with `curl` (not Burp) by Claude Code on 2026-12-14 against this repository's code: 22 PASS, 1 FAIL (B-H7/H8, the
-Web TempData cookie is not `Secure` and uses `SameSite=Lax`). Use it as the expected/actual reference for the
-Burp Repeater run.
+Web TempData cookie is not `Secure` and uses `SameSite=Lax`). The Burp Repeater run on 2026-12-15
+(SECURITY-FINDINGS.md section 5) gave the same answers, and shows B-H7/H8 fixed by S-19 (`4d31a0b`).

@@ -108,7 +108,7 @@ typed client throws ApiException ──► ProblemDetailsParser.Parse ──► 
 | 401 | Unauthorized | Redirect to the login page with "Your session expired, please sign in again" |
 | 403 | Forbidden | "You don't have permission to do this." |
 | 404 | NotFound | "Shipment not found." with a "Back to shipments" link |
-| 409 | Conflict | "Changed by someone else – reload." with a Reload button. This covers the version check (rowversion), a duplicate tracking number, and deleting a non-Created shipment, with the API's detail below |
+| 409 | Conflict | Chosen from the API's detail: a taken tracking number shows "A shipment with this tracking number already exists."; an edit of, or a move out of, a Delivered or Failed shipment shows "This shipment can no longer be changed."; anything else (a backward status move, deleting a non-Created shipment) keeps "Changed by someone else – reload.". The API's detail is shown below, and the details page adds a Reload button. `PUT` has no version check (no `If-Match`, no rowversion), so an edit never gets a concurrency 409: the last save wins |
 | 429 | TooManyRequests | "Too many requests. Wait a minute and try again." |
 | 5xx | Server | Snackbar "Something went wrong on the server. Reference: <traceId>" |
 | No answer (connection refused, timeout) | Network | Snackbar with the panel's own trace id. Because traceparent flows to the API, it is the same id the API logs |
@@ -171,7 +171,7 @@ typed client is an HttpClient span with a W3C `traceparent`, so a trace in the A
 
 | Test | Proves |
 | --- | --- |
-| `ProblemDetailsParserTests` (12) | 401/403/404/409/429/5xx messages and trace ids; ValidationProblemDetails field errors; 400 rule text; raw JSON bodies; network errors use the panel's trace id |
+| `ProblemDetailsParserTests` (19) | 401/403/404/409/429/5xx messages and trace ids; the 409 message chosen from the detail (duplicate, final status, other); ValidationProblemDetails field errors; 400 rule text; raw JSON bodies; network errors use the panel's trace id |
 | `BearerTokenHandlerTests` (7) | Token attached; 401 ends the session; a token within 60 s of expiry is not sent (59 s, 0 s, expired) but 61 s is; a non-JWT is not kept |
 | `SessionExpiryTests` (2, bUnit) | A 401 through the handler redirects to `/login?expired=true`; the login page shows the expired message |
 | `LoginRedirectTests` (5, bUnit) | Signed-out visitors go to `/login?returnUrl=…`; every page except the public ones needs Admin; sign-in keeps the token and returns only to local paths |
@@ -190,13 +190,14 @@ Saved in [docs/week6/admin/](docs/week6/admin/):
 - [x] `04-details-scans.png` – a shipment with its scans and the status change
 - [x] `05-validation-errors.png` – field errors under the inputs plus the summary (form-side validation in the panel,
   not an API 400)
-- [x] `06-conflict-409.png` – a real API 409 for a duplicate tracking number; the panel still shows
-  "Changed by someone else – reload." above the API message
+- [x] `06-conflict-409.png` – before the fix: a real API 409 for a duplicate tracking number, where the panel showed
+  "Changed by someone else – reload." above the API message. It now shows "A shipment with this tracking number
+  already exists."
 - [x] `07-delete-confirm.png` – the confirm dialog (cancelled, nothing deleted)
 - [x] `08-trace-admin-api-sql.png` – one trace Admin → API → SQL in the Aspire dashboard (trace `c9b4d03…`)
 - [x] `09-new-shipment.png` – the empty New shipment form
-- [x] `10-status-change-403.png` – the status change refused with 403: the PATCH endpoint is Courier-only and the
-  panel signs in as Admin
+- [x] `10-status-change-403.png` – before the fix: the status change refused with 403, because the PATCH endpoint
+  was Courier-only and the panel signs in as Admin. Since the fix, Courier and Admin may both change the status
 - [x] `11-xss-payload-rendered-as-text.png` – a stored `<script>` / `onerror` payload shown as plain text
 
 Screenshots 04–08, 10 and 11 were taken with Playwright/Chromium by Claude Code on 2026-12-14, in a Linux container
@@ -209,9 +210,9 @@ running this repository's code (Development, fictional seed data). 01–03 and 0
 | ![Shipments list](docs/week6/admin/03-shipments-list.png) | ![New shipment form](docs/week6/admin/09-new-shipment.png) |
 | **Details and scans** | **Validation errors** |
 | ![Shipment details with scans](docs/week6/admin/04-details-scans.png) | ![Validation errors](docs/week6/admin/05-validation-errors.png) |
-| **409 duplicate** | **Delete confirm** |
+| **409 duplicate (before the fix)** | **Delete confirm** |
 | ![409 duplicate tracking number](docs/week6/admin/06-conflict-409.png) | ![Delete confirm dialog](docs/week6/admin/07-delete-confirm.png) |
-| **Trace Admin → API → SQL** | **Status change 403** |
-| ![Trace Admin to API to SQL](docs/week6/admin/08-trace-admin-api-sql.png) | ![Status change 403](docs/week6/admin/10-status-change-403.png) |
+| **Trace Admin → API → SQL** | **Status change 403 (before the fix)** |
+| ![Trace Admin to API to SQL](docs/week6/admin/08-trace-admin-api-sql.png) | ![Status change 403 before the fix](docs/week6/admin/10-status-change-403.png) |
 | **XSS payload as text** | |
 | ![XSS payload rendered as text](docs/week6/admin/11-xss-payload-rendered-as-text.png) | |

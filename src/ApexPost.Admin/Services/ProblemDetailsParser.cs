@@ -7,7 +7,8 @@ namespace ApexPost.Admin.Services;
 /// <summary>
 /// Turns what the typed client throws into an <see cref="ApiProblem"/>:
 /// <c>ApiException&lt;ValidationProblemDetails&gt;</c>
-/// with errors becomes field errors, every other status a fixed user message, and network failures a "cannot be
+/// with errors becomes field errors, every other status a fixed user message (for 409 chosen by the API's detail),
+/// and network failures a "cannot be
 /// reached" message. The reference is the API's <c>traceId</c>; when the API never answered it is the panel's own
 /// trace id, which is the same id because traceparent flows from the panel to the API.
 /// </summary>
@@ -28,6 +29,12 @@ public static class ProblemDetailsParser
     /// <inheritdoc cref="ValidationMessage"/>
     public const string ConflictMessage = "Changed by someone else – reload.";
 
+    /// <summary>The 409 message when the tracking number is taken.</summary>
+    public const string DuplicateMessage = "A shipment with this tracking number already exists.";
+
+    /// <summary>The 409 message when the shipment is Delivered or Failed.</summary>
+    public const string FinalStatusMessage = "This shipment can no longer be changed.";
+
     /// <inheritdoc cref="ValidationMessage"/>
     public const string TooManyRequestsMessage = "Too many requests. Wait a minute and try again.";
 
@@ -39,6 +46,11 @@ public static class ProblemDetailsParser
 
     /// <summary>The ProblemDetails extension with the trace id.</summary>
     public const string TraceIdKey = "traceId";
+
+    private const string DuplicateDetail = "already exists";
+
+    private static readonly string[] FinalStatusDetails =
+        ["can no longer change", "cannot move from Delivered", "cannot move from Failed"];
 
     private static readonly IReadOnlyDictionary<string, string[]> NoFieldErrors = new Dictionary<string, string[]>();
 
@@ -70,12 +82,25 @@ public static class ProblemDetailsParser
             401 => (ApiProblemKind.Unauthorized, UnauthorizedMessage),
             403 => (ApiProblemKind.Forbidden, ForbiddenMessage),
             404 => (ApiProblemKind.NotFound, NotFoundMessage),
-            409 => (ApiProblemKind.Conflict, ConflictMessage),
+            409 => (ApiProblemKind.Conflict, ConflictMessageFor(DetailOf(api))),
             429 => (ApiProblemKind.TooManyRequests, TooManyRequestsMessage),
             _ => (ApiProblemKind.Server, ServerMessage),
         };
         return new ApiProblem(kind, message, DetailOf(api), NoFieldErrors, TraceIdOf(api));
     }
+
+    /// <summary>
+    /// The API answers 409 for a taken tracking number, for a shipment that is Delivered or Failed and for a
+    /// concurrent change; its detail tells them apart (ShipmentTrackingService and its exceptions).
+    /// </summary>
+    private static string ConflictMessageFor(string? detail) => detail switch
+    {
+        null => ConflictMessage,
+        _ when detail.Contains(DuplicateDetail, StringComparison.Ordinal) => DuplicateMessage,
+        _ when FinalStatusDetails.Any(final => detail.Contains(final, StringComparison.Ordinal))
+            => FinalStatusMessage,
+        _ => ConflictMessage,
+    };
 
     private static string? DetailOf(ApiException api) => api switch
     {

@@ -680,7 +680,7 @@ validated. Issuer and audiences are read from `Authentication:Schemes:Bearer` in
 | --- | --- |
 | `GET` shipments, one shipment, scans | any valid token |
 | `POST .../scans` (upload) | role `Courier`, and only scans whose `courierId` equals the token's `courierId` claim |
-| `PATCH .../status` | role `Courier` |
+| `PATCH .../status` | role `Courier` or `Admin` |
 | `POST` shipments, `PUT` shipment, `DELETE` shipment | role `Admin` |
 
 401 (no token, expired, bad signature, wrong issuer or audience) and 403 (wrong role) are ProblemDetails with a
@@ -831,14 +831,16 @@ The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
   ADMIN-PANEL.md, MOBILE-SECURITY.md, commit messages and pull-request text.
 - **Evidence capture:** ran the app in a Linux container on 2026-12-14 and captured the Admin panel screenshots
   04–11 (Playwright), the observability screenshots 04 and 06, and the curl A3 transcripts
-  ([a3-http-transcripts.md](docs/week6/burp/a3-http-transcripts.md)) used for the "Actual" column in
-  SECURITY-FINDINGS.md §5.
+  ([a3-http-transcripts.md](docs/week6/burp/a3-http-transcripts.md)), the first reference for SECURITY-FINDINGS.md §5.
+- **Burp Suite run (2026-12-15):** at my request, Claude Code drove Burp Suite Community on my Windows machine
+  (screen capture and simulated clicks, proxy `127.0.0.1:8081`). It sent every request of BURP-PLAN.md through
+  the proxy, re-sent each one in Repeater, took the 34 screenshots in `docs/week6/burp/` and filled in the
+  "Actual" and "Screenshot" columns of SECURITY-FINDINGS.md §5. I installed and opened Burp and set the listener.
 
 **What I did myself**
 
 - Ran SonarQube, reviewed its findings in the web UI and took the screenshots in `docs/week6/sonar/`.
 - Took the Admin panel screenshots 01–03 and 09.
-- Burp Suite run (screenshots in docs/week6/burp/): TODO
 - Visual Studio debugging (D-1, D-2 screenshots): TODO
 - Reviewed every change before merging.
 

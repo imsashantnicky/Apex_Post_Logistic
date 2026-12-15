@@ -34,6 +34,47 @@ public sealed class ProblemDetailsParserTests
         Assert.Empty(problem.FieldErrors);
     }
 
+    [Theory]
+    [InlineData("Shipment APX-20000001 already exists.", ProblemDetailsParser.DuplicateMessage)]
+    [InlineData(
+        "Shipment APX-20000001 is Delivered and can no longer change.",
+        ProblemDetailsParser.FinalStatusMessage)]
+    [InlineData(
+        "Shipment APX-20000001 cannot move from Delivered to InTransit; a shipment only moves forward.",
+        ProblemDetailsParser.FinalStatusMessage)]
+    [InlineData(
+        "Shipment APX-20000001 cannot move from Failed to Delivered; a shipment only moves forward.",
+        ProblemDetailsParser.FinalStatusMessage)]
+    [InlineData(
+        "Shipment APX-20000001 cannot move from InTransit to PickedUp; a shipment only moves forward.",
+        ProblemDetailsParser.ConflictMessage)]
+    [InlineData("Changed by someone else", ProblemDetailsParser.ConflictMessage)]
+    public void Parse_ConflictWithDetail_ChoosesTheMessageFromTheDetail(string detail, string message)
+    {
+        // Arrange
+        var exception = ApiFailures.Problem(409, detail);
+
+        // Act
+        var problem = ProblemDetailsParser.Parse(exception);
+
+        // Assert
+        Assert.Equal((ApiProblemKind.Conflict, message), (problem.Kind, problem.Message));
+        Assert.Equal(detail, problem.Detail);
+    }
+
+    [Fact]
+    public void Parse_ConflictWithoutDetail_KeepsTheGeneralConflictMessage()
+    {
+        // Arrange
+        var exception = ApiFailures.Raw(409, string.Empty);
+
+        // Act
+        var problem = ProblemDetailsParser.Parse(exception);
+
+        // Assert
+        Assert.Equal((ApiProblemKind.Conflict, ProblemDetailsParser.ConflictMessage), (problem.Kind, problem.Message));
+    }
+
     [Fact]
     public void Parse_ValidationProblemDetails_KeepsEveryFieldError()
     {
