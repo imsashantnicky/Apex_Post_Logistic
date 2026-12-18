@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Dark theme. LightTheme.xaml and DarkTheme.xaml have the same keys; ThemeService swaps them at run time. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="ApexPost.Branch.Resources.Styles.DarkTheme">
+
+    <Color x:Key="PageBackground">#12171D</Color>
+    <Color x:Key="CardBackground">#1D252E</Color>
+    <Color x:Key="PrimaryText">#F1F4F8</Color>
+    <Color x:Key="SecondaryText">#A9B5C3</Color>
+    <Color x:Key="Accent">#FF7A88</Color>
+    <Color x:Key="Border">#35414E</Color>
+
+</ResourceDictionary>
