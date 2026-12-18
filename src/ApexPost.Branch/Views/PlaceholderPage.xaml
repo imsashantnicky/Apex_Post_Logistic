@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:ApexPost.Branch.Services"
+             x:Class="ApexPost.Branch.Views.PlaceholderPage">
+    <VerticalStackLayout Padding="24" Spacing="12" VerticalOptions="Center">
+        <Image Source="logo.png" HeightRequest="96" />
+        <Label Text="ApexPost Branch"
+               FontFamily="OpenSansSemibold"
+               FontSize="28"
+               HorizontalOptions="Center" />
+        <Label Text="{x:Static services:ApiSettings.BaseAddress}" HorizontalOptions="Center" />
+    </VerticalStackLayout>
+</ContentPage>
