@@ -17,31 +17,28 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Text="User name" />
                     <Border Style="{StaticResource FieldBorder}">
-                        <Entry x:Name="UserNameEntry"
+                        <Entry Text="{Binding UserName, Mode=TwoWay}"
                                Placeholder="Your user name"
                                Keyboard="Plain"
                                IsSpellCheckEnabled="False"
-                               ReturnType="Next"
-                               TextChanged="OnTextChanged"
-                               Completed="OnUserNameCompleted" />
+                               ReturnType="Next" />
                     </Border>
                     <Label Text="Password" />
                     <Border Style="{StaticResource FieldBorder}">
-                        <Entry x:Name="PasswordEntry"
+                        <Entry Text="{Binding Password, Mode=TwoWay}"
                                Placeholder="Your password"
                                IsPassword="True"
                                ReturnType="Done"
-                               TextChanged="OnTextChanged"
-                               Completed="OnSignIn" />
+                               ReturnCommand="{Binding SignInCommand}" />
                     </Border>
-                    <Label x:Name="MessageLabel" Style="{StaticResource ErrorLabel}" />
-                    <Button x:Name="SignInButton"
-                            Text="Sign in"
+                    <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    <Button Text="Sign in"
                             Style="{StaticResource PrimaryButton}"
-                            IsEnabled="False"
                             Margin="0,8,0,0"
-                            Clicked="OnSignIn" />
-                    <ActivityIndicator x:Name="Busy" Color="{DynamicResource Accent}" HeightRequest="32" />
+                            Command="{Binding SignInCommand}" />
+                    <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
+                                       Color="{DynamicResource Accent}"
+                                       HeightRequest="32" />
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
