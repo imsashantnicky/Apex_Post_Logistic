@@ -8,6 +8,11 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource PageBackground}" />
     </Style>
 
+    <Style TargetType="NavigationPage">
+        <Setter Property="BarBackgroundColor" Value="{StaticResource Brand}" />
+        <Setter Property="BarTextColor" Value="{StaticResource OnBrand}" />
+    </Style>
+
     <!-- Space around the content of a page: tighter on a phone screen than in a desktop window. -->
     <Style x:Key="PageContent" TargetType="Layout" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="{OnPlatform Android=16, WinUI=32}" />
@@ -31,6 +36,19 @@
     <Style x:Key="CaptionLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
         <Setter Property="FontSize" Value="{OnPlatform Android=13, WinUI=12}" />
         <Setter Property="TextColor" Value="{DynamicResource SecondaryText}" />
+    </Style>
+
+    <!-- A message about a problem. It takes up no space while there is no text. -->
+    <Style x:Key="ErrorLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="FontSize" Value="{OnPlatform Android=14, WinUI=13}" />
+        <Setter Property="TextColor" Value="{DynamicResource Accent}" />
+        <Setter Property="IsVisible"
+                Value="{Binding Text, Source={RelativeSource Self}, Converter={StaticResource StringNotEmptyToBool}}" />
+    </Style>
+
+    <!-- The label in the left column of a form, level with the text of a one-line input. -->
+    <Style x:Key="FormLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="Margin" Value="{OnPlatform Android='0,12,0,0', WinUI='0,7,0,0'}" />
     </Style>
 
     <!-- Buttons: rounded and touch-sized on Android, flatter and smaller on Windows. -->
@@ -78,6 +96,12 @@
         <Setter Property="CornerRadius" Value="{OnPlatform Android=20, WinUI=16}" />
         <Setter Property="MinimumHeightRequest" Value="{OnPlatform Android=40, WinUI=32}" />
         <Setter Property="Padding" Value="14,4" />
+    </Style>
+
+    <Style x:Key="SelectedChipButton" TargetType="Button" BasedOn="{StaticResource ChipButton}">
+        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+        <Setter Property="BorderColor" Value="{StaticResource Brand}" />
+        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
     </Style>
 
     <!-- Input controls -->

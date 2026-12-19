@@ -3,18 +3,22 @@ using ApexPost.Client;
 
 namespace ApexPost.Branch.Converters;
 
-/// <summary>Shows a shipment status as words: InTransit becomes "In transit".</summary>
+/// <summary>Shows a shipment status or a scan type as words: InTransit becomes "In transit".</summary>
 public sealed class StatusToTextConverter : IValueConverter
 {
-    /// <inheritdoc />
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    /// <summary>The words for a status or scan type; an empty text for anything else.</summary>
+    /// <param name="value">A <see cref="ShipmentStatus"/> or <see cref="ScanType"/>.</param>
+    public static string TextOf(object? value) => value switch
     {
         ShipmentStatus.PickedUp => "Picked up",
-        ShipmentStatus.InTransit => "In transit",
+        ShipmentStatus.InTransit or ScanType.InTransit => "In transit",
         ShipmentStatus.OutForDelivery => "Out for delivery",
-        ShipmentStatus status => status.ToString(),
+        ShipmentStatus or ScanType => value.ToString()!,
         _ => string.Empty,
     };
+
+    /// <inheritdoc />
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => TextOf(value);
 
     /// <inheritdoc />
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

@@ -1,2 +1,2 @@
-// Every XAML file is compiled to IL at build time, so a mistake in XAML is a build error and pages load faster.
+// A Release build compiles every XAML file to IL: pages load faster and a mistake in XAML is a build error.
 [assembly: XamlCompilation(XamlCompilationOptions.Compile)]
