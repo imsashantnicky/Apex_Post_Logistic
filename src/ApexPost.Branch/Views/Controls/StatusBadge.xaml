@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ApexPost.Branch.Views.Controls.StatusBadge"
+             x:Name="Root"
+             HorizontalOptions="Start"
+             VerticalOptions="Center">
+    <Border BackgroundColor="{Binding Status, Source={x:Reference Root}, Converter={StaticResource StatusToColor}}"
+            Padding="10,3"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 10">
+        <Label Text="{Binding Status, Source={x:Reference Root}, Converter={StaticResource StatusToText}}"
+               Style="{StaticResource CaptionLabel}"
+               FontFamily="OpenSansSemibold"
+               TextColor="{StaticResource OnBrand}" />
+    </Border>
+</ContentView>

@@ -17,6 +17,7 @@ The design and its reasoning are in [DESIGN.md](DESIGN.md). A sample of the audi
 | `src/ApexPost.Application` | Use cases, ports, reports, settings and validation | Domain |
 | `src/ApexPost.Infrastructure` | EF Core storage, audit store, password hashing, cache, simulated partners, seed data | Application |
 | `src/ApexPost.Web` | MVC front end, middleware, filters and the composition root | Application, Infrastructure |
+| `src/ApexPost.Branch` | The MAUI app for branch staff ([Weeks 7–8](#weeks-78--apexpost-branch-app)) | ApexPost.Client |
 | `tests/ApexPost.UnitTests` | Rules, services, infrastructure, layering scans and measurements | Domain, Application, Infrastructure |
 | `tests/ApexPost.IntegrationTests` | The real application through `WebApplicationFactory` | Web |
 | `sql` | Migration script, report queries, stored procedures, transaction and blocking examples, the database role and performance scripts | |
@@ -812,6 +813,54 @@ Tests: `dotnet test tests/Mobile/ApexPost.Courier.Presentation.Tests -c Release`
 are in [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md), and the screenshot list is in
 [docs/screenshots/week4-partD/README.md](docs/screenshots/week4-partD/README.md).
 
+## Weeks 7–8 – ApexPost Branch App
+
+`src/ApexPost.Branch` is a .NET MAUI app for branch staff, for Android and Windows. They sign in, see the numbers of the
+day, and search, create, edit and delete shipments through the API v2. [MAUI-DESIGN.md](MAUI-DESIGN.md) explains how it
+is built, and [docs/week7-8](docs/week7-8/README.md) has the screenshots. The project is in `ApexPost.Mobile.slnx`.
+
+### 1. Prepare once
+
+- Install the MAUI workload: `dotnet workload install maui`.
+- Store the API's secrets: the [connection string](#set-up-the-user-secrets), and the signing key and the admin password
+  from step 1 of [Run the Admin panel](#run-the-admin-panel). The app signs in with the same admin user, `admin.demo`.
+- Trust the development certificate, otherwise the Windows app can't reach the API:
+
+  ```bash
+  dotnet dev-certs https --trust
+  ```
+
+### 2. Start the API
+
+Each platform has a fixed address in `Services/ApiSettings.cs`. Start the API with the matching profile, and
+stop it before starting the other one, because both use port 5310.
+
+| App on | Base address | Start the API with |
+| --- | --- | --- |
+| Windows | `https://localhost:7310` | `dotnet run --project src/ApexPost.Api --launch-profile https` |
+| Android emulator | `http://10.0.2.2:5310` | `dotnet run --project src/ApexPost.Api --launch-profile http` |
+
+`10.0.2.2` is the emulator's name for your PC. The emulator doesn't trust the development certificate, so the app
+uses HTTP there: a Debug build allows it for this address only, a Release build for none. The `https` profile doesn't work
+for the emulator, because it redirects HTTP to HTTPS. Use the `http` profile for development only.
+
+### 3. Run the app
+
+In a second terminal, for Windows:
+
+```bash
+dotnet run --project src/ApexPost.Branch -f net10.0-windows10.0.19041.0
+```
+
+For Android, start an emulator first:
+
+```bash
+dotnet build src/ApexPost.Branch -f net10.0-android -t:Run
+```
+
+In Visual Studio, open `ApexPost.Mobile.slnx`, make `ApexPost.Branch` the startup project and choose **Windows Machine**
+or an emulator. If the app says "Can't reach the server", check that the API runs with the profile from the table.
+
 ## AI usage (Week 6)
 
 The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
@@ -850,6 +899,25 @@ The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
 
 Claude Code was told never to invent results: every number in the docs comes from a command that was actually
 run, and what still has to be captured by hand is marked TODO.
+
+## AI usage (Weeks 7–8)
+
+The AI tool was **Claude Code** (Anthropic), used in VS Code with computer use. It got the brief and a prompt per step.
+
+**What Claude Code did**
+
+- Wrote the code of `src/ApexPost.Branch`: pages, styles, handler customisations, view models, navigation, API access.
+- Built the app for Windows and Android after each step and fixed the errors and warnings.
+- Started the API and operated the app with scripts: on Windows through UI Automation, on the Android emulator through
+  `adb`. It went through every page and produced the error cases listed in MAUI-DESIGN.md.
+- Took the screenshots in `docs/week7-8`.
+- Wrote MAUI-DESIGN.md, the Weeks 7–8 sections of this README, the commit messages and the pull-request text.
+
+**What I reviewed and changed**
+
+- **TODO (me):** which files and screens I reviewed, and how.
+- **TODO (me):** what I changed or asked to be changed, and why.
+- **TODO (me):** what I ran myself on Windows and on Android, and the result.
 
 ## Known limitations
 

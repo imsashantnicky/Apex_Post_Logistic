@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Android and Windows only. This project is in ApexPost.Mobile.slnx, not in the main solution,
+         because the ubuntu CI job has no MAUI workload; the windows-latest job builds it. -->
+    <!-- Directory.Build.props sets one TargetFramework (net10.0); this app multi-targets instead. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ApexPost.Branch</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+
+    <ApplicationTitle>ApexPost Branch</ApplicationTitle>
+    <ApplicationId>com.apexpost.branch</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <!-- Unpackaged Windows app: runs from bin without an MSIX install. -->
+    <WindowsPackageType>None</WindowsPackageType>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+
+    <!-- XC0022 and XC0025 ask for compiled bindings (x:DataType), which the Weeks 7-8 brief puts out of scope. -->
+    <NoWarn>$(NoWarn);XC0022;XC0025</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#C8102E" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#C8102E" BaseSize="128,128" />
+    <MauiImage Include="Resources\Images\*" />
+    <MauiFont Include="Resources\Fonts\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- .NET 10 does not check XAML in a Debug build by default. With this, XamlC checks it in Debug as well, so a
+         mistake is a build error; a Release build compiles it to IL. -->
+    <MauiXaml Update="**\*.xaml" Inflator="XamlC" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Week 4 typed client is the only back-end project the app knows. -->
+    <ProjectReference Include="..\ApexPost.Client\ApexPost.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ApexPost.Branch.Views.ShipmentEditPage"
+             Title="{Binding Title, Mode=OneWay}">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="16">
+            <Border Style="{StaticResource CardBorder}">
+                <Grid ColumnDefinitions="{OnIdiom Phone='96,*', Desktop='160,*', Default='96,*'}"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="12"
+                      RowSpacing="12">
+
+                    <Label Grid.Row="0" Text="Tracking no." Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="0" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding TrackingNumber, Mode=TwoWay}"
+                                   IsEnabled="{Binding IsNew, Mode=OneWay}"
+                                   Placeholder="APX-12345678"
+                                   Keyboard="Plain"
+                                   ReturnType="Next" />
+                        </Border>
+                        <Label Text="{Binding TrackingNumberError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="1" Text="Name" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding RecipientName, Mode=TwoWay}"
+                                   Placeholder="Recipient"
+                                   Keyboard="Text"
+                                   ReturnType="Next" />
+                        </Border>
+                        <Label Text="{Binding RecipientNameError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="2" Text="Phone" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="2" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding RecipientPhone, Mode=TwoWay}"
+                                   Placeholder="+44 20 7946 0101"
+                                   Keyboard="Telephone"
+                                   ReturnType="Next" />
+                        </Border>
+                        <Label Text="{Binding RecipientPhoneError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="3" Text="Address" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="3" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding RecipientAddress, Mode=TwoWay}"
+                                   Placeholder="Street and number"
+                                   Keyboard="Text"
+                                   ReturnType="Next" />
+                        </Border>
+                        <Label Text="{Binding RecipientAddressError, Mode=OneWay}"
+                               Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="4" Text="City" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="4" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding RecipientCity, Mode=TwoWay}"
+                                   Placeholder="City"
+                                   Keyboard="Text"
+                                   ReturnType="Next" />
+                        </Border>
+                        <Label Text="{Binding RecipientCityError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="5" Text="Weight (kg)" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="5" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding WeightKg, Mode=TwoWay}"
+                                   Placeholder="0.1 to 30"
+                                   Keyboard="Numeric"
+                                   ReturnType="Done" />
+                        </Border>
+                        <Label Text="{Binding WeightKgError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Row="6" Text="Status" Style="{StaticResource FormLabel}" />
+                    <Picker Grid.Row="6"
+                            Grid.Column="1"
+                            ItemsSource="{Binding Statuses, Mode=OneWay}"
+                            SelectedItem="{Binding Status, Mode=TwoWay}"
+                            IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                            ItemDisplayBinding="{Binding ., Converter={StaticResource StatusToText}}" />
+
+                    <Label Grid.Row="7" Text="Branch" Style="{StaticResource FormLabel}" />
+                    <VerticalStackLayout Grid.Row="7" Grid.Column="1">
+                        <Picker ItemsSource="{Binding Branches, Mode=OneWay}"
+                                SelectedItem="{Binding Branch, Mode=TwoWay}" />
+                        <Label Text="Not saved: the API has no branch for a shipment."
+                               Style="{StaticResource CaptionLabel}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+            <Button Text="Retry"
+                    IsVisible="{Binding CanRetry, Mode=OneWay}"
+                    HorizontalOptions="Start"
+                    Command="{Binding RetryCommand}" />
+            <HorizontalStackLayout Spacing="12">
+                <Button Text="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
+                <Button Text="Cancel" Command="{Binding CancelCommand}" />
+                <Button Text="Delete"
+                        Style="{StaticResource DangerButton}"
+                        IsVisible="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                        Command="{Binding DeleteCommand}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

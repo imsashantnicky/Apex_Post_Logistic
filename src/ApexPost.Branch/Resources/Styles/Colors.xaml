@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Fixed colours, the same in both themes. Theme colours are in LightTheme.xaml and DarkTheme.xaml. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Brand -->
+    <Color x:Key="Brand">#C8102E</Color>
+    <Color x:Key="OnBrand">#FFFFFF</Color>
+
+    <!-- One colour per shipment status: the key is "Status" + the API's status name. White text is readable on all. -->
+    <Color x:Key="StatusCreated">#1D4ED8</Color>
+    <Color x:Key="StatusPickedUp">#6D28D9</Color>
+    <Color x:Key="StatusInTransit">#B45309</Color>
+    <Color x:Key="StatusOutForDelivery">#0E7490</Color>
+    <Color x:Key="StatusDelivered">#1B7F4B</Color>
+    <Color x:Key="StatusFailed">#B3261E</Color>
+
+</ResourceDictionary>

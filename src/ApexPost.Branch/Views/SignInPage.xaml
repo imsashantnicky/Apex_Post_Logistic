@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
+             x:Class="ApexPost.Branch.Views.SignInPage">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageContent}"
+                             MaximumWidthRequest="440"
+                             Spacing="12"
+                             VerticalOptions="Center">
+            <Image Source="logo.png" HeightRequest="80" />
+            <Label Text="ApexPost Branch" Style="{StaticResource TitleLabel}" HorizontalOptions="Center" />
+            <Label Text="Sign in with your ApexPost account"
+                   Style="{StaticResource CaptionLabel}"
+                   HorizontalOptions="Center" />
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="User name" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry Text="{Binding UserName, Mode=TwoWay}"
+                               Placeholder="Your user name"
+                               Keyboard="Plain"
+                               IsSpellCheckEnabled="False"
+                               ReturnType="Next" />
+                    </Border>
+                    <Label Text="Password" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry Text="{Binding Password, Mode=TwoWay}"
+                               Placeholder="Your password"
+                               IsPassword="True"
+                               ReturnType="Done"
+                               ReturnCommand="{Binding SignInCommand}" />
+                    </Border>
+                    <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    <Button Text="Sign in"
+                            Style="{StaticResource PrimaryButton}"
+                            Margin="0,8,0,0"
+                            Command="{Binding SignInCommand}" />
+                    <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
+                                       Color="{DynamicResource Accent}"
+                                       HeightRequest="32" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Sign in as test courier (CR-101)"
+                    IsVisible="{x:Static app:DebugActions.AreVisible}"
+                    HorizontalOptions="Center"
+                    Command="{Binding SignInAsTestCourierCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

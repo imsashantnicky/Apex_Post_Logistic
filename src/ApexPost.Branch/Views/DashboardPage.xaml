@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:ext="clr-namespace:ApexPost.Branch.MarkupExtensions"
+             x:Class="ApexPost.Branch.Views.DashboardPage"
+             Title="{Binding Title, Mode=OneWay}">
+    <ContentPage.Behaviors>
+        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="1200" Spacing="16">
+                <Label Text="{Binding Welcome, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
+
+                <!-- Two cards beside each other on a phone, all four on a desktop. -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*', Default='*,*'}"
+                      RowDefinitions="{OnIdiom Phone='Auto,Auto', Desktop='Auto', Default='Auto,Auto'}"
+                      ColumnSpacing="12"
+                      RowSpacing="12">
+                    <controls:StatCard Value="{Binding Summary.ShipmentsToday, Mode=OneWay}"
+                                       Grid.Column="0"
+                                       Title="Shipments today"
+                                       BarColor="{StaticResource Brand}" />
+                    <controls:StatCard Value="{Binding Summary.InTransit, Mode=OneWay}"
+                                       Grid.Column="1"
+                                       Title="In transit"
+                                       BarColor="{ext:StatusColor InTransit}" />
+                    <controls:StatCard Value="{Binding Summary.Delivered, Mode=OneWay}"
+                                       Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
+                                       Grid.Column="{OnIdiom Phone=0, Desktop=2, Default=0}"
+                                       Title="Delivered"
+                                       BarColor="{ext:StatusColor Delivered}" />
+                    <controls:StatCard Value="{Binding Summary.Failed, Mode=OneWay}"
+                                       Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
+                                       Grid.Column="{OnIdiom Phone=1, Desktop=3, Default=1}"
+                                       Title="Failed"
+                                       BarColor="{ext:StatusColor Failed}" />
+                </Grid>
+
+                <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                <Button Text="Retry"
+                        IsVisible="{Binding CanRetry, Mode=OneWay}"
+                        HorizontalOptions="Start"
+                        Command="{Binding RetryCommand}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
+                                   Color="{DynamicResource Accent}"
+                                   HeightRequest="32" />
+
+                <Label Text="Quick actions" FontFamily="OpenSansSemibold" />
+                <FlexLayout Wrap="Wrap" AlignItems="Center">
+                    <FlexLayout.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                            <Setter Property="Margin" Value="0,0,12,12" />
+                        </Style>
+                    </FlexLayout.Resources>
+                    <Button Text="New shipment"
+                            Command="{Binding GoToCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.NewShipment}" />
+                    <Button Text="All shipments"
+                            Command="{Binding GoToCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.Shipments}" />
+                    <Button Text="Settings"
+                            Command="{Binding GoToCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.Settings}" />
+                    <Button Text="Refresh" Command="{Binding RefreshCommand}" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+        <controls:BottomBar ActiveRoute="{x:Static app:AppRoutes.Dashboard}" />
+    </Grid>
+</ContentPage>

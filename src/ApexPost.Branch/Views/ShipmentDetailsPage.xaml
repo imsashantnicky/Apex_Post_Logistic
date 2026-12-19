@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             Title="{Binding Title, Mode=OneWay}">
+    <ContentPage.Behaviors>
+        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="900"
+          RowDefinitions="Auto,Auto,*,Auto"
+          RowSpacing="12">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Text="Overview" Command="{Binding ShowOverviewCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsScanHistory, Mode=OneWay}" Value="False">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                        <Setter Property="BorderColor" Value="{StaticResource Brand}" />
+                        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="Scan history" Command="{Binding ShowScanHistoryCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsScanHistory, Mode=OneWay}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                        <Setter Property="BorderColor" Value="{StaticResource Brand}" />
+                        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                   Style="{StaticResource ErrorLabel}"
+                   VerticalOptions="Center" />
+            <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
+        </HorizontalStackLayout>
+
+        <!-- OverviewView or ScanHistoryView, whichever the header selects. -->
+        <ContentView x:Name="Host" Grid.Row="2" />
+
+        <HorizontalStackLayout Grid.Row="3" Spacing="12">
+            <Button Text="Edit" Style="{StaticResource PrimaryButton}" Command="{Binding EditCommand}" />
+            <Button Text="Delete" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
+        </HorizontalStackLayout>
+    </Grid>
+</ContentPage>
