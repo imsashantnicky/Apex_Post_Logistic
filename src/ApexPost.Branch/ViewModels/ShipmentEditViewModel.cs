@@ -21,7 +21,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         Title = shipment is null ? "New shipment" : $"Edit {shipment.TrackingNumber}";
         SaveCommand = CreateCommand(SaveAsync, () => IsFilled);
         DeleteCommand = CreateCommand(DeleteAsync);
-        CancelCommand = new RelayCommand(() => _ = CloseAsync());
+        CancelCommand = CreateCommand(CloseAsync, () => !IsBusy);
         if (shipment is not null)
         {
             TrackingNumber = shipment.TrackingNumber;
@@ -184,12 +184,15 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     /// <summary>Deletes the shipment after a confirmation and returns to the list.</summary>
     public AsyncRelayCommand DeleteCommand { get; }
 
-    /// <summary>Leaves the form without saving.</summary>
-    public RelayCommand CancelCommand { get; }
+    /// <summary>Leaves the form without saving; not while a save runs, because that closes the form itself.</summary>
+    public AsyncRelayCommand CancelCommand { get; }
 
     private bool IsFilled =>
         new[] { TrackingNumber, RecipientName, RecipientPhone, RecipientAddress, RecipientCity, WeightKg }
             .All(value => !string.IsNullOrWhiteSpace(value));
+
+    /// <inheritdoc />
+    protected override void OnBusyChanged() => CancelCommand.RaiseCanExecuteChanged();
 
     /// <inheritdoc />
     protected override void ShowFieldErrors(IReadOnlyDictionary<string, string> errors)
