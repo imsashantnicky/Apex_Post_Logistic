@@ -53,6 +53,13 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
         return user;
     }
 
+#if DEBUG
+    /// <inheritdoc />
+    /// <remarks>The sample data has no roles, so only the live API answers 403.</remarks>
+    public Task<UserSession> SignInAsTestCourierAsync(CancellationToken cancellationToken = default) =>
+        SignInAsync(SampleUserName, SamplePassword, cancellationToken);
+
+#endif
     /// <inheritdoc />
     public void SignOut() => _session.Clear();
 
@@ -204,7 +211,7 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
         if (!_session.IsActive)
         {
             // Only the first call of an ended session reports it, also when several calls run at once.
-            var wasSignedIn = _session.AccessToken is not null;
+            var wasSignedIn = _session.User is not null;
             _session.Clear();
             if (wasSignedIn)
             {

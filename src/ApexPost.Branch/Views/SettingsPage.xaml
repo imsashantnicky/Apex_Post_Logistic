@@ -37,6 +37,10 @@
                     Style="{StaticResource DangerButton}"
                     HorizontalOptions="Start"
                     Command="{Binding SignOutCommand}" />
+            <Button Text="Expire session (test)"
+                    IsVisible="{x:Static app:DebugActions.AreVisible}"
+                    HorizontalOptions="Start"
+                    Command="{Binding ExpireSessionCommand}" />
         </VerticalStackLayout>
         <controls:BottomBar ActiveRoute="{x:Static app:AppRoutes.Settings}" />
     </Grid>

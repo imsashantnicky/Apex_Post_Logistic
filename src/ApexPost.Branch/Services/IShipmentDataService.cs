@@ -9,12 +9,17 @@ namespace ApexPost.Branch.Services;
 /// </summary>
 public interface IShipmentDataService
 {
-    /// <summary>Raised when the session has ended (a 401 on any call except sign-in). The token is gone by then.</summary>
+    /// <summary>Raised when the session has ended (a 401 on any call except sign-in). The token is gone then.</summary>
     event EventHandler? SessionExpired;
 
     /// <summary>Signs in and keeps the token in memory for the calls that follow.</summary>
     Task<UserSession> SignInAsync(string userName, string password, CancellationToken cancellationToken = default);
 
+#if DEBUG
+    /// <summary>Signs in as courier CR-101, who may not create, edit or delete, to show the 403 of the API.</summary>
+    Task<UserSession> SignInAsTestCourierAsync(CancellationToken cancellationToken = default);
+
+#endif
     /// <summary>Forgets the token.</summary>
     void SignOut();
 
