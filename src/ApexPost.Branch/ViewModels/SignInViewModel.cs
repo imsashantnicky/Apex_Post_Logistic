@@ -15,6 +15,9 @@ public sealed class SignInViewModel : ViewModelBase
     {
         _data = data;
         SignInCommand = CreateCommand(SignInAsync, () => IsFilled);
+#if DEBUG
+        SignInAsTestCourierCommand = CreateCommand(() => SignInWithAsync(() => _data.SignInAsTestCourierAsync()));
+#endif
         ErrorMessage = message;
     }
 
@@ -50,11 +53,18 @@ public sealed class SignInViewModel : ViewModelBase
     /// <summary>Signs in; possible when both fields are filled.</summary>
     public AsyncRelayCommand SignInCommand { get; }
 
+#if DEBUG
+    /// <summary>Signs in as courier CR-101, to show what happens without permission.</summary>
+    public AsyncRelayCommand SignInAsTestCourierCommand { get; }
+
+#endif
     private bool IsFilled => !string.IsNullOrWhiteSpace(UserName) && !string.IsNullOrWhiteSpace(Password);
 
-    private Task SignInAsync() => RunApiAsync(async () =>
+    private Task<bool> SignInAsync() => SignInWithAsync(() => _data.SignInAsync(UserName.Trim(), Password));
+
+    private Task<bool> SignInWithAsync(Func<Task> signInAsync) => RunApiAsync(async () =>
     {
-        await _data.SignInAsync(UserName.Trim(), Password);
+        await signInAsync();
         SignedIn?.Invoke(this, EventArgs.Empty);
     });
 }

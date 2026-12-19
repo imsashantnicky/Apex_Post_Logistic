@@ -39,17 +39,8 @@ public abstract class ViewModelBase : ObservableObject
     public string ErrorMessage
     {
         get;
-        protected set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(HasError));
-            }
-        }
+        protected set => SetProperty(ref field, value);
     } = string.Empty;
-
-    /// <summary>Whether there is an error message to show.</summary>
-    public bool HasError => ErrorMessage.Length > 0;
 
     /// <summary>Whether the last call failed because the server could not be reached.</summary>
     public bool CanRetry

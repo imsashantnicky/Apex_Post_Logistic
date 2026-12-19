@@ -9,6 +9,10 @@ namespace ApexPost.Branch.Services;
 public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
 {
     private const string SignInRoute = "dev/admin-token";
+#if DEBUG
+    private const string CourierSignInRoute = "dev/token";
+    private const string TestCourierId = "CR-101";
+#endif
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
@@ -34,29 +38,24 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// The only call without the typed client: the endpoint exists in Development only, so the contract leaves it out.
+    /// Not a call of the typed client: the endpoint exists in Development only, so the contract leaves it out.
     /// </remarks>
-    public async Task<UserSession> SignInAsync(
+    public Task<UserSession> SignInAsync(
         string userName,
         string password,
-        CancellationToken cancellationToken = default)
-    {
-        using var response = await ReachAsync(
-            () => _http.PostAsJsonAsync(SignInRoute, new SignInRequest(userName, password), cancellationToken),
-            cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new ApexApiException(response.StatusCode == HttpStatusCode.Unauthorized
-                ? new ApiError(ApiErrorKind.Unauthorized, "Wrong user name or password")
-                : ApiError.Of(ApiErrorMapper.KindOf(response.StatusCode)));
-        }
+        CancellationToken cancellationToken = default) =>
+        PostSignInAsync(SignInRoute, new SignInRequest(userName, password), userName, cancellationToken);
 
-        var token = await response.Content.ReadFromJsonAsync<SignInResponse>(cancellationToken)
-            ?? throw new ApexApiException(ApiError.Of(ApiErrorKind.Unknown));
-        var user = new UserSession(userName, token.ExpiresAtUtc);
-        _session.Start(user, token.AccessToken);
-        return user;
-    }
+#if DEBUG
+    /// <inheritdoc />
+    public Task<UserSession> SignInAsTestCourierAsync(CancellationToken cancellationToken = default) =>
+        PostSignInAsync(
+            CourierSignInRoute,
+            new CourierSignInRequest(TestCourierId),
+            TestCourierId,
+            cancellationToken);
+
+#endif
 
     /// <inheritdoc />
     public void SignOut() => _session.Clear();
@@ -141,6 +140,29 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         }
     }
 
+    private async Task<UserSession> PostSignInAsync<TRequest>(
+        string route,
+        TRequest request,
+        string userName,
+        CancellationToken cancellationToken)
+    {
+        using var response = await ReachAsync(
+            () => _http.PostAsJsonAsync(route, request, cancellationToken),
+            cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new ApexApiException(response.StatusCode == HttpStatusCode.Unauthorized
+                ? new ApiError(ApiErrorKind.Unauthorized, "Wrong user name or password")
+                : ApiError.Of(ApiErrorMapper.KindOf(response.StatusCode)));
+        }
+
+        var token = await response.Content.ReadFromJsonAsync<SignInResponse>(cancellationToken)
+            ?? throw new ApexApiException(ApiError.Of(ApiErrorKind.Unknown));
+        var user = new UserSession(userName, token.ExpiresAtUtc);
+        _session.Start(user, token.AccessToken);
+        return user;
+    }
+
     private async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
         try
@@ -161,7 +183,7 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
     // Several calls can get a 401 at the same time (the dashboard); only the first one reports it.
     private void EndSession()
     {
-        if (_session.AccessToken is not null)
+        if (_session.User is not null)
         {
             _session.Clear();
             SessionExpired?.Invoke(this, EventArgs.Empty);
@@ -170,5 +192,9 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
 
     private sealed record SignInRequest(string Username, string Password);
 
+#if DEBUG
+    private sealed record CourierSignInRequest(string CourierId);
+
+#endif
     private sealed record SignInResponse(string AccessToken, DateTime ExpiresAtUtc);
 }

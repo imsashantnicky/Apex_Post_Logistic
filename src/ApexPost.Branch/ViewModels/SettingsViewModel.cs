@@ -23,6 +23,9 @@ public sealed class SettingsViewModel : ViewModelBase
             data.SignOut();
             SignedOut?.Invoke(this, EventArgs.Empty);
         });
+#if DEBUG
+        ExpireSessionCommand = new RelayCommand(session.ExpireToken);
+#endif
     }
 
     /// <summary>Raised after sign-out; the app then shows the sign-in page.</summary>
@@ -49,4 +52,9 @@ public sealed class SettingsViewModel : ViewModelBase
 
     /// <summary>Forgets the token and leaves the main pages.</summary>
     public RelayCommand SignOutCommand { get; }
+
+#if DEBUG
+    /// <summary>Drops the token, so the next call to the API ends the session.</summary>
+    public RelayCommand ExpireSessionCommand { get; }
+#endif
 }

@@ -21,6 +21,11 @@ public sealed class SessionContext
     /// <param name="accessToken">The JWT.</param>
     public void Start(UserSession user, string accessToken) => (User, AccessToken) = (user, accessToken);
 
+#if DEBUG
+    /// <summary>Forgets only the token, so the API answers the next call with a 401 as if it had expired.</summary>
+    public void ExpireToken() => AccessToken = null;
+
+#endif
     /// <summary>Forgets the user and the token.</summary>
     public void Clear() => (User, AccessToken) = (null, null);
 }

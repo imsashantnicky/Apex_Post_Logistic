@@ -52,8 +52,8 @@ public static class HandlerCustomisations
         });
 
 #if WINDOWS
-    // After sign-out the title bar keeps a gap where the menu button of the Shell was. The window behind it has the brand
-    // colour, so the gap can't be seen; pages cover the rest of the window.
+    // After sign-out the title bar keeps a gap where the menu button of the Shell was. The window behind it has the
+    // brand colour, so the gap can't be seen; pages cover the rest of the window.
     private static void CustomiseWindow() =>
         WindowHandler.Mapper.AppendToMapping(nameof(IWindow.Content), (handler, _) =>
         {

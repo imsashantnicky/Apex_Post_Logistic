@@ -142,7 +142,7 @@ public sealed class ShipmentsViewModel : ViewModelBase
         }
         catch (ApexApiException exception) when (exception.Error.Kind == ApiErrorKind.NotFound)
         {
-            // A search without a result is an empty list, not an error.
+            ErrorMessage = exception.Error.Message;
         }
 
         return (query with { Status = null }, page);
