@@ -56,7 +56,7 @@ public partial class DashboardPage : ContentPage
     private async void OnNew(object? sender, EventArgs e) => await Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data)));
 
     private async void OnShipments(object? sender, EventArgs e) =>
-        await Navigation.PushAsync(new ShipmentsPage(_data));
+        await Navigation.PushAsync(new ShipmentsPage(new ShipmentsViewModel(_data)));
 
     private async void OnSettings(object? sender, EventArgs e) => await Navigation.PushAsync(new SettingsPage(_app));
 }

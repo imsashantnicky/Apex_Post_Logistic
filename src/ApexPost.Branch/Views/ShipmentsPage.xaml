@@ -3,36 +3,68 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              x:Class="ApexPost.Branch.Views.ShipmentsPage"
-             Title="Shipments">
+             x:Name="Page"
+             Title="{Binding Title, Mode=OneWay}">
+    <ContentPage.Behaviors>
+        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
     <AbsoluteLayout>
         <Grid AbsoluteLayout.LayoutBounds="0,0,1,1"
               AbsoluteLayout.LayoutFlags="All"
               Style="{StaticResource PageContent}"
               RowDefinitions="Auto,Auto,Auto,*,Auto"
               RowSpacing="8">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <Border Style="{StaticResource FieldBorder}">
-                    <Entry x:Name="SearchEntry"
+                    <Entry Text="{Binding SearchText, Mode=TwoWay}"
                            Placeholder="City or tracking number"
                            ReturnType="Search"
                            IsSpellCheckEnabled="False"
                            VerticalOptions="Center"
-                           Completed="OnSearch" />
+                           ReturnCommand="{Binding SearchCommand}" />
                 </Border>
-                <Button Grid.Column="1" Text="Search" VerticalOptions="Center" Clicked="OnSearch" />
+                <Button Grid.Column="1" Text="Search" VerticalOptions="Center" Command="{Binding SearchCommand}" />
+                <Button Grid.Column="2" Text="Refresh" VerticalOptions="Center" Command="{Binding RefreshCommand}" />
             </Grid>
 
-            <FlexLayout x:Name="Chips" Grid.Row="1" Wrap="Wrap" AlignItems="Center" />
+            <FlexLayout Grid.Row="1"
+                        Wrap="Wrap"
+                        AlignItems="Center"
+                        BindableLayout.ItemsSource="{Binding StatusFilters, Mode=OneWay}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate>
+                        <Button Text="{Binding Text, Mode=OneWay}"
+                                Style="{StaticResource ChipButton}"
+                                Margin="0,0,8,8"
+                                Command="{Binding BindingContext.FilterByStatusCommand, Source={x:Reference Page}}"
+                                CommandParameter="{Binding .}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button"
+                                             Binding="{Binding IsSelected, Mode=OneWay}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                                    <Setter Property="BorderColor" Value="{StaticResource Brand}" />
+                                    <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
 
             <HorizontalStackLayout Grid.Row="2" Spacing="12">
-                <Label x:Name="MessageLabel" Style="{StaticResource ErrorLabel}" VerticalOptions="Center" />
-                <Button x:Name="RetryButton" Text="Retry" IsVisible="False" Clicked="OnRetry" />
+                <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                       Style="{StaticResource ErrorLabel}"
+                       VerticalOptions="Center" />
+                <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
             </HorizontalStackLayout>
 
-            <CollectionView x:Name="List"
-                            Grid.Row="3"
+            <CollectionView Grid.Row="3"
+                            ItemsSource="{Binding Shipments, Mode=OneWay}"
                             SelectionMode="Single"
-                            SelectionChanged="OnSelected">
+                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}"
+                            SelectionChangedCommand="{Binding OpenCommand}"
+                            SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical"
                                      Span="{OnIdiom Phone=1, Desktop=2, Default=1}"
@@ -42,28 +74,29 @@
                 <CollectionView.EmptyView>
                     <Label Text="No shipments found."
                            Style="{StaticResource CaptionLabel}"
-                           HorizontalOptions="Center"
                            Padding="0,32" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource CardBorder}">
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
-                                <Label Text="{Binding TrackingNumber}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding TrackingNumber, Mode=OneWay}" FontFamily="OpenSansSemibold" />
                                 <controls:StatusBadge Grid.Column="1"
                                                       HorizontalOptions="End"
-                                                      Status="{Binding Status}" />
-                                <Label Grid.Row="1" Text="{Binding Recipient.Name}" LineBreakMode="TailTruncation" />
+                                                      Status="{Binding Status, Mode=OneWay}" />
+                                <Label Grid.Row="1"
+                                       Text="{Binding Recipient.Name, Mode=OneWay}"
+                                       LineBreakMode="TailTruncation" />
                                 <Label Grid.Row="1"
                                        Grid.Column="1"
-                                       Text="{Binding WeightKg, StringFormat='{0:F2} kg'}"
+                                       Text="{Binding WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}"
                                        HorizontalOptions="End" />
                                 <Label Grid.Row="2"
-                                       Text="{Binding Recipient.City}"
+                                       Text="{Binding Recipient.City, Mode=OneWay}"
                                        Style="{StaticResource CaptionLabel}" />
                                 <Label Grid.Row="2"
                                        Grid.Column="1"
-                                       Text="{Binding CreatedAtUtc, StringFormat='{0:dd MMM yyyy}'}"
+                                       Text="{Binding CreatedAtUtc, Mode=OneWay, StringFormat='{0:dd MMM yyyy}'}"
                                        Style="{StaticResource CaptionLabel}"
                                        HorizontalOptions="End" />
                             </Grid>
@@ -77,9 +110,11 @@
             </CollectionView>
 
             <HorizontalStackLayout Grid.Row="4" Spacing="12">
-                <Button x:Name="PreviousButton" Text="Previous" IsEnabled="False" Clicked="OnPrevious" />
-                <Label x:Name="PageLabel" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Button x:Name="NextButton" Text="Next" IsEnabled="False" Clicked="OnNext" />
+                <Button Text="Previous" Command="{Binding PreviousPageCommand}" />
+                <Label Text="{Binding PageText, Mode=OneWay}"
+                       Style="{StaticResource CaptionLabel}"
+                       VerticalOptions="Center" />
+                <Button Text="Next" Command="{Binding NextPageCommand}" />
             </HorizontalStackLayout>
         </Grid>
 
@@ -88,13 +123,13 @@
                 Text="+ New shipment"
                 Style="{StaticResource PrimaryButton}"
                 Margin="{OnPlatform Android='0,0,16,80', WinUI='0,0,48,84'}"
-                Clicked="OnNew">
+                Command="{Binding NewCommand}">
             <Button.Shadow>
                 <Shadow Brush="Black" Opacity="0.3" Radius="8" Offset="0,3" />
             </Button.Shadow>
         </Button>
 
-        <ActivityIndicator x:Name="Busy"
+        <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
                            AbsoluteLayout.LayoutBounds="0.5,0.5,48,48"
                            AbsoluteLayout.LayoutFlags="PositionProportional"
                            Color="{DynamicResource Accent}" />
