@@ -24,7 +24,7 @@ public partial class App : Application
         _theme.Apply(dark: false);
 
         // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new InMemoryShipmentDataService(_session);
+        IShipmentDataService data = new ApiShipmentDataService(_session);
         _data = data;
         _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
     }
