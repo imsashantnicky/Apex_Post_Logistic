@@ -7,6 +7,7 @@ namespace ApexPost.Branch;
 /// <summary>The branch staff application. It decides whether the sign-in page or the main pages are shown.</summary>
 public partial class App : Application
 {
+    private readonly SessionContext _session = new();
     private readonly IShipmentDataService _data;
 
     /// <summary>Loads the resources, starts in the light theme and creates the one data service of the app.</summary>
@@ -17,7 +18,7 @@ public partial class App : Application
         Theme.Apply(dark: false);
 
         // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new InMemoryShipmentDataService();
+        IShipmentDataService data = new InMemoryShipmentDataService(_session);
         _data = data;
         _data.SessionExpired += (_, _) => ShowSignIn(ApiError.Of(ApiErrorKind.Unauthorized).Message);
     }

@@ -7,6 +7,8 @@ public abstract class ViewModelBase : ObservableObject
 {
     private Func<Task>? _failedCall;
 
+    private static Page CurrentPage => Application.Current!.Windows[0].Page!;
+
     /// <summary>Creates the retry command.</summary>
     protected ViewModelBase()
     {
@@ -70,7 +72,7 @@ public abstract class ViewModelBase : ObservableObject
     /// service has already chosen the words (403 "You don't have permission", the detail of a 409, and so on) and, when
     /// a session ends with a 401, has raised SessionExpired, which brings the user back to the sign-in page.
     /// </summary>
-    /// <param name="call">The call and what to do with its answer.</param>
+    /// <param name="call">The call and what follows its success; a retry repeats both.</param>
     /// <returns>Whether the call succeeded; false as well when another call is still running.</returns>
     protected async Task<bool> RunApiAsync(Func<Task> call)
     {
@@ -124,6 +126,16 @@ public abstract class ViewModelBase : ObservableObject
     protected virtual void ShowFieldErrors(IReadOnlyDictionary<string, string> errors)
     {
     }
+
+    /// <summary>Opens pages on top of the current one and returns from them.</summary>
+    protected static INavigation Navigation => CurrentPage.Navigation;
+
+    /// <summary>Asks the user to confirm something that can't be undone.</summary>
+    /// <param name="title">The title of the question.</param>
+    /// <param name="question">The question.</param>
+    /// <param name="accept">The text of the button that confirms.</param>
+    protected static Task<bool> ConfirmAsync(string title, string question, string accept) =>
+        CurrentPage.DisplayAlertAsync(title, question, accept, "Cancel");
 
     // One call is kept, not a command, so the same parameter (page, filter, form) is sent again.
     private async Task RetryAsync()
