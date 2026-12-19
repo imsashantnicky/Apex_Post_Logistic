@@ -33,7 +33,7 @@ public partial class App : Application
     public void ShowMain(UserSession user)
     {
         User = user;
-        Windows[0].Page = new NavigationPage(new PlaceholderPage());
+        Windows[0].Page = new NavigationPage(new DashboardPage(this, _data));
     }
 
     /// <summary>Forgets the session and shows the sign-in page.</summary>
