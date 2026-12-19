@@ -13,7 +13,17 @@ The data is fictional. [MAUI-DESIGN.md](../../MAUI-DESIGN.md) explains how the e
 
 | Image | What it proves |
 | --- | --- |
-| [01-dashboard](windows-light/01-dashboard.png) | The light theme, and the four numbers counted from the API's list endpoint |
+| [01-sign-in](windows-light/01-sign-in.png) | The sign-in page; Sign in is disabled while the fields are empty |
+| [02-dashboard](windows-light/02-dashboard.png) | The four numbers, counted from the API's list endpoint, and the quick actions |
+| [03-flyout](windows-light/03-flyout.png) | The Shell flyout with the signed-in user and the four routes |
+| [04-shipments-list](windows-light/04-shipments-list.png) | The list in two columns with status badges, filter chips and paging |
+| [05-shipments-empty](windows-light/05-shipments-empty.png) | The empty view after a search without a result |
+| [06-details-overview](windows-light/06-details-overview.png) | The Overview content of the details page |
+| [07-details-scan-history](windows-light/07-details-scan-history.png) | The Scan history content of the same page |
+| [08-create](windows-light/08-create.png) | The form for a new shipment, with Save enabled |
+| [09-edit](windows-light/09-edit.png) | The form with an existing shipment, its status and Delete |
+| [10-delete-confirm](windows-light/10-delete-confirm.png) | The confirmation before a delete |
+| [11-settings](windows-light/11-settings.png) | The theme switch is off, and the API address in use |
 
 ## Windows, dark theme
 
