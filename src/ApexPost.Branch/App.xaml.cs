@@ -1,5 +1,6 @@
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 
 namespace ApexPost.Branch;
@@ -34,7 +35,7 @@ public partial class App : Application
     public void ShowMain(UserSession user)
     {
         User = user;
-        Windows[0].Page = new NavigationPage(new DashboardPage(this, _data));
+        Windows[0].Page = new NavigationPage(new DashboardPage(new DashboardViewModel(_data, _session, GoToAsync)));
     }
 
     /// <summary>Forgets the session and shows the sign-in page.</summary>
@@ -47,6 +48,13 @@ public partial class App : Application
     /// <inheritdoc />
     protected override Window CreateWindow(IActivationState? activationState) =>
         new(new SignInPage(this, _data)) { Title = "ApexPost Branch", Width = 1100, Height = 800, MinimumWidth = 720 };
+
+    private Task GoToAsync(string page) => Windows[0].Page!.Navigation.PushAsync(page switch
+    {
+        "new" => new ShipmentEditPage(new ShipmentEditViewModel(_data)),
+        "settings" => new SettingsPage(this),
+        _ => new ShipmentsPage(new ShipmentsViewModel(_data)),
+    });
 
     private void ShowSignIn(string message)
     {
