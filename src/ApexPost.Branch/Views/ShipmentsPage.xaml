@@ -11,12 +11,14 @@
               RowDefinitions="Auto,Auto,Auto,*,Auto"
               RowSpacing="8">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Entry x:Name="SearchEntry"
-                       Placeholder="City or tracking number"
-                       ReturnType="Search"
-                       IsSpellCheckEnabled="False"
-                       VerticalOptions="Center"
-                       Completed="OnSearch" />
+                <Border Style="{StaticResource FieldBorder}">
+                    <Entry x:Name="SearchEntry"
+                           Placeholder="City or tracking number"
+                           ReturnType="Search"
+                           IsSpellCheckEnabled="False"
+                           VerticalOptions="Center"
+                           Completed="OnSearch" />
+                </Border>
                 <Button Grid.Column="1" Text="Search" VerticalOptions="Center" Clicked="OnSearch" />
             </Grid>
 
