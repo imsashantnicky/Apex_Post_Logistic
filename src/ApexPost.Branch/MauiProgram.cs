@@ -1,11 +1,15 @@
+using ApexPost.Branch.Handlers;
+
 namespace ApexPost.Branch;
 
 /// <summary>Builds the MAUI app for both platforms.</summary>
 public static class MauiProgram
 {
-    /// <summary>Registers the application and its fonts.</summary>
+    /// <summary>Customises the native controls and registers the application and its fonts.</summary>
     public static MauiApp CreateMauiApp()
     {
+        HandlerCustomisations.Apply();
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
