@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             x:Class="ApexPost.Branch.Views.ShipmentsPage"
+             Title="Shipments">
+    <AbsoluteLayout>
+        <Grid AbsoluteLayout.LayoutBounds="0,0,1,1"
+              AbsoluteLayout.LayoutFlags="All"
+              Style="{StaticResource PageContent}"
+              RowDefinitions="Auto,Auto,Auto,*,Auto"
+              RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry x:Name="SearchEntry"
+                       Placeholder="City or tracking number"
+                       ReturnType="Search"
+                       IsSpellCheckEnabled="False"
+                       VerticalOptions="Center"
+                       Completed="OnSearch" />
+                <Button Grid.Column="1" Text="Search" VerticalOptions="Center" Clicked="OnSearch" />
+            </Grid>
+
+            <FlexLayout x:Name="Chips" Grid.Row="1" Wrap="Wrap" AlignItems="Center" />
+
+            <HorizontalStackLayout Grid.Row="2" Spacing="12">
+                <Label x:Name="MessageLabel" Style="{StaticResource ErrorLabel}" VerticalOptions="Center" />
+                <Button x:Name="RetryButton" Text="Retry" IsVisible="False" Clicked="OnRetry" />
+            </HorizontalStackLayout>
+
+            <CollectionView x:Name="List"
+                            Grid.Row="3"
+                            SelectionMode="Single"
+                            SelectionChanged="OnSelected">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical"
+                                     Span="{OnIdiom Phone=1, Desktop=2, Default=1}"
+                                     HorizontalItemSpacing="8"
+                                     VerticalItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <Label Text="No shipments found."
+                           Style="{StaticResource CaptionLabel}"
+                           HorizontalOptions="Center"
+                           Padding="0,32" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
+                                <Label Text="{Binding TrackingNumber}" FontFamily="OpenSansSemibold" />
+                                <controls:StatusBadge Grid.Column="1"
+                                                      HorizontalOptions="End"
+                                                      Status="{Binding Status}" />
+                                <Label Grid.Row="1" Text="{Binding Recipient.Name}" LineBreakMode="TailTruncation" />
+                                <Label Grid.Row="1"
+                                       Grid.Column="1"
+                                       Text="{Binding WeightKg, StringFormat='{0:F2} kg'}"
+                                       HorizontalOptions="End" />
+                                <Label Grid.Row="2"
+                                       Text="{Binding Recipient.City}"
+                                       Style="{StaticResource CaptionLabel}" />
+                                <Label Grid.Row="2"
+                                       Grid.Column="1"
+                                       Text="{Binding CreatedAtUtc, StringFormat='{0:dd MMM yyyy}'}"
+                                       Style="{StaticResource CaptionLabel}"
+                                       HorizontalOptions="End" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+                <CollectionView.Footer>
+                    <!-- Keeps the last shipment clear of the floating button. -->
+                    <BoxView HeightRequest="72" Color="Transparent" />
+                </CollectionView.Footer>
+            </CollectionView>
+
+            <HorizontalStackLayout Grid.Row="4" Spacing="12">
+                <Button x:Name="PreviousButton" Text="Previous" IsEnabled="False" Clicked="OnPrevious" />
+                <Label x:Name="PageLabel" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Button x:Name="NextButton" Text="Next" IsEnabled="False" Clicked="OnNext" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <Button AbsoluteLayout.LayoutBounds="1,1,AutoSize,AutoSize"
+                AbsoluteLayout.LayoutFlags="PositionProportional"
+                Text="+ New shipment"
+                Style="{StaticResource PrimaryButton}"
+                Margin="{OnPlatform Android='0,0,16,80', WinUI='0,0,48,84'}"
+                Clicked="OnNew">
+            <Button.Shadow>
+                <Shadow Brush="Black" Opacity="0.3" Radius="8" Offset="0,3" />
+            </Button.Shadow>
+        </Button>
+
+        <ActivityIndicator x:Name="Busy"
+                           AbsoluteLayout.LayoutBounds="0.5,0.5,48,48"
+                           AbsoluteLayout.LayoutFlags="PositionProportional"
+                           Color="{DynamicResource Accent}" />
+    </AbsoluteLayout>
+</ContentPage>

@@ -37,7 +37,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- .NET 10 parses XAML at run time in Debug by default. With this, Debug compiles it (XamlC) like Release does. -->
+    <!-- .NET 10 does not check XAML in a Debug build by default. With this, XamlC checks it in Debug as well, so a
+         mistake is a build error; a Release build compiles it to IL. -->
     <MauiXaml Update="**\*.xaml" Inflator="XamlC" />
   </ItemGroup>
 

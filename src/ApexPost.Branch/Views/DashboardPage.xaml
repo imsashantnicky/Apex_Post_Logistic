@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:ext="clr-namespace:ApexPost.Branch.MarkupExtensions"
+             x:Class="ApexPost.Branch.Views.DashboardPage"
+             Title="Dashboard">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="1200" Spacing="16">
+            <Label x:Name="WelcomeLabel" Style="{StaticResource TitleLabel}" />
+
+            <!-- Two cards beside each other on a phone, all four on a desktop. -->
+            <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*', Default='*,*'}"
+                  RowDefinitions="{OnIdiom Phone='Auto,Auto', Desktop='Auto', Default='Auto,Auto'}"
+                  ColumnSpacing="12"
+                  RowSpacing="12">
+                <controls:StatCard x:Name="TodayCard"
+                                   Grid.Column="0"
+                                   Title="Shipments today"
+                                   BarColor="{StaticResource Brand}" />
+                <controls:StatCard x:Name="InTransitCard"
+                                   Grid.Column="1"
+                                   Title="In transit"
+                                   BarColor="{ext:StatusColor InTransit}" />
+                <controls:StatCard x:Name="DeliveredCard"
+                                   Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
+                                   Grid.Column="{OnIdiom Phone=0, Desktop=2, Default=0}"
+                                   Title="Delivered"
+                                   BarColor="{ext:StatusColor Delivered}" />
+                <controls:StatCard x:Name="FailedCard"
+                                   Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
+                                   Grid.Column="{OnIdiom Phone=1, Desktop=3, Default=1}"
+                                   Title="Failed"
+                                   BarColor="{ext:StatusColor Failed}" />
+            </Grid>
+
+            <Label x:Name="MessageLabel" Style="{StaticResource ErrorLabel}" />
+            <Button x:Name="RetryButton"
+                    Text="Retry"
+                    IsVisible="False"
+                    HorizontalOptions="Start"
+                    Clicked="OnRetry" />
+            <ActivityIndicator x:Name="Busy" Color="{DynamicResource Accent}" HeightRequest="32" />
+
+            <Label Text="Quick actions" FontFamily="OpenSansSemibold" />
+            <FlexLayout Wrap="Wrap" AlignItems="Center">
+                <FlexLayout.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                        <Setter Property="Margin" Value="0,0,12,12" />
+                    </Style>
+                </FlexLayout.Resources>
+                <Button Text="New shipment" Clicked="OnNew" />
+                <Button Text="All shipments" Clicked="OnShipments" />
+                <Button Text="Settings" Clicked="OnSettings" />
+            </FlexLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             Title="{Binding TrackingNumber}">
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="900"
+          RowDefinitions="Auto,Auto,*,Auto"
+          RowSpacing="12">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button x:Name="OverviewButton" Text="Overview" Clicked="OnShowOverview" />
+            <Button x:Name="ScansButton" Grid.Column="1" Text="Scan history" Clicked="OnShowScans" />
+        </Grid>
+
+        <Label x:Name="MessageLabel" Grid.Row="1" Style="{StaticResource ErrorLabel}" />
+
+        <!-- OverviewView or ScanHistoryView, whichever the header selects. -->
+        <ContentView x:Name="Host" Grid.Row="2" />
+
+        <HorizontalStackLayout Grid.Row="3" Spacing="12">
+            <Button Text="Edit" Style="{StaticResource PrimaryButton}" Clicked="OnEdit" />
+            <Button x:Name="DeleteButton" Text="Delete" Style="{StaticResource DangerButton}" Clicked="OnDelete" />
+            <ActivityIndicator x:Name="Busy" Color="{DynamicResource Accent}" />
+        </HorizontalStackLayout>
+    </Grid>
+</ContentPage>

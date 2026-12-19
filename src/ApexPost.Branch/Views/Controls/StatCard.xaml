@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="ApexPost.Branch.Views.Controls.StatCard"
+             x:Name="Root">
+    <Border Style="{StaticResource CardBorder}">
+        <Grid ColumnDefinitions="4,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+            <BoxView Grid.RowSpan="2"
+                     Color="{Binding BarColor, Source={x:Reference Root}}"
+                     CornerRadius="2" />
+            <Label Grid.Column="1"
+                   Text="{Binding Title, Source={x:Reference Root}}"
+                   Style="{StaticResource CaptionLabel}" />
+            <Label Grid.Row="1"
+                   Grid.Column="1"
+                   Text="{Binding Value, Source={x:Reference Root}}"
+                   Style="{StaticResource TitleLabel}"
+                   FontSize="{OnIdiom Phone=28, Desktop=32, Default=28}" />
+        </Grid>
+    </Border>
+</ContentView>
