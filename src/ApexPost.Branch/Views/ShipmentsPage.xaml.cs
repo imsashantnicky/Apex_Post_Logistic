@@ -83,7 +83,7 @@ public partial class ShipmentsPage : ContentPage
         if (List.SelectedItem is ShipmentResponse shipment)
         {
             List.SelectedItem = null;
-            await Navigation.PushAsync(new ShipmentDetailsPage(_data, shipment));
+            await Navigation.PushAsync(new ShipmentDetailsPage(new ShipmentDetailsViewModel(_data, shipment)));
         }
     }
 
