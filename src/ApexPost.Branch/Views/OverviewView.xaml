@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             x:Class="ApexPost.Branch.Views.OverviewView">
+    <ScrollView>
+        <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
+            <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="12"
+                  RowSpacing="14">
+                <Label Text="Status" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <controls:StatusBadge Grid.Column="1" Status="{Binding Status}" />
+
+                <Label Grid.Row="1" Text="Recipient" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Recipient.Name}" />
+
+                <Label Grid.Row="2" Text="Phone" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="2" Grid.Column="1" Text="{Binding Recipient.Phone}" />
+
+                <Label Grid.Row="3" Text="Address" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="3" Grid.Column="1" Text="{Binding Recipient.Address}" />
+
+                <Label Grid.Row="4" Text="City" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="4" Grid.Column="1" Text="{Binding Recipient.City}" />
+
+                <Label Grid.Row="5" Text="Weight" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="5" Grid.Column="1" Text="{Binding WeightKg, StringFormat='{0:F2} kg'}" />
+
+                <Label Grid.Row="6" Text="Latest scan" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="6"
+                       Grid.Column="1"
+                       Text="{Binding LatestScan.Location, TargetNullValue=None, FallbackValue=None}" />
+
+                <Label Grid.Row="7" Text="Created" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                <Label Grid.Row="7"
+                       Grid.Column="1"
+                       Text="{Binding CreatedAtUtc, StringFormat='{0:dd MMM yyyy HH:mm} UTC'}" />
+            </Grid>
+        </Border>
+    </ScrollView>
+</ContentView>
