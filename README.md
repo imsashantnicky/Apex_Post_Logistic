@@ -842,7 +842,7 @@ stop it before starting the other one, because both use port 5310.
 
 `10.0.2.2` is the emulator's name for your PC. The emulator doesn't trust the development certificate, so the app
 uses HTTP there: a Debug build allows it for this address only, a Release build for none. The `https` profile doesn't work
-for the emulator, because it redirects HTTP to HTTPS.
+for the emulator, because it redirects HTTP to HTTPS. Use the `http` profile for development only.
 
 ### 3. Run the app
 
