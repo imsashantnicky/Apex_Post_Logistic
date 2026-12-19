@@ -18,13 +18,15 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     private static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan SessionLength = TimeSpan.FromMinutes(30);
 
-    private readonly SessionContext _session = new();
+    private readonly SessionContext _session;
     private readonly Dictionary<string, List<ScanResponse>> _scans = [];
     private readonly SortedDictionary<string, ShipmentResponse> _shipments = new(StringComparer.Ordinal);
 
     /// <summary>Loads the sample shipments.</summary>
-    public InMemoryShipmentDataService()
+    /// <param name="session">Holds the signed-in user.</param>
+    public InMemoryShipmentDataService(SessionContext session)
     {
+        _session = session;
         foreach (var shipment in SampleShipments.Build(_scans))
         {
             _shipments.Add(shipment.TrackingNumber, shipment);
@@ -55,15 +57,8 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     public void SignOut() => _session.Clear();
 
     /// <inheritdoc />
-    public async Task<DashboardSummary> GetDashboardAsync(CancellationToken cancellationToken = default)
-    {
-        await EnterAsync(cancellationToken);
-        return new DashboardSummary(
-            _shipments.Values.Count(shipment => shipment.CreatedAtUtc.ToLocalTime().Date == DateTime.Today),
-            CountOf(ShipmentStatus.InTransit),
-            CountOf(ShipmentStatus.Delivered),
-            CountOf(ShipmentStatus.Failed));
-    }
+    public Task<DashboardSummary> GetDashboardAsync(CancellationToken cancellationToken = default) =>
+        DashboardCounter.CountAsync(this, cancellationToken);
 
     /// <inheritdoc />
     public async Task<PagedResponseOfShipmentResponse> ListShipmentsAsync(
@@ -208,13 +203,17 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
         await Task.Delay(Delay, cancellationToken);
         if (!_session.IsActive)
         {
+            // Only the first call of an ended session reports it, also when several calls run at once.
+            var wasSignedIn = _session.AccessToken is not null;
             _session.Clear();
-            SessionExpired?.Invoke(this, EventArgs.Empty);
+            if (wasSignedIn)
+            {
+                SessionExpired?.Invoke(this, EventArgs.Empty);
+            }
+
             throw new ApexApiException(ApiError.Of(ApiErrorKind.Unauthorized));
         }
     }
-
-    private int CountOf(ShipmentStatus status) => _shipments.Values.Count(shipment => shipment.Status == status);
 
     private ShipmentResponse Find(string trackingNumber) =>
         _shipments.TryGetValue(trackingNumber, out var shipment)

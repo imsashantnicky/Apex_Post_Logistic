@@ -1,86 +1,34 @@
-using ApexPost.Branch.Services;
-using ApexPost.Client;
+using System.ComponentModel;
+using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
 
 /// <summary>One shipment: its fields or its scan history, with Edit and Delete.</summary>
 public partial class ShipmentDetailsPage : ContentPage
 {
-    private readonly IShipmentDataService _data;
+    private readonly ShipmentDetailsViewModel _viewModel;
     private readonly OverviewView _overview = new();
-    private readonly ScanHistoryView _scans = new();
-    private ShipmentResponse _shipment;
+    private readonly ScanHistoryView _scanHistory = new();
 
-    /// <summary>Loads the page for the shipment that was tapped in the list.</summary>
-    /// <param name="data">The data service.</param>
-    /// <param name="shipment">The selected shipment.</param>
-    public ShipmentDetailsPage(IShipmentDataService data, ShipmentResponse shipment)
+    /// <summary>Loads the page.</summary>
+    /// <param name="viewModel">The state and behaviour of the page, with the selected shipment.</param>
+    public ShipmentDetailsPage(ShipmentDetailsViewModel viewModel)
     {
+        ArgumentNullException.ThrowIfNull(viewModel);
         InitializeComponent();
-        (_data, _shipment) = (data, shipment);
-        BindingContext = _overview.BindingContext = shipment;
-        Show(_overview);
+        BindingContext = _viewModel = viewModel;
+        ShowContent();
+        viewModel.PropertyChanged += OnViewModelChanged;
     }
 
-    /// <summary>Loads the shipment again, because it may have been edited since.</summary>
-    protected override async void OnAppearing()
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        base.OnAppearing();
-        await RunAsync(async () =>
+        if (e.PropertyName == nameof(ShipmentDetailsViewModel.IsScanHistory))
         {
-            _shipment = await _data.GetShipmentAsync(_shipment.TrackingNumber);
-            _overview.BindingContext = _shipment;
-            _scans.BindingContext = await _data.GetScansAsync(_shipment.TrackingNumber);
-        });
-    }
-
-    private void OnShowOverview(object? sender, EventArgs e) => Show(_overview);
-
-    private void OnShowScans(object? sender, EventArgs e) => Show(_scans);
-
-    private void Show(ContentView view)
-    {
-        Host.Content = view;
-        Mark(OverviewButton, view == _overview);
-        Mark(ScansButton, view == _scans);
-    }
-
-    private static void Mark(Button button, bool selected) =>
-        button.Style = (Style)Application.Current!.Resources[selected ? "PrimaryButton" : "BaseButton"];
-
-    private async void OnEdit(object? sender, EventArgs e) =>
-        await Navigation.PushAsync(new ShipmentEditPage(_data, _shipment));
-
-    private async void OnDelete(object? sender, EventArgs e)
-    {
-        var number = _shipment.TrackingNumber;
-        if (await DisplayAlertAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete", "Cancel"))
-        {
-            await RunAsync(async () =>
-            {
-                await _data.DeleteShipmentAsync(number);
-                await Navigation.PopAsync();
-            });
+            ShowContent();
         }
     }
 
-    private async Task RunAsync(Func<Task> call)
-    {
-        Busy.IsRunning = true;
-        DeleteButton.IsEnabled = false;
-        MessageLabel.Text = string.Empty;
-        try
-        {
-            await call();
-        }
-        catch (ApexApiException exception)
-        {
-            MessageLabel.Text = exception.Error.Message;
-        }
-        finally
-        {
-            Busy.IsRunning = false;
-            DeleteButton.IsEnabled = true;
-        }
-    }
+    // Purely visual: the view model says which content, the page puts that view into the host.
+    private void ShowContent() => Host.Content = _viewModel.IsScanHistory ? _scanHistory : _overview;
 }

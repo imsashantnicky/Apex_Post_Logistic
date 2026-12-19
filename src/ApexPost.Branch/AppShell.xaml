@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- The main pages after sign-in. The code-behind gives each ShellContent its page, which needs a view model. -->
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:app="clr-namespace:ApexPost.Branch"
+       x:Class="ApexPost.Branch.AppShell">
+    <Shell.FlyoutHeader>
+        <VerticalStackLayout BackgroundColor="{StaticResource Brand}" Padding="20,24" Spacing="4">
+            <Label Text="ApexPost Branch" Style="{StaticResource TitleLabel}" TextColor="{StaticResource OnBrand}" />
+            <Label Text="{Binding UserName, Mode=OneWay, StringFormat='Signed in as {0}'}"
+                   TextColor="{StaticResource OnBrand}" />
+        </VerticalStackLayout>
+    </Shell.FlyoutHeader>
+
+    <FlyoutItem Title="Dashboard" Route="{x:Static app:AppRoutes.Dashboard}">
+        <ShellContent x:Name="DashboardContent" />
+    </FlyoutItem>
+    <FlyoutItem Title="Shipments" Route="{x:Static app:AppRoutes.Shipments}">
+        <ShellContent x:Name="ShipmentsContent" />
+    </FlyoutItem>
+    <FlyoutItem Title="New shipment" Route="{x:Static app:AppRoutes.NewShipment}">
+        <ShellContent x:Name="NewShipmentContent" />
+    </FlyoutItem>
+    <FlyoutItem Title="Settings" Route="{x:Static app:AppRoutes.Settings}">
+        <ShellContent x:Name="SettingsContent" />
+    </FlyoutItem>
+    <MenuItem Text="Sign out" Command="{Binding SignOutCommand}" />
+</Shell>

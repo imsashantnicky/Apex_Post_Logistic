@@ -1,55 +1,64 @@
-using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
 
 namespace ApexPost.Branch;
 
-/// <summary>The branch staff application. It decides whether the sign-in page or the main pages are shown.</summary>
+/// <summary>
+/// The branch staff application. It creates the services once, hands them to the view models and decides whether the
+/// sign-in page or the main pages are shown.
+/// </summary>
 public partial class App : Application
 {
+    private const string AppName = "ApexPost Branch";
+
+    private readonly SessionContext _session = new();
     private readonly IShipmentDataService _data;
+    private readonly ThemeService _theme;
 
     /// <summary>Loads the resources, starts in the light theme and creates the one data service of the app.</summary>
     public App()
     {
         InitializeComponent();
-        Theme = new ThemeService(this);
-        Theme.Apply(dark: false);
+        _theme = new ThemeService(this);
+        _theme.Apply(dark: false);
 
         // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new InMemoryShipmentDataService();
+        IShipmentDataService data = new ApiShipmentDataService(_session);
         _data = data;
-        _data.SessionExpired += (_, _) => ShowSignIn(ApiError.Of(ApiErrorKind.Unauthorized).Message);
-    }
-
-    /// <summary>Switches between the light and the dark theme.</summary>
-    public ThemeService Theme { get; }
-
-    /// <summary>The signed-in user, or null on the sign-in page.</summary>
-    public UserSession? User { get; private set; }
-
-    /// <summary>Shows the main pages after a successful sign-in.</summary>
-    /// <param name="user">The signed-in user.</param>
-    public void ShowMain(UserSession user)
-    {
-        User = user;
-        Windows[0].Page = new NavigationPage(new DashboardPage(this, _data));
-    }
-
-    /// <summary>Forgets the session and shows the sign-in page.</summary>
-    public void SignOut()
-    {
-        _data.SignOut();
-        ShowSignIn(string.Empty);
+        _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
     }
 
     /// <inheritdoc />
-    protected override Window CreateWindow(IActivationState? activationState) =>
-        new(new SignInPage(this, _data)) { Title = "ApexPost Branch", Width = 1100, Height = 800, MinimumWidth = 720 };
-
-    private void ShowSignIn(string message)
+    protected override Window CreateWindow(IActivationState? activationState) => new(CreateSignInPage())
     {
-        User = null;
-        Windows[0].Page = new SignInPage(this, _data, message);
+        Title = AppName,
+        Width = 1100,
+        Height = 800,
+        MinimumWidth = 720,
+
+        // Windows only: red like the page header, because the white menu button is drawn on it in both themes.
+        TitleBar = new TitleBar
+        {
+            Title = AppName,
+            BackgroundColor = (Color)Resources["Brand"],
+            ForegroundColor = (Color)Resources["OnBrand"],
+        },
+    };
+
+    private SignInPage CreateSignInPage(string message = "")
+    {
+        var viewModel = new SignInViewModel(_data, message);
+        viewModel.SignedIn += (_, _) => Windows[0].Page = CreateShell();
+        return new SignInPage(viewModel);
+    }
+
+    private void ShowSignIn(string message) => Windows[0].Page = CreateSignInPage(message);
+
+    private AppShell CreateShell()
+    {
+        var settings = new SettingsViewModel(_data, _session, _theme);
+        settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
+        return new AppShell(_data, _session, settings);
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.Maui.Handlers;
+using Microsoft.Maui.Platform;
 
 namespace ApexPost.Branch.Handlers;
 
@@ -18,6 +19,9 @@ public static class HandlerCustomisations
     {
         CustomiseEntry();
         CustomiseButton();
+#if WINDOWS
+        CustomiseWindow();
+#endif
     }
 
     private static void CustomiseEntry() =>
@@ -48,6 +52,18 @@ public static class HandlerCustomisations
         });
 
 #if WINDOWS
+    // After sign-out the title bar keeps a gap where the menu button of the Shell was. The window behind it has the brand
+    // colour, so the gap can't be seen; pages cover the rest of the window.
+    private static void CustomiseWindow() =>
+        WindowHandler.Mapper.AppendToMapping(nameof(IWindow.Content), (handler, _) =>
+        {
+            if (handler.PlatformView.Content is Microsoft.UI.Xaml.Controls.Panel root
+                && Application.Current?.Resources["Brand"] is Color brand)
+            {
+                root.Background = brand.ToPlatform();
+            }
+        });
+
     private static double OwnRadiusOf(IButton button) => (button as IButtonStroke)?.CornerRadius ?? 0;
 #endif
 }
