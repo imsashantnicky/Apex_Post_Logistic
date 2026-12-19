@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
+             x:Class="ApexPost.Branch.Views.Controls.BottomBar"
+             x:Name="Root"
+             HorizontalOptions="{OnIdiom Phone=Fill, Desktop=Center, Default=Fill}"
+             VerticalOptions="End"
+             WidthRequest="{OnIdiom Phone=-1, Desktop=440, Default=-1}"
+             Margin="16">
+    <ContentView.Resources>
+        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="CornerRadius" Value="{OnPlatform Android=24, WinUI=18}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+    </ContentView.Resources>
+    <Border Style="{StaticResource CardBorder}" StrokeShape="RoundRectangle 28" Padding="4">
+        <Border.Shadow>
+            <Shadow Brush="Black" Opacity="0.25" Radius="12" Offset="0,3" />
+        </Border.Shadow>
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+            <Button Text="Dashboard"
+                    Style="{StaticResource BarButton}"
+                    Command="{Binding GoToCommand, Source={x:Reference Root}}"
+                    CommandParameter="{x:Static app:AppRoutes.Dashboard}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button"
+                                 Binding="{Binding ActiveRoute, Source={x:Reference Root}, Mode=OneWay}"
+                                 Value="{x:Static app:AppRoutes.Dashboard}">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="Shipments"
+                    Style="{StaticResource BarButton}"
+                    Command="{Binding GoToCommand, Source={x:Reference Root}}"
+                    CommandParameter="{x:Static app:AppRoutes.Shipments}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button"
+                                 Binding="{Binding ActiveRoute, Source={x:Reference Root}, Mode=OneWay}"
+                                 Value="{x:Static app:AppRoutes.Shipments}">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="2" Text="Settings"
+                    Style="{StaticResource BarButton}"
+                    Command="{Binding GoToCommand, Source={x:Reference Root}}"
+                    CommandParameter="{x:Static app:AppRoutes.Settings}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button"
+                                 Binding="{Binding ActiveRoute, Source={x:Reference Root}, Mode=OneWay}"
+                                 Value="{x:Static app:AppRoutes.Settings}">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Brand}" />
+                        <Setter Property="TextColor" Value="{StaticResource OnBrand}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+    </Border>
+</ContentView>
