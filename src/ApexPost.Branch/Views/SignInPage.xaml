@@ -16,20 +16,24 @@
             <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="User name" />
-                    <Entry x:Name="UserNameEntry"
-                           Placeholder="Your user name"
-                           Keyboard="Plain"
-                           IsSpellCheckEnabled="False"
-                           ReturnType="Next"
-                           TextChanged="OnTextChanged"
-                           Completed="OnUserNameCompleted" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry x:Name="UserNameEntry"
+                               Placeholder="Your user name"
+                               Keyboard="Plain"
+                               IsSpellCheckEnabled="False"
+                               ReturnType="Next"
+                               TextChanged="OnTextChanged"
+                               Completed="OnUserNameCompleted" />
+                    </Border>
                     <Label Text="Password" />
-                    <Entry x:Name="PasswordEntry"
-                           Placeholder="Your password"
-                           IsPassword="True"
-                           ReturnType="Done"
-                           TextChanged="OnTextChanged"
-                           Completed="OnSignIn" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry x:Name="PasswordEntry"
+                               Placeholder="Your password"
+                               IsPassword="True"
+                               ReturnType="Done"
+                               TextChanged="OnTextChanged"
+                               Completed="OnSignIn" />
+                    </Border>
                     <Label x:Name="MessageLabel" Style="{StaticResource ErrorLabel}" />
                     <Button x:Name="SignInButton"
                             Text="Sign in"

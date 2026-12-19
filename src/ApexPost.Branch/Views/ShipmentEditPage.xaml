@@ -12,46 +12,58 @@
 
                     <Label Grid.Row="0" Text="Tracking no." Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="0" Grid.Column="1">
-                        <Entry x:Name="TrackingNumberEntry"
-                               Placeholder="APX-12345678"
-                               Keyboard="Plain"
-                               ReturnType="Next" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="TrackingNumberEntry"
+                                   Placeholder="APX-12345678"
+                                   Keyboard="Plain"
+                                   ReturnType="Next" />
+                        </Border>
                         <Label x:Name="TrackingNumberError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 
                     <Label Grid.Row="1" Text="Name" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="1" Grid.Column="1">
-                        <Entry x:Name="NameEntry" Placeholder="Recipient" Keyboard="Text" ReturnType="Next" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="NameEntry" Placeholder="Recipient" Keyboard="Text" ReturnType="Next" />
+                        </Border>
                         <Label x:Name="NameError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 
                     <Label Grid.Row="2" Text="Phone" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="2" Grid.Column="1">
-                        <Entry x:Name="PhoneEntry"
-                               Placeholder="+44 20 7946 0101"
-                               Keyboard="Telephone"
-                               ReturnType="Next" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="PhoneEntry"
+                                   Placeholder="+44 20 7946 0101"
+                                   Keyboard="Telephone"
+                                   ReturnType="Next" />
+                        </Border>
                         <Label x:Name="PhoneError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 
                     <Label Grid.Row="3" Text="Address" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="3" Grid.Column="1">
-                        <Entry x:Name="AddressEntry"
-                               Placeholder="Street and number"
-                               Keyboard="Text"
-                               ReturnType="Next" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="AddressEntry"
+                                   Placeholder="Street and number"
+                                   Keyboard="Text"
+                                   ReturnType="Next" />
+                        </Border>
                         <Label x:Name="AddressError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 
                     <Label Grid.Row="4" Text="City" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="4" Grid.Column="1">
-                        <Entry x:Name="CityEntry" Placeholder="City" Keyboard="Text" ReturnType="Next" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="CityEntry" Placeholder="City" Keyboard="Text" ReturnType="Next" />
+                        </Border>
                         <Label x:Name="CityError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 
                     <Label Grid.Row="5" Text="Weight (kg)" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="5" Grid.Column="1">
-                        <Entry x:Name="WeightEntry" Placeholder="0.1 to 30" Keyboard="Numeric" ReturnType="Done" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry x:Name="WeightEntry" Placeholder="0.1 to 30" Keyboard="Numeric" ReturnType="Done" />
+                        </Border>
                         <Label x:Name="WeightError" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
 

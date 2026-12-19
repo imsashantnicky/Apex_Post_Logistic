@@ -7,11 +7,15 @@ namespace ApexPost.Branch.Services;
 /// <param name="Message">The message to show.</param>
 public sealed record ApiError(ApiErrorKind Kind, string Message)
 {
+    /// <summary>No messages per field.</summary>
+    public static readonly IReadOnlyDictionary<string, string> NoFieldErrors =
+        ReadOnlyDictionary<string, string>.Empty;
+
     /// <summary>
     /// For <see cref="ApiErrorKind.Validation"/>: one message per field, with the API's field names, for example
     /// "WeightKg" or "Recipient.City". Empty for every other kind.
     /// </summary>
-    public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+    public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = NoFieldErrors;
 
     /// <summary>An error with the standard message of its kind.</summary>
     /// <param name="kind">What went wrong.</param>

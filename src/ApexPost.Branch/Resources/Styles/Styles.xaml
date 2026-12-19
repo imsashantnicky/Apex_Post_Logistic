@@ -108,7 +108,7 @@
     <Style TargetType="Entry">
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
         <Setter Property="PlaceholderColor" Value="{DynamicResource SecondaryText}" />
     </Style>
@@ -129,6 +129,13 @@
     </Style>
 
     <Style TargetType="Border" BasedOn="{StaticResource BaseBorder}" />
+
+    <!-- The outline of an Entry. The Entry has none of its own: HandlerCustomisations removes the native one. -->
+    <Style x:Key="FieldBorder" TargetType="Border" BasedOn="{StaticResource BaseBorder}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
+        <Setter Property="Stroke" Value="{DynamicResource SecondaryText}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 6" />
+    </Style>
 
     <Style x:Key="CardBorder" TargetType="Border" BasedOn="{StaticResource BaseBorder}">
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
