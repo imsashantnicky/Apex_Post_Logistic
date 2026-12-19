@@ -38,13 +38,6 @@ public partial class App : Application
         Windows[0].Page = new NavigationPage(new DashboardPage(new DashboardViewModel(_data, _session, GoToAsync)));
     }
 
-    /// <summary>Forgets the session and shows the sign-in page.</summary>
-    public void SignOut()
-    {
-        _data.SignOut();
-        ShowSignIn(string.Empty);
-    }
-
     /// <inheritdoc />
     protected override Window CreateWindow(IActivationState? activationState) =>
         new(new SignInPage(this, _data)) { Title = "ApexPost Branch", Width = 1100, Height = 800, MinimumWidth = 720 };
@@ -52,9 +45,16 @@ public partial class App : Application
     private Task GoToAsync(string page) => Windows[0].Page!.Navigation.PushAsync(page switch
     {
         "new" => new ShipmentEditPage(new ShipmentEditViewModel(_data)),
-        "settings" => new SettingsPage(this),
+        "settings" => CreateSettingsPage(),
         _ => new ShipmentsPage(new ShipmentsViewModel(_data)),
     });
+
+    private SettingsPage CreateSettingsPage()
+    {
+        var viewModel = new SettingsViewModel(_data, _session, Theme);
+        viewModel.SignedOut += (_, _) => ShowSignIn(string.Empty);
+        return new SettingsPage(viewModel);
+    }
 
     private void ShowSignIn(string message)
     {

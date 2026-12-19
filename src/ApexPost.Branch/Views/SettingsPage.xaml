@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:services="clr-namespace:ApexPost.Branch.Services"
              x:Class="ApexPost.Branch.Views.SettingsPage"
-             Title="Settings">
+             Title="{Binding Title, Mode=OneWay}">
     <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="720" Spacing="16">
         <Border Style="{StaticResource CardBorder}">
             <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
@@ -11,20 +11,22 @@
                   ColumnSpacing="12"
                   RowSpacing="16">
                 <Label Text="Signed in as" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label x:Name="UserLabel" Grid.Column="1" />
+                <Label Grid.Column="1" Text="{Binding UserName, Mode=OneWay}" />
 
                 <Label Grid.Row="1" Text="API address" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
                 <Label Grid.Row="1" Grid.Column="1" Text="{x:Static services:ApiSettings.BaseAddress}" />
 
                 <Label Grid.Row="2" Text="Dark theme" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Switch x:Name="DarkSwitch"
-                        Grid.Row="2"
+                <Switch Grid.Row="2"
                         Grid.Column="1"
                         HorizontalOptions="Start"
-                        SemanticProperties.Description="Dark theme"
-                        Toggled="OnDarkToggled" />
+                        IsToggled="{Binding IsDarkTheme, Mode=TwoWay}"
+                        SemanticProperties.Description="Dark theme" />
             </Grid>
         </Border>
-        <Button Text="Sign out" Style="{StaticResource DangerButton}" HorizontalOptions="Start" Clicked="OnSignOut" />
+        <Button Text="Sign out"
+                Style="{StaticResource DangerButton}"
+                HorizontalOptions="Start"
+                Command="{Binding SignOutCommand}" />
     </VerticalStackLayout>
 </ContentPage>
