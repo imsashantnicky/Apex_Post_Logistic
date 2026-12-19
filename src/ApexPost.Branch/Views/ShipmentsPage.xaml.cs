@@ -1,6 +1,7 @@
 using ApexPost.Branch.Converters;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
+using ApexPost.Branch.ViewModels;
 using ApexPost.Client;
 
 namespace ApexPost.Branch.Views;
@@ -75,7 +76,7 @@ public partial class ShipmentsPage : ContentPage
         await LoadAsync();
     }
 
-    private async void OnNew(object? sender, EventArgs e) => await Navigation.PushAsync(new ShipmentEditPage(_data));
+    private async void OnNew(object? sender, EventArgs e) => await Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data)));
 
     private async void OnSelected(object? sender, SelectionChangedEventArgs e)
     {

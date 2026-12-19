@@ -1,4 +1,5 @@
 using ApexPost.Branch.Services;
+using ApexPost.Branch.ViewModels;
 using ApexPost.Client;
 
 namespace ApexPost.Branch.Views;
@@ -49,7 +50,7 @@ public partial class ShipmentDetailsPage : ContentPage
         button.Style = (Style)Application.Current!.Resources[selected ? "PrimaryButton" : "BaseButton"];
 
     private async void OnEdit(object? sender, EventArgs e) =>
-        await Navigation.PushAsync(new ShipmentEditPage(_data, _shipment));
+        await Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _shipment)));
 
     private async void OnDelete(object? sender, EventArgs e)
     {

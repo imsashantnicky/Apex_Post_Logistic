@@ -1,4 +1,5 @@
 using ApexPost.Branch.Services;
+using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
 
@@ -52,7 +53,7 @@ public partial class DashboardPage : ContentPage
 
     private async void OnRetry(object? sender, EventArgs e) => await LoadAsync();
 
-    private async void OnNew(object? sender, EventArgs e) => await Navigation.PushAsync(new ShipmentEditPage(_data));
+    private async void OnNew(object? sender, EventArgs e) => await Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data)));
 
     private async void OnShipments(object? sender, EventArgs e) =>
         await Navigation.PushAsync(new ShipmentsPage(_data));
