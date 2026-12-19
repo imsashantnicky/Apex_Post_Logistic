@@ -8,14 +8,21 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource PageBackground}" />
     </Style>
 
-    <Style TargetType="NavigationPage">
-        <Setter Property="BarBackgroundColor" Value="{StaticResource Brand}" />
-        <Setter Property="BarTextColor" Value="{StaticResource OnBrand}" />
+    <Style TargetType="Shell" ApplyToDerivedTypes="True">
+        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Brand}" />
+        <Setter Property="Shell.ForegroundColor" Value="{StaticResource OnBrand}" />
+        <Setter Property="Shell.TitleColor" Value="{StaticResource OnBrand}" />
+        <Setter Property="FlyoutBackgroundColor" Value="{DynamicResource CardBackground}" />
     </Style>
 
     <!-- Space around the content of a page: tighter on a phone screen than in a desktop window. -->
     <Style x:Key="PageContent" TargetType="Layout" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="{OnPlatform Android=16, WinUI=32}" />
+    </Style>
+
+    <!-- The same, with room for the floating BottomBar below the content. -->
+    <Style x:Key="BarPageContent" TargetType="Layout" BasedOn="{StaticResource PageContent}" ApplyToDerivedTypes="True">
+        <Setter Property="Padding" Value="{OnPlatform Android='16,16,16,96', WinUI='32,32,32,88'}" />
     </Style>
 
     <!-- Labels -->

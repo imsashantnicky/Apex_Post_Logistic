@@ -21,7 +21,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         Title = shipment is null ? "New shipment" : $"Edit {shipment.TrackingNumber}";
         SaveCommand = CreateCommand(SaveAsync, () => IsFilled);
         DeleteCommand = CreateCommand(DeleteAsync);
-        CancelCommand = new RelayCommand(() => _ = Navigation.PopAsync());
+        CancelCommand = new RelayCommand(() => _ = CloseAsync());
         if (shipment is not null)
         {
             TrackingNumber = shipment.TrackingNumber;
@@ -213,7 +213,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         }
 
         await (_shipment is null ? CreateAsync(weightKg) : UpdateAsync(_shipment, weightKg));
-        await Navigation.PopAsync();
+        await CloseAsync();
     });
 
     private Task<ShipmentResponse> CreateAsync(double weightKg) => _data.CreateShipmentAsync(new CreateShipmentRequest
@@ -238,6 +238,21 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         {
             _shipment = await _data.ChangeStatusAsync(shipment.TrackingNumber, Status);
         }
+    }
+
+    // The form is on top of the list or the details page, unless it was opened from the menu. Then there is nothing to
+    // return to: it shows the list and is empty when it is opened again.
+    private Task CloseAsync()
+    {
+        if (Navigation.NavigationStack.Count > 1)
+        {
+            return Navigation.PopAsync();
+        }
+
+        TrackingNumber = RecipientName = RecipientPhone = RecipientAddress = RecipientCity = WeightKg = string.Empty;
+        Branch = null;
+        ShowFieldErrors(ApiError.NoFieldErrors);
+        return AppRoutes.GoToAsync(AppRoutes.Shipments);
     }
 
     private bool HasNewDetails(ShipmentResponse shipment, double weightKg) =>

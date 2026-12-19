@@ -12,8 +12,7 @@ public sealed class DashboardViewModel : ViewModelBase
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="session">Who is signed in.</param>
-    /// <param name="goToAsync">Opens the page of a quick action.</param>
-    public DashboardViewModel(IShipmentDataService data, SessionContext session, Func<string, Task> goToAsync)
+    public DashboardViewModel(IShipmentDataService data, SessionContext session)
     {
         ArgumentNullException.ThrowIfNull(session);
         _data = data;
@@ -21,7 +20,7 @@ public sealed class DashboardViewModel : ViewModelBase
         Welcome = $"Welcome, {session.User?.UserName}";
         LoadCommand = CreateCommand(LoadAsync);
         RefreshCommand = CreateCommand(LoadAsync);
-        GoToCommand = CreateCommand<string>(page => goToAsync(page!));
+        GoToCommand = CreateCommand<string>(route => AppRoutes.GoToAsync(route!));
     }
 
     /// <summary>The greeting with the user name.</summary>
@@ -40,7 +39,7 @@ public sealed class DashboardViewModel : ViewModelBase
     /// <summary>Loads the numbers again when the user asks for it.</summary>
     public AsyncRelayCommand RefreshCommand { get; }
 
-    /// <summary>Opens the page named by the CommandParameter.</summary>
+    /// <summary>Opens the route in the CommandParameter.</summary>
     public AsyncRelayCommand<string> GoToCommand { get; }
 
     private Task LoadAsync() => RunApiAsync(async () => Summary = await _data.GetDashboardAsync());

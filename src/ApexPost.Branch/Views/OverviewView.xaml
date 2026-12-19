@@ -32,7 +32,10 @@
                 <Label Grid.Row="6" Text="Latest scan" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
                 <Label Grid.Row="6"
                        Grid.Column="1"
-                       Text="{Binding Shipment.LatestScan.Location, Mode=OneWay, TargetNullValue=None, FallbackValue=None}" />
+                       Text="{Binding Shipment.LatestScan.Location,
+                                      Mode=OneWay,
+                                      TargetNullValue=None,
+                                      FallbackValue=None}" />
 
                 <Label Grid.Row="7" Text="Created" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
                 <Label Grid.Row="7"

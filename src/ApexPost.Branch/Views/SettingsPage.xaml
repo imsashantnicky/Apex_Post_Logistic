@@ -1,32 +1,43 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:services="clr-namespace:ApexPost.Branch.Services"
              x:Class="ApexPost.Branch.Views.SettingsPage"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="720" Spacing="16">
-        <Border Style="{StaticResource CardBorder}">
-            <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
-                  RowDefinitions="Auto,Auto,Auto"
-                  ColumnSpacing="12"
-                  RowSpacing="16">
-                <Label Text="Signed in as" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Column="1" Text="{Binding UserName, Mode=OneWay}" />
+    <Grid>
+        <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="720" Spacing="16">
+            <Border Style="{StaticResource CardBorder}">
+                <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
+                      RowDefinitions="Auto,Auto,Auto"
+                      ColumnSpacing="12"
+                      RowSpacing="16">
+                    <Label Text="Signed in as" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding UserName, Mode=OneWay}" />
 
-                <Label Grid.Row="1" Text="API address" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="1" Grid.Column="1" Text="{x:Static services:ApiSettings.BaseAddress}" />
+                    <Label Grid.Row="1"
+                           Text="API address"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <Label Grid.Row="1" Grid.Column="1" Text="{x:Static services:ApiSettings.BaseAddress}" />
 
-                <Label Grid.Row="2" Text="Dark theme" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Switch Grid.Row="2"
-                        Grid.Column="1"
-                        HorizontalOptions="Start"
-                        IsToggled="{Binding IsDarkTheme, Mode=TwoWay}"
-                        SemanticProperties.Description="Dark theme" />
-            </Grid>
-        </Border>
-        <Button Text="Sign out"
-                Style="{StaticResource DangerButton}"
-                HorizontalOptions="Start"
-                Command="{Binding SignOutCommand}" />
-    </VerticalStackLayout>
+                    <Label Grid.Row="2"
+                           Text="Dark theme"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <Switch Grid.Row="2"
+                            Grid.Column="1"
+                            HorizontalOptions="Start"
+                            IsToggled="{Binding IsDarkTheme, Mode=TwoWay}"
+                            SemanticProperties.Description="Dark theme" />
+                </Grid>
+            </Border>
+            <Button Text="Sign out"
+                    Style="{StaticResource DangerButton}"
+                    HorizontalOptions="Start"
+                    Command="{Binding SignOutCommand}" />
+        </VerticalStackLayout>
+        <controls:BottomBar ActiveRoute="{x:Static app:AppRoutes.Settings}" />
+    </Grid>
 </ContentPage>

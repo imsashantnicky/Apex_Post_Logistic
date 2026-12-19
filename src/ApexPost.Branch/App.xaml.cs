@@ -10,6 +10,8 @@ namespace ApexPost.Branch;
 /// </summary>
 public partial class App : Application
 {
+    private const string AppName = "ApexPost Branch";
+
     private readonly SessionContext _session = new();
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
@@ -24,35 +26,39 @@ public partial class App : Application
         // Week 8 changes only this line, to the service that calls the live API.
         IShipmentDataService data = new InMemoryShipmentDataService(_session);
         _data = data;
-        _data.SessionExpired += (_, _) => ShowSignIn(ApiError.Of(ApiErrorKind.Unauthorized).Message);
+        _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
     }
 
     /// <inheritdoc />
-    protected override Window CreateWindow(IActivationState? activationState) =>
-        new(CreateSignInPage()) { Title = "ApexPost Branch", Width = 1100, Height = 800, MinimumWidth = 720 };
+    protected override Window CreateWindow(IActivationState? activationState) => new(CreateSignInPage())
+    {
+        Title = AppName,
+        Width = 1100,
+        Height = 800,
+        MinimumWidth = 720,
+
+        // Windows only: red like the page header, because the white menu button is drawn on it in both themes.
+        TitleBar = new TitleBar
+        {
+            Title = AppName,
+            BackgroundColor = (Color)Resources["Brand"],
+            ForegroundColor = (Color)Resources["OnBrand"],
+        },
+    };
 
     private SignInPage CreateSignInPage(string message = "")
     {
         var viewModel = new SignInViewModel(_data, message);
-        viewModel.SignedIn += (_, _) => Windows[0].Page = new NavigationPage(CreateDashboardPage());
+        viewModel.SignedIn += (_, _) => Windows[0].Page = CreateShell();
         return new SignInPage(viewModel);
     }
 
     private void ShowSignIn(string message) => Windows[0].Page = CreateSignInPage(message);
 
-    private DashboardPage CreateDashboardPage() => new(new DashboardViewModel(_data, _session, GoToAsync));
-
-    private Task GoToAsync(string page) => Windows[0].Page!.Navigation.PushAsync(page switch
+    private AppShell CreateShell()
     {
-        "new" => new ShipmentEditPage(new ShipmentEditViewModel(_data)),
-        "settings" => CreateSettingsPage(),
-        _ => new ShipmentsPage(new ShipmentsViewModel(_data)),
-    });
-
-    private SettingsPage CreateSettingsPage()
-    {
-        var viewModel = new SettingsViewModel(_data, _session, _theme);
-        viewModel.SignedOut += (_, _) => ShowSignIn(string.Empty);
-        return new SettingsPage(viewModel);
+        var settings = new SettingsViewModel(_data, _session, _theme);
+        settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
+        return new AppShell(_data, _session, settings);
     }
 }

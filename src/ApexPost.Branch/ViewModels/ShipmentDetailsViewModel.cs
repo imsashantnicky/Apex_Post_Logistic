@@ -79,7 +79,7 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
             await RunApiAsync(async () =>
             {
                 await _data.DeleteShipmentAsync(number);
-                await Navigation.PopAsync();
+                await Navigation.PopToRootAsync();
             });
         }
     }

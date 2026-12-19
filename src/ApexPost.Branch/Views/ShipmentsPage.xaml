@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              x:Class="ApexPost.Branch.Views.ShipmentsPage"
              x:Name="Page"
@@ -11,13 +12,13 @@
     <AbsoluteLayout>
         <Grid AbsoluteLayout.LayoutBounds="0,0,1,1"
               AbsoluteLayout.LayoutFlags="All"
-              Style="{StaticResource PageContent}"
+              Style="{StaticResource BarPageContent}"
               RowDefinitions="Auto,Auto,Auto,*,Auto"
               RowSpacing="8">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <Border Style="{StaticResource FieldBorder}">
                     <Entry Text="{Binding SearchText, Mode=TwoWay}"
-                           Placeholder="City or tracking number"
+                           Placeholder="City or APX number"
                            ReturnType="Search"
                            IsSpellCheckEnabled="False"
                            VerticalOptions="Center"
@@ -122,7 +123,7 @@
                 AbsoluteLayout.LayoutFlags="PositionProportional"
                 Text="+ New shipment"
                 Style="{StaticResource PrimaryButton}"
-                Margin="{OnPlatform Android='0,0,16,80', WinUI='0,0,48,84'}"
+                Margin="{OnPlatform Android='0,0,16,160', WinUI='0,0,48,140'}"
                 Command="{Binding NewCommand}">
             <Button.Shadow>
                 <Shadow Brush="Black" Opacity="0.3" Radius="8" Offset="0,3" />
@@ -133,5 +134,8 @@
                            AbsoluteLayout.LayoutBounds="0.5,0.5,48,48"
                            AbsoluteLayout.LayoutFlags="PositionProportional"
                            Color="{DynamicResource Accent}" />
+        <controls:BottomBar AbsoluteLayout.LayoutBounds="0,1,1,AutoSize"
+                            AbsoluteLayout.LayoutFlags="PositionProportional,WidthProportional"
+                            ActiveRoute="{x:Static app:AppRoutes.Shipments}" />
     </AbsoluteLayout>
 </ContentPage>
