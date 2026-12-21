@@ -14,7 +14,7 @@ public sealed class SignInViewModel : ViewModelBase
     public SignInViewModel(IShipmentDataService data, string message = "")
     {
         _data = data;
-        SignInCommand = CreateCommand(SignInAsync, () => IsFilled);
+        SignInCommand = CreateCommand(SignInAsync, () => IsFilled && !IsBusy);
 #if DEBUG
         SignInAsTestCourierCommand = CreateCommand(() => SignInWithAsync(() => _data.SignInAsTestCourierAsync()));
 #endif
@@ -50,7 +50,7 @@ public sealed class SignInViewModel : ViewModelBase
         }
     } = string.Empty;
 
-    /// <summary>Signs in; possible when both fields are filled.</summary>
+    /// <summary>Signs in; possible when both fields are filled and no call is running.</summary>
     public AsyncRelayCommand SignInCommand { get; }
 
 #if DEBUG
@@ -59,6 +59,9 @@ public sealed class SignInViewModel : ViewModelBase
 
 #endif
     private bool IsFilled => !string.IsNullOrWhiteSpace(UserName) && !string.IsNullOrWhiteSpace(Password);
+
+    /// <inheritdoc />
+    protected override void OnBusyChanged() => SignInCommand.RaiseCanExecuteChanged();
 
     private Task<bool> SignInAsync() => SignInWithAsync(() => _data.SignInAsync(UserName.Trim(), Password));
 

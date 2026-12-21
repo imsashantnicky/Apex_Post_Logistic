@@ -9,17 +9,20 @@ namespace ApexPost.Branch.ViewModels;
 public sealed class ShipmentEditViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
+    private readonly IDialogService _dialogs;
     private ShipmentResponse? _shipment;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
     /// <param name="shipment">The shipment to change, or null for a new one.</param>
-    public ShipmentEditViewModel(IShipmentDataService data, ShipmentResponse? shipment = null)
+    public ShipmentEditViewModel(IShipmentDataService data, IDialogService dialogs, ShipmentResponse? shipment = null)
     {
         _data = data;
+        _dialogs = dialogs;
         _shipment = shipment;
         Title = shipment is null ? "New shipment" : $"Edit {shipment.TrackingNumber}";
-        SaveCommand = CreateCommand(SaveAsync, () => IsFilled);
+        SaveCommand = CreateCommand(SaveAsync, () => IsFilled && !IsBusy);
         DeleteCommand = CreateCommand(DeleteAsync);
         CancelCommand = CreateCommand(CloseAsync, () => !IsBusy);
         if (shipment is not null)
@@ -178,7 +181,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Saves the form; possible when every required field is filled.</summary>
+    /// <summary>Saves the form; possible when every required field is filled and no call is running.</summary>
     public AsyncRelayCommand SaveCommand { get; }
 
     /// <summary>Deletes the shipment after a confirmation and returns to the list.</summary>
@@ -192,7 +195,11 @@ public sealed class ShipmentEditViewModel : ViewModelBase
             .All(value => !string.IsNullOrWhiteSpace(value));
 
     /// <inheritdoc />
-    protected override void OnBusyChanged() => CancelCommand.RaiseCanExecuteChanged();
+    protected override void OnBusyChanged()
+    {
+        SaveCommand.RaiseCanExecuteChanged();
+        CancelCommand.RaiseCanExecuteChanged();
+    }
 
     /// <inheritdoc />
     protected override void ShowFieldErrors(IReadOnlyDictionary<string, string> errors)
@@ -276,7 +283,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     private async Task DeleteAsync()
     {
         var number = TrackingNumber;
-        if (await ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
+        if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
         {
             await RunApiAsync(async () =>
             {

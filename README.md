@@ -832,13 +832,14 @@ is built, and [docs/week7-8](docs/week7-8/README.md) has the screenshots. The pr
 
 ### 2. Start the API
 
-Each platform has a fixed address in `Services/ApiSettings.cs`. Start the API with the matching profile, and
-stop it before starting the other one, because both use port 5310.
+Each platform has a fixed address in its own part of the `ApiSettings` class; `Services/ApiSettings.cs` holds the
+shared part. Start the API with the matching profile, and stop it before starting the other one, because both use
+port 5310.
 
-| App on | Base address | Start the API with |
-| --- | --- | --- |
-| Windows | `https://localhost:7310` | `dotnet run --project src/ApexPost.Api --launch-profile https` |
-| Android emulator | `http://10.0.2.2:5310` | `dotnet run --project src/ApexPost.Api --launch-profile http` |
+| App on | Base address | Defined in | Start the API with |
+| --- | --- | --- | --- |
+| Windows | `https://localhost:7310` | `Platforms/Windows/ApiSettings.Windows.cs` | `dotnet run --project src/ApexPost.Api --launch-profile https` |
+| Android emulator | `http://10.0.2.2:5310` | `Platforms/Android/ApiSettings.Android.cs` | `dotnet run --project src/ApexPost.Api --launch-profile http` |
 
 `10.0.2.2` is the emulator's name for your PC. The emulator doesn't trust the development certificate, so the app
 uses HTTP there: a Debug build allows it for this address only, a Release build for none. The `https` profile doesn't work
@@ -912,12 +913,25 @@ The AI tool was **Claude Code** (Anthropic), used in VS Code with computer use. 
   `adb`. It went through every page and produced the error cases listed in MAUI-DESIGN.md.
 - Took the screenshots in `docs/week7-8`.
 - Wrote MAUI-DESIGN.md, the Weeks 7–8 sections of this README, the commit messages and the pull-request text.
+- Did a final polish pass after a review of the app against the brief (branch `week7-8-final-polish`): moved the API
+  address into the platform files `ApiSettings.Android.cs` and `ApiSettings.Windows.cs`; switched the details content
+  with bindings instead of code-behind; moved the delete confirmation into `IDialogService`; disabled Save and Sign in
+  while a call runs; added Retry to the sign-in page; made the dashboard cards follow the window width; added the
+  caption under the status picker; completed MAUI-DESIGN.md sections 3, 4 and 9. It then retook the Windows
+  screenshots against the live API, including the narrow dashboard and sign-in with Retry.
 
 **What I reviewed and changed**
 
-- **TODO (me):** which files and screens I reviewed, and how.
-- **TODO (me):** what I changed or asked to be changed, and why.
-- **TODO (me):** what I ran myself on Windows and on Android, and the result.
+- **Review:** I merged every pull request of the app myself on GitHub (#108, #110 and #111). The finished app was
+  reviewed against the Weeks 7–8 brief, and that review gave the list of ten fixes for the final polish.
+- **Changes I asked for:** I gave Claude Code the brief and one prompt per step. After the review I asked for the ten
+  polish fixes: platform files instead of `#if`, no logic in code-behind, dialogs through a service, Save and Sign in
+  disabled during a call, Retry on sign-in, a dashboard that follows the window width, the status caption and a
+  complete MAUI-DESIGN.md. I asked for every step to be committed and pushed, because the trainer marks the work from
+  the Git repository. I stopped the Android emulator runs during development, so Android has one screenshot.
+- **Runs:** the Windows and Android runs were done by Claude Code at my request: on Windows through UI Automation,
+  on the Android emulator through `adb`, both against the live API. The results are the screenshots in
+  `docs/week7-8`.
 
 ## Known limitations
 

@@ -27,7 +27,7 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         _session = session;
         _http = new HttpClient(new AuthHeaderHandler(session))
         {
-            BaseAddress = new Uri(ApiSettings.BaseAddress),
+            BaseAddress = ApiSettings.BaseUri,
             Timeout = Timeout,
         };
         _client = new ApexPostApiClient(_http);

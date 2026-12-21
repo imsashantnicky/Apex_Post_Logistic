@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:views="clr-namespace:ApexPost.Branch.Views"
              x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
@@ -39,8 +40,12 @@
             <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
         </HorizontalStackLayout>
 
-        <!-- OverviewView or ScanHistoryView, whichever the header selects. -->
-        <ContentView x:Name="Host" Grid.Row="2" />
+        <!-- Both contents are on the page; IsScanHistory decides which one is visible. -->
+        <Grid Grid.Row="2">
+            <views:OverviewView
+                IsVisible="{Binding IsScanHistory, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+            <views:ScanHistoryView IsVisible="{Binding IsScanHistory, Mode=OneWay}" />
+        </Grid>
 
         <HorizontalStackLayout Grid.Row="3" Spacing="12">
             <Button Text="Edit" Style="{StaticResource PrimaryButton}" Command="{Binding EditCommand}" />
