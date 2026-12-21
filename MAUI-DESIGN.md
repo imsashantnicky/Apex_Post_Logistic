@@ -71,28 +71,61 @@ and don't repeat colours or sizes.
 **Themes.** `LightTheme.xaml` and `DarkTheme.xaml` have the same keys. `ThemeService` replaces one dictionary with the
 other while the app runs. Everything that uses a theme colour reads it with `DynamicResource`, so it changes at once.
 
-| Markup extension | Used for |
-| --- | --- |
-| `StaticResource` | Values that never change: styles, brand colours, converters |
-| `DynamicResource` | Theme colours |
-| `Binding` | View model data and commands; inputs say `Mode=TwoWay`, read-only labels `Mode=OneWay` |
-| `x:Static` | Constants from C#: the routes and the API address |
-| `x:Reference`, `RelativeSource` | A binding to the page or to the control itself instead of the view model |
-| `OnPlatform` | Touch-sized, round buttons on Android; smaller, flatter ones on Windows |
-| `OnIdiom` | The width of the label column in the label/value grids, and the number of columns in the shipments list, for phone or desktop |
-| `ext:StatusColor` | Our own extension: the colour of a shipment status, from the same table as the badge |
+### Markup extensions, with a worked example of each
+
+| Extension | Example from the app | File | What it does there |
+| --- | --- | --- | --- |
+| `StaticResource` | `Style="{StaticResource PrimaryButton}"` | `Views/ShipmentEditPage.xaml` | Looks the style up once; styles, brand colours and converters never change while the app runs |
+| `DynamicResource` | `Color="{DynamicResource Accent}"` on the `ActivityIndicator` | `Views/ShipmentsPage.xaml` | Keeps listening to the key, so the colour changes at once when `ThemeService` swaps light and dark |
+| `Binding` with `Converter` | `BackgroundColor="{Binding Status, Source={x:Reference Root}, Converter={StaticResource StatusToColor}}"` | `Views/Controls/StatusBadge.xaml` | Turns the `ShipmentStatus` enum into the badge colour; `x:Reference Root` binds to the control's own property instead of the view model |
+| `Binding` with `StringFormat` | `Text="{Binding Shipment.WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}"` | `Views/OverviewView.xaml` | Shows `2.5` as `2.50 kg` without a property for the text in the view model |
+| `Binding` with `Mode` | `Text="{Binding RecipientName, Mode=TwoWay}"` on an `Entry`; `Mode=OneWay` on read-only labels | `Views/ShipmentEditPage.xaml` | Inputs write back to the view model; labels only read |
+| `RelativeSource` | `SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}"` | `Views/ShipmentsPage.xaml` | Passes the tapped shipment to `OpenCommand` |
+| `x:Static` | `CommandParameter="{x:Static app:AppRoutes.NewShipment}"` and `Text="{x:Static services:ApiSettings.BaseAddress}"` | `Views/DashboardPage.xaml`, `Views/SettingsPage.xaml` | Reads a C# constant, so a route or the API address is written once, in `AppRoutes.cs` or the platform part of `ApiSettings` |
+| `OnPlatform` | `CornerRadius="{OnPlatform Android=24, WinUI=4}"` on `BaseButton` | `Resources/Styles/Styles.xaml` | Round, touch-sized buttons on Android; flatter, smaller ones on Windows |
+| `OnIdiom` | `ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"`, and `Span="{OnIdiom Phone=1, Desktop=2, Default=1}"` | `Views/OverviewView.xaml`, `Views/SettingsPage.xaml`, `Views/ShipmentEditPage.xaml`; `Views/ShipmentsPage.xaml` | A wider label column in the label/value grids on a desktop, and two columns in the shipments list |
+| `ext:StatusColor` (our own) | `BarColor="{ext:StatusColor InTransit}"` on a stat card | `Views/DashboardPage.xaml` | The colour of one fixed status, from the same table as the badge |
+
+**How `{ext:StatusColor}` is written** (`MarkupExtensions/StatusColorExtension.cs`):
+
+```csharp
+[ContentProperty(nameof(Status))]
+[AcceptEmptyServiceProvider]
+public sealed class StatusColorExtension : IMarkupExtension<Color>
+{
+    public ShipmentStatus Status { get; set; }
+
+    public Color ProvideValue(IServiceProvider serviceProvider) => StatusToColorConverter.ColorOf(Status);
+
+    object IMarkupExtension.ProvideValue(IServiceProvider serviceProvider) => ProvideValue(serviceProvider);
+}
+```
+
+- `IMarkupExtension<Color>` says the result is a `Color`, so XamlC can check that it fits the property it is set on.
+- `[ContentProperty(nameof(Status))]` lets XAML write `{ext:StatusColor InTransit}` instead of
+  `{ext:StatusColor Status=InTransit}`.
+- `Status` is the enum of the typed client, so a misspelled status is a build error. A `StaticResource` key is only
+  checked when the page loads.
+- `[AcceptEmptyServiceProvider]` tells XamlC that the extension needs no services, so it can call it with none.
+- The colour comes from `StatusToColorConverter.ColorOf`, the same table the badge's converter uses, so a card and a
+  badge of the same status always match.
 
 ## 4. Layout of each screen
 
-| Screen | Layout and why |
+Every layout is chosen for what the screen shows. A `ScrollView` is used only around content of a fixed size (the
+details overview and the forms); never around a `CollectionView`, which scrolls by itself and would otherwise create
+every row at once.
+
+| Screen | Layouts used and why |
 | --- | --- |
-| Sign-in | A `VerticalStackLayout` in the middle, at most 440 wide: a short form read from top to bottom |
-| Dashboard | A wrapping `FlexLayout` for the cards: four in a row when the page is at least 900 wide, two by two when it is narrower (an `AdaptiveTrigger` in the `VisualStateManager` sets each card's `FlexLayout.Basis` to 20 % or 40 %), so it follows the window width and not only the device; a second `FlexLayout` lets the quick actions wrap |
-| Shipments | An `AbsoluteLayout`, so the New shipment button and the bottom bar float above a `Grid` with the search, the `FlexLayout` of filters, the list and the paging |
-| Shipments list | A `CollectionView` with a `GridItemsLayout`: one column on a phone, two on a desktop; only visible rows are created |
-| Shipment details | A `Grid` whose middle row takes the remaining height and holds the content that the header selects |
-| Create and edit | A `Grid` with a label and an input column, so all inputs line up; a `ScrollView` keeps Save reachable on a phone |
-| Settings | A `Grid` with name and value inside a card, like the details |
+| Sign-in | A `ScrollView` with a `VerticalStackLayout` in the middle, at most 440 wide: a short form read from top to bottom that stays reachable when the keyboard is open. The user name, password, error, Retry and Sign in sit in a `VerticalStackLayout` inside a card `Border` |
+| Dashboard | A `Grid` with one cell lays the floating `BottomBar` over a `ScrollView` with a `VerticalStackLayout`. The stat cards are in a wrapping `FlexLayout`: four in a row when the page is at least 900 wide, two by two when it is narrower. An `AdaptiveTrigger` in the `VisualStateManager` sets each card's `FlexLayout.Basis` to 20 % or 40 %, so the cards follow the window width and not only the device. The quick actions are a second wrapping `FlexLayout`, so the buttons move to a new line instead of being cut off |
+| Shipments | An `AbsoluteLayout`, so the "+ New shipment" button, the busy indicator and the `BottomBar` float above a `Grid` that fills the page. The `Grid` rows hold the search (an inner `Grid`: box and two buttons), the status chips in a wrapping `FlexLayout` (one chip per status, through `BindableLayout`), the error and Retry in a `HorizontalStackLayout`, the list, and the paging buttons in a `HorizontalStackLayout` |
+| Shipments list | A `CollectionView` with a `GridItemsLayout`: one column on a phone and two on a desktop (`OnIdiom`); only visible rows are created. Each row is a `Grid` inside a card `Border`. No `ScrollView` around it |
+| Shipment details | A `Grid` with four rows: the Overview / Scan history buttons (a two-column `Grid`), the error and Retry (`HorizontalStackLayout`), the content, and the Edit and Delete buttons (`HorizontalStackLayout`). The content row takes the remaining height and holds an inner `Grid` with both `OverviewView` and `ScanHistoryView`; only one is visible. The overview is a `ScrollView` with a label/value `Grid` in a card; the scan history is a `CollectionView` (no `ScrollView`) |
+| Create and edit | A `ScrollView` with a `VerticalStackLayout`, so Save stays reachable on a phone with the keyboard open. The fields are a two-column label/value `Grid` (`OnIdiom` for the label width), so all inputs line up; each input with its error message is a `VerticalStackLayout`. Save, Cancel and Delete are a `HorizontalStackLayout` |
+| Settings | A `Grid` with one cell lays the `BottomBar` over a `VerticalStackLayout`; the name, address and theme switch are a label/value `Grid` in a card, like the details |
+| Bottom bar | A `Border` with a three-column `Grid`, one button per main page |
 
 ## 5. Handler customisations
 
