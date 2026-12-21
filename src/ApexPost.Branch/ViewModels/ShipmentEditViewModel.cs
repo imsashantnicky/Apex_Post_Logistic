@@ -9,14 +9,17 @@ namespace ApexPost.Branch.ViewModels;
 public sealed class ShipmentEditViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
+    private readonly IDialogService _dialogs;
     private ShipmentResponse? _shipment;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
     /// <param name="shipment">The shipment to change, or null for a new one.</param>
-    public ShipmentEditViewModel(IShipmentDataService data, ShipmentResponse? shipment = null)
+    public ShipmentEditViewModel(IShipmentDataService data, IDialogService dialogs, ShipmentResponse? shipment = null)
     {
         _data = data;
+        _dialogs = dialogs;
         _shipment = shipment;
         Title = shipment is null ? "New shipment" : $"Edit {shipment.TrackingNumber}";
         SaveCommand = CreateCommand(SaveAsync, () => IsFilled);
@@ -276,7 +279,7 @@ public sealed class ShipmentEditViewModel : ViewModelBase
     private async Task DeleteAsync()
     {
         var number = TrackingNumber;
-        if (await ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
+        if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
         {
             await RunApiAsync(async () =>
             {

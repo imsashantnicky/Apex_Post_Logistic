@@ -13,6 +13,7 @@ public partial class App : Application
     private const string AppName = "ApexPost Branch";
 
     private readonly SessionContext _session = new();
+    private readonly IDialogService _dialogs = new DialogService();
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
 
@@ -59,6 +60,6 @@ public partial class App : Application
     {
         var settings = new SettingsViewModel(_data, _session, _theme);
         settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
-        return new AppShell(_data, _session, settings);
+        return new AppShell(_data, _dialogs, _session, settings);
     }
 }

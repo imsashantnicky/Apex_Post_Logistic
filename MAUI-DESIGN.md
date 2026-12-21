@@ -31,7 +31,7 @@ Android build never sees the Windows address and the other way round. The settin
 `{x:Static services:ApiSettings.BaseAddress}`.
 
 `App.xaml.cs` creates the objects with `new` and passes them on through constructors. There is no container: the app has
-three services, and all of them live as long as the app.
+four services (data, session, theme and dialogs), and all of them live as long as the app.
 
 ## 2. What a handler is
 
@@ -128,8 +128,14 @@ flowchart TD
 - **SessionContext:** the user and the token, in memory only. Nothing is written to the device, so closing the app
   signs out.
 
-The view models push pages themselves (`Navigation.PushAsync`), so they know the page classes. A navigation service
-would separate them, but this app has four pushes and the brief rules one out.
+**Dialogs** go through `IDialogService` (`Services/IDialogService.cs`). `DialogService` shows the question with
+`DisplayAlertAsync` on the page that is shown now. `App` creates it once and passes it through constructors:
+`App` → `AppShell` → `ShipmentsViewModel` → `ShipmentDetailsViewModel` and `ShipmentEditViewModel`, the two screens
+that ask before a delete. No view model opens an alert itself, and a fake could answer the question in a test.
+
+**Navigation** stays in the view models (`Navigation.PushAsync`), so they know the page classes. The brief asks for
+the selected shipment to be passed through the page's constructor and rules out a navigation service and Shell query
+parameters, so the view model that has the shipment creates the next page and its view model. The app has four pushes.
 
 ## 7. Navigation map
 

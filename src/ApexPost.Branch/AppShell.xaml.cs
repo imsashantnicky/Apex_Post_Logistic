@@ -9,17 +9,23 @@ public partial class AppShell : Shell
 {
     /// <summary>Loads the menu and says how each main page is created when it is first opened.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="dialogs">Asks the user before a delete.</param>
     /// <param name="session">Who is signed in.</param>
     /// <param name="settings">Has the user name and Sign out, for the settings page and for the menu.</param>
-    public AppShell(IShipmentDataService data, SessionContext session, SettingsViewModel settings)
+    public AppShell(
+        IShipmentDataService data,
+        IDialogService dialogs,
+        SessionContext session,
+        SettingsViewModel settings)
     {
         InitializeComponent();
         BindingContext = settings;
         DashboardContent.ContentTemplate =
             new DataTemplate(() => new DashboardPage(new DashboardViewModel(data, session)));
-        ShipmentsContent.ContentTemplate = new DataTemplate(() => new ShipmentsPage(new ShipmentsViewModel(data)));
+        ShipmentsContent.ContentTemplate =
+            new DataTemplate(() => new ShipmentsPage(new ShipmentsViewModel(data, dialogs)));
         NewShipmentContent.ContentTemplate =
-            new DataTemplate(() => new ShipmentEditPage(new ShipmentEditViewModel(data)));
+            new DataTemplate(() => new ShipmentEditPage(new ShipmentEditViewModel(data, dialogs)));
         SettingsContent.ContentTemplate = new DataTemplate(() => new SettingsPage(settings));
     }
 }

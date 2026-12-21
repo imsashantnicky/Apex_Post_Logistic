@@ -10,21 +10,25 @@ namespace ApexPost.Branch.ViewModels;
 public sealed class ShipmentDetailsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
+    private readonly IDialogService _dialogs;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
     /// <param name="shipment">The shipment that was tapped in the list.</param>
-    public ShipmentDetailsViewModel(IShipmentDataService data, ShipmentResponse shipment)
+    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs, ShipmentResponse shipment)
     {
         ArgumentNullException.ThrowIfNull(shipment);
         _data = data;
+        _dialogs = dialogs;
         Shipment = shipment;
         Title = shipment.TrackingNumber;
         LoadCommand = CreateCommand(LoadAsync);
         ShowOverviewCommand = new RelayCommand(() => IsScanHistory = false);
         ShowScanHistoryCommand = new RelayCommand(() => IsScanHistory = true);
         EditCommand = CreateCommand(
-            () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, Shipment))));
+            () => Navigation.PushAsync(
+                new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs, Shipment))));
         DeleteCommand = CreateCommand(DeleteAsync);
     }
 
@@ -74,7 +78,7 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
     private async Task DeleteAsync()
     {
         var number = Shipment.TrackingNumber;
-        if (await ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
+        if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
         {
             await RunApiAsync(async () =>
             {

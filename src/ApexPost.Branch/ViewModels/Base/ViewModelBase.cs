@@ -121,13 +121,6 @@ public abstract class ViewModelBase : ObservableObject
     /// <summary>Opens pages on top of the current one and returns from them.</summary>
     protected static INavigation Navigation => CurrentPage.Navigation;
 
-    /// <summary>Asks the user to confirm something that can't be undone.</summary>
-    /// <param name="title">The title of the question.</param>
-    /// <param name="question">The question.</param>
-    /// <param name="accept">The text of the button that confirms.</param>
-    protected static Task<bool> ConfirmAsync(string title, string question, string accept) =>
-        CurrentPage.DisplayAlertAsync(title, question, accept, "Cancel");
-
     // One call is kept, not a command, so the same parameter (page, filter, form) is sent again.
     private async Task RetryAsync()
     {
