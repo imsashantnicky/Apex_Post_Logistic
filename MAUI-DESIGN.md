@@ -79,7 +79,7 @@ other while the app runs. Everything that uses a theme colour reads it with `Dyn
 | `x:Static` | Constants from C#: the routes and the API address |
 | `x:Reference`, `RelativeSource` | A binding to the page or to the control itself instead of the view model |
 | `OnPlatform` | Touch-sized, round buttons on Android; smaller, flatter ones on Windows |
-| `OnIdiom` | One or two columns, and the number of cards in a row, for phone or desktop |
+| `OnIdiom` | The width of the label column in the label/value grids, and the number of columns in the shipments list, for phone or desktop |
 | `ext:StatusColor` | Our own extension: the colour of a shipment status, from the same table as the badge |
 
 ## 4. Layout of each screen
@@ -87,7 +87,7 @@ other while the app runs. Everything that uses a theme colour reads it with `Dyn
 | Screen | Layout and why |
 | --- | --- |
 | Sign-in | A `VerticalStackLayout` in the middle, at most 440 wide: a short form read from top to bottom |
-| Dashboard | A `Grid` for the cards, 2 × 2 on a phone and 4 in a row on a desktop; a `FlexLayout` lets the quick actions wrap |
+| Dashboard | A wrapping `FlexLayout` for the cards: four in a row when the page is at least 900 wide, two by two when it is narrower (an `AdaptiveTrigger` in the `VisualStateManager` sets each card's `FlexLayout.Basis` to 20 % or 40 %), so it follows the window width and not only the device; a second `FlexLayout` lets the quick actions wrap |
 | Shipments | An `AbsoluteLayout`, so the New shipment button and the bottom bar float above a `Grid` with the search, the `FlexLayout` of filters, the list and the paging |
 | Shipments list | A `CollectionView` with a `GridItemsLayout`: one column on a phone, two on a desktop; only visible rows are created |
 | Shipment details | A `Grid` whose middle row takes the remaining height and holds the content that the header selects |
