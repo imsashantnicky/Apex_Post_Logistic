@@ -118,8 +118,9 @@ flowchart TD
     Client -- "AuthHeaderHandler adds the JWT" --> Server["ApexPost API v2"]
 ```
 
-- **View:** XAML only. The code-behind sets the `BindingContext`; the details page also swaps its visible content. No
-  page knows the data service.
+- **View:** XAML only. Every code-behind calls `InitializeComponent` and sets the `BindingContext`, nothing else. The
+  details page holds both of its contents in XAML and shows one of them through bindings. No page knows the data
+  service.
 - **ViewModel:** state and commands. `ViewModelBase.RunApiAsync` switches the busy state on and off, shows errors and
   keeps the failed call for Retry. `AsyncRelayCommand` ignores a second tap while it is running.
 - **IShipmentDataService:** everything the app asks of the back end. Week 7 used sample data in memory. The switch to
@@ -143,7 +144,7 @@ flowchart TD
     Shipments -- "push" --> Details["Shipment details"]
     Details -- "push" --> Edit["Edit shipment"]
     Shipments -- "push" --> Create["New shipment"]
-    Details -- "switch content" --> Overview["Overview or Scan history"]
+    Details -- "IsVisible bindings" --> Overview["Overview or Scan history"]
 ```
 
 | Kind | Where | How |
@@ -152,7 +153,7 @@ flowchart TD
 | Flyout | Dashboard, Shipments, New shipment, Settings, Sign out | `FlyoutItem` with a route from `AppRoutes`; the header shows the signed-in user |
 | Absolute routes | Quick actions and bottom bar | `GoToAsync("//shipments")` replaces the stack instead of adding to it |
 | Stack | List → details → edit, list → new | `PushAsync` with the shipment in the view model's constructor; Save goes back one page, Delete goes back to the list |
-| Content switching | Details: Overview and Scan history | The page stays, and one `ContentView` shows the other view |
+| Content switching | Details: Overview and Scan history | The page stays. A `Grid` in its middle row holds `OverviewView` and `ScanHistoryView`; their `IsVisible` binds to `IsScanHistory` (the overview through the `InverseBool` converter), and `DataTrigger`s colour the selected header button |
 | Bottom bar | Dashboard, Shipments, Settings | `ActiveRoute` highlights the current page; a tap on it does nothing |
 
 A page loads its data each time it appears, so the list is up to date after Save and Delete. New shipment from the menu
