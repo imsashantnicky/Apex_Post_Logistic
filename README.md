@@ -922,9 +922,16 @@ The AI tool was **Claude Code** (Anthropic), used in VS Code with computer use. 
 
 **What I reviewed and changed**
 
-- **TODO (me):** which files and screens I reviewed, and how.
-- **TODO (me):** what I changed or asked to be changed, and why.
-- **TODO (me):** what I ran myself on Windows and on Android, and the result.
+- **Review:** I merged every pull request of the app myself on GitHub (#108, #110 and #111). The finished app was
+  reviewed against the Weeks 7–8 brief, and that review gave the list of ten fixes for the final polish.
+- **Changes I asked for:** I gave Claude Code the brief and one prompt per step. After the review I asked for the ten
+  polish fixes: platform files instead of `#if`, no logic in code-behind, dialogs through a service, Save and Sign in
+  disabled during a call, Retry on sign-in, a dashboard that follows the window width, the status caption and a
+  complete MAUI-DESIGN.md. I asked for every step to be committed and pushed, because the trainer marks the work from
+  the Git repository. I stopped the Android emulator runs during development, so Android has one screenshot.
+- **Runs:** the Windows and Android runs were done by Claude Code at my request: on Windows through UI Automation,
+  on the Android emulator through `adb`, both against the live API. The results are the screenshots in
+  `docs/week7-8`.
 
 ## Known limitations
 
