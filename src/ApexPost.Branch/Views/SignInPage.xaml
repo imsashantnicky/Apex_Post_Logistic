@@ -33,6 +33,10 @@
                                ReturnCommand="{Binding SignInCommand}" />
                     </Border>
                     <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    <Button Text="Retry"
+                            IsVisible="{Binding CanRetry, Mode=OneWay}"
+                            HorizontalOptions="Start"
+                            Command="{Binding RetryCommand}" />
                     <Button Text="Sign in"
                             Style="{StaticResource PrimaryButton}"
                             Margin="0,8,0,0"

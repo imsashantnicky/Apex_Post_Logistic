@@ -194,9 +194,10 @@ wrong. Please try again."). The last column lists the other errors.
 | 404 | "Shipment not found" | Search for APX-99999999 |
 | 409 | The `detail` of the API's ProblemDetails | Create APX-20000001 again, or move a delivered shipment back to Created |
 | 429 | "Too many attempts" | Enter a wrong password six times within a minute |
-| No answer | "Can't reach the server" and, after sign-in, a Retry button that repeats the same call | Stop the API |
+| No answer | "Can't reach the server" and a Retry button that repeats the same call, on every screen that calls the API (sign-in included) | Stop the API |
 
-Save stays disabled while a required field is empty, so an empty name never reaches the API. The API still checks it.
+Save and Sign in stay disabled while a required field is empty or a call is running, so an empty name never reaches
+the API and a second tap sends nothing. The API still checks every field.
 
 ### Test actions in Debug builds
 
