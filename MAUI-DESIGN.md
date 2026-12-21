@@ -221,6 +221,7 @@ The back end was not changed for this app. These gaps are visible in it:
 | --- | --- |
 | Sign-in is not in the typed client. `/dev/admin-token` exists in Development only, so the API's contract leaves it out | `ApiShipmentDataService` sends this one request itself; the app can only sign in to a Development API |
 | A shipment has no branch | The branch picker on the form shows the ApexPost branches, but the choice is not saved, and the form says so |
+| No call that lists the allowed next statuses | The status picker on the edit form shows every status, with the caption "The API decides which status changes are allowed."; a change the API refuses shows its 409 `detail` |
 | No date filter, and so no "today" | The app reads all shipments, 50 at a time, and counts those created today. This gets slower as the number of shipments grows |
 | No text search | The search box finds an exact city (upper or lower case doesn't matter), or one shipment by its full tracking number. Names can't be searched |
 | No summary endpoint for the dashboard | One list call per status with a page size of 1; the app reads only the total |
