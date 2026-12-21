@@ -20,8 +20,15 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 | `Converters/`, `MarkupExtensions/` | Value converters and the `StatusColor` extension |
 | `Handlers/` | `HandlerCustomisations`, the changes to native controls |
 | `Resources/` | Styles, themes, fonts, icon, splash screen and logo |
-| `Platforms/Android`, `Platforms/Windows` | What only one platform needs, such as the Android network security file |
+| `Platforms/Android`, `Platforms/Windows` | What only one platform needs: the API address (`ApiSettings.Android.cs`, `ApiSettings.Windows.cs`) and the Android network security file |
 | `DebugActions.cs` | Whether the two test actions are visible (section 8) |
+
+**Platform code without `#if`.** `Services/ApiSettings.cs` is a `static partial class` with the shared part
+(`BaseUri`, which the data service uses). Each platform adds its `BaseAddress` constant in its own file:
+`Platforms/Android/ApiSettings.Android.cs` (`http://10.0.2.2:5310`) and `Platforms/Windows/ApiSettings.Windows.cs`
+(`https://localhost:7310`). MAUI's multi-targeting compiles each `Platforms/` folder only for its own target, so the
+Android build never sees the Windows address and the other way round. The settings page shows the address with
+`{x:Static services:ApiSettings.BaseAddress}`.
 
 `App.xaml.cs` creates the objects with `new` and passes them on through constructors. There is no container: the app has
 three services, and all of them live as long as the app.
