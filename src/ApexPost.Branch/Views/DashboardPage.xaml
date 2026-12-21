@@ -14,30 +14,59 @@
             <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="1200" Spacing="16">
                 <Label Text="{Binding Welcome, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
 
-                <!-- Two cards beside each other on a phone, all four on a desktop. -->
-                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Desktop='*,*,*,*', Default='*,*'}"
-                      RowDefinitions="{OnIdiom Phone='Auto,Auto', Desktop='Auto', Default='Auto,Auto'}"
-                      ColumnSpacing="12"
-                      RowSpacing="12">
-                    <controls:StatCard Value="{Binding Summary.ShipmentsToday, Mode=OneWay}"
-                                       Grid.Column="0"
+                <!-- Four cards in a row when the page is at least 900 wide, two by two when it is narrower. Each card
+                     starts from a fixed share of the row (20 % or 40 %) and grows to fill it; with the margins, a
+                     fifth or a third card does not fit, so the row wraps. -->
+                <FlexLayout Wrap="Wrap" Margin="-6">
+                    <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroup x:Name="PageWidthStates">
+                            <VisualState x:Name="Narrow">
+                                <VisualState.StateTriggers>
+                                    <AdaptiveTrigger MinWindowWidth="0" />
+                                </VisualState.StateTriggers>
+                                <VisualState.Setters>
+                                    <Setter TargetName="TodayCard" Property="FlexLayout.Basis" Value="40%" />
+                                    <Setter TargetName="InTransitCard" Property="FlexLayout.Basis" Value="40%" />
+                                    <Setter TargetName="DeliveredCard" Property="FlexLayout.Basis" Value="40%" />
+                                    <Setter TargetName="FailedCard" Property="FlexLayout.Basis" Value="40%" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Wide">
+                                <VisualState.StateTriggers>
+                                    <AdaptiveTrigger MinWindowWidth="900" />
+                                </VisualState.StateTriggers>
+                                <VisualState.Setters>
+                                    <Setter TargetName="TodayCard" Property="FlexLayout.Basis" Value="20%" />
+                                    <Setter TargetName="InTransitCard" Property="FlexLayout.Basis" Value="20%" />
+                                    <Setter TargetName="DeliveredCard" Property="FlexLayout.Basis" Value="20%" />
+                                    <Setter TargetName="FailedCard" Property="FlexLayout.Basis" Value="20%" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateManager.VisualStateGroups>
+                    <FlexLayout.Resources>
+                        <Style TargetType="controls:StatCard">
+                            <Setter Property="Margin" Value="6" />
+                            <Setter Property="FlexLayout.Grow" Value="1" />
+                        </Style>
+                    </FlexLayout.Resources>
+                    <controls:StatCard x:Name="TodayCard"
+                                       Value="{Binding Summary.ShipmentsToday, Mode=OneWay}"
                                        Title="Shipments today"
                                        BarColor="{StaticResource Brand}" />
-                    <controls:StatCard Value="{Binding Summary.InTransit, Mode=OneWay}"
-                                       Grid.Column="1"
+                    <controls:StatCard x:Name="InTransitCard"
+                                       Value="{Binding Summary.InTransit, Mode=OneWay}"
                                        Title="In transit"
                                        BarColor="{ext:StatusColor InTransit}" />
-                    <controls:StatCard Value="{Binding Summary.Delivered, Mode=OneWay}"
-                                       Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
-                                       Grid.Column="{OnIdiom Phone=0, Desktop=2, Default=0}"
+                    <controls:StatCard x:Name="DeliveredCard"
+                                       Value="{Binding Summary.Delivered, Mode=OneWay}"
                                        Title="Delivered"
                                        BarColor="{ext:StatusColor Delivered}" />
-                    <controls:StatCard Value="{Binding Summary.Failed, Mode=OneWay}"
-                                       Grid.Row="{OnIdiom Phone=1, Desktop=0, Default=1}"
-                                       Grid.Column="{OnIdiom Phone=1, Desktop=3, Default=1}"
+                    <controls:StatCard x:Name="FailedCard"
+                                       Value="{Binding Summary.Failed, Mode=OneWay}"
                                        Title="Failed"
                                        BarColor="{ext:StatusColor Failed}" />
-                </Grid>
+                </FlexLayout>
 
                 <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
                 <Button Text="Retry"

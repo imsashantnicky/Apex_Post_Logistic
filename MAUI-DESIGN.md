@@ -20,11 +20,18 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 | `Converters/`, `MarkupExtensions/` | Value converters and the `StatusColor` extension |
 | `Handlers/` | `HandlerCustomisations`, the changes to native controls |
 | `Resources/` | Styles, themes, fonts, icon, splash screen and logo |
-| `Platforms/Android`, `Platforms/Windows` | What only one platform needs, such as the Android network security file |
+| `Platforms/Android`, `Platforms/Windows` | What only one platform needs: the API address (`ApiSettings.Android.cs`, `ApiSettings.Windows.cs`) and the Android network security file |
 | `DebugActions.cs` | Whether the two test actions are visible (section 8) |
 
+**Platform code without `#if`.** `Services/ApiSettings.cs` is a `static partial class` with the shared part
+(`BaseUri`, which the data service uses). Each platform adds its `BaseAddress` constant in its own file:
+`Platforms/Android/ApiSettings.Android.cs` (`http://10.0.2.2:5310`) and `Platforms/Windows/ApiSettings.Windows.cs`
+(`https://localhost:7310`). MAUI's multi-targeting compiles each `Platforms/` folder only for its own target, so the
+Android build never sees the Windows address and the other way round. The settings page shows the address with
+`{x:Static services:ApiSettings.BaseAddress}`.
+
 `App.xaml.cs` creates the objects with `new` and passes them on through constructors. There is no container: the app has
-three services, and all of them live as long as the app.
+four services (data, session, theme and dialogs), and all of them live as long as the app.
 
 ## 2. What a handler is
 
@@ -64,28 +71,61 @@ and don't repeat colours or sizes.
 **Themes.** `LightTheme.xaml` and `DarkTheme.xaml` have the same keys. `ThemeService` replaces one dictionary with the
 other while the app runs. Everything that uses a theme colour reads it with `DynamicResource`, so it changes at once.
 
-| Markup extension | Used for |
-| --- | --- |
-| `StaticResource` | Values that never change: styles, brand colours, converters |
-| `DynamicResource` | Theme colours |
-| `Binding` | View model data and commands; inputs say `Mode=TwoWay`, read-only labels `Mode=OneWay` |
-| `x:Static` | Constants from C#: the routes and the API address |
-| `x:Reference`, `RelativeSource` | A binding to the page or to the control itself instead of the view model |
-| `OnPlatform` | Touch-sized, round buttons on Android; smaller, flatter ones on Windows |
-| `OnIdiom` | One or two columns, and the number of cards in a row, for phone or desktop |
-| `ext:StatusColor` | Our own extension: the colour of a shipment status, from the same table as the badge |
+### Markup extensions, with a worked example of each
+
+| Extension | Example from the app | File | What it does there |
+| --- | --- | --- | --- |
+| `StaticResource` | `Style="{StaticResource PrimaryButton}"` | `Views/ShipmentEditPage.xaml` | Looks the style up once; styles, brand colours and converters never change while the app runs |
+| `DynamicResource` | `Color="{DynamicResource Accent}"` on the `ActivityIndicator` | `Views/ShipmentsPage.xaml` | Keeps listening to the key, so the colour changes at once when `ThemeService` swaps light and dark |
+| `Binding` with `Converter` | `BackgroundColor="{Binding Status, Source={x:Reference Root}, Converter={StaticResource StatusToColor}}"` | `Views/Controls/StatusBadge.xaml` | Turns the `ShipmentStatus` enum into the badge colour; `x:Reference Root` binds to the control's own property instead of the view model |
+| `Binding` with `StringFormat` | `Text="{Binding Shipment.WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}"` | `Views/OverviewView.xaml` | Shows `2.5` as `2.50 kg` without a property for the text in the view model |
+| `Binding` with `Mode` | `Text="{Binding RecipientName, Mode=TwoWay}"` on an `Entry`; `Mode=OneWay` on read-only labels | `Views/ShipmentEditPage.xaml` | Inputs write back to the view model; labels only read |
+| `RelativeSource` | `SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}"` | `Views/ShipmentsPage.xaml` | Passes the tapped shipment to `OpenCommand` |
+| `x:Static` | `CommandParameter="{x:Static app:AppRoutes.NewShipment}"` and `Text="{x:Static services:ApiSettings.BaseAddress}"` | `Views/DashboardPage.xaml`, `Views/SettingsPage.xaml` | Reads a C# constant, so a route or the API address is written once, in `AppRoutes.cs` or the platform part of `ApiSettings` |
+| `OnPlatform` | `CornerRadius="{OnPlatform Android=24, WinUI=4}"` on `BaseButton` | `Resources/Styles/Styles.xaml` | Round, touch-sized buttons on Android; flatter, smaller ones on Windows |
+| `OnIdiom` | `ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"`, and `Span="{OnIdiom Phone=1, Desktop=2, Default=1}"` | `Views/OverviewView.xaml`, `Views/SettingsPage.xaml`, `Views/ShipmentEditPage.xaml`; `Views/ShipmentsPage.xaml` | A wider label column in the label/value grids on a desktop, and two columns in the shipments list |
+| `ext:StatusColor` (our own) | `BarColor="{ext:StatusColor InTransit}"` on a stat card | `Views/DashboardPage.xaml` | The colour of one fixed status, from the same table as the badge |
+
+**How `{ext:StatusColor}` is written** (`MarkupExtensions/StatusColorExtension.cs`):
+
+```csharp
+[ContentProperty(nameof(Status))]
+[AcceptEmptyServiceProvider]
+public sealed class StatusColorExtension : IMarkupExtension<Color>
+{
+    public ShipmentStatus Status { get; set; }
+
+    public Color ProvideValue(IServiceProvider serviceProvider) => StatusToColorConverter.ColorOf(Status);
+
+    object IMarkupExtension.ProvideValue(IServiceProvider serviceProvider) => ProvideValue(serviceProvider);
+}
+```
+
+- `IMarkupExtension<Color>` says the result is a `Color`, so XamlC can check that it fits the property it is set on.
+- `[ContentProperty(nameof(Status))]` lets XAML write `{ext:StatusColor InTransit}` instead of
+  `{ext:StatusColor Status=InTransit}`.
+- `Status` is the enum of the typed client, so a misspelled status is a build error. A `StaticResource` key is only
+  checked when the page loads.
+- `[AcceptEmptyServiceProvider]` tells XamlC that the extension needs no services, so it can call it with none.
+- The colour comes from `StatusToColorConverter.ColorOf`, the same table the badge's converter uses, so a card and a
+  badge of the same status always match.
 
 ## 4. Layout of each screen
 
-| Screen | Layout and why |
+Every layout is chosen for what the screen shows. A `ScrollView` is used only around content of a fixed size (the
+details overview and the forms); never around a `CollectionView`, which scrolls by itself and would otherwise create
+every row at once.
+
+| Screen | Layouts used and why |
 | --- | --- |
-| Sign-in | A `VerticalStackLayout` in the middle, at most 440 wide: a short form read from top to bottom |
-| Dashboard | A `Grid` for the cards, 2 × 2 on a phone and 4 in a row on a desktop; a `FlexLayout` lets the quick actions wrap |
-| Shipments | An `AbsoluteLayout`, so the New shipment button and the bottom bar float above a `Grid` with the search, the `FlexLayout` of filters, the list and the paging |
-| Shipments list | A `CollectionView` with a `GridItemsLayout`: one column on a phone, two on a desktop; only visible rows are created |
-| Shipment details | A `Grid` whose middle row takes the remaining height and holds the content that the header selects |
-| Create and edit | A `Grid` with a label and an input column, so all inputs line up; a `ScrollView` keeps Save reachable on a phone |
-| Settings | A `Grid` with name and value inside a card, like the details |
+| Sign-in | A `ScrollView` with a `VerticalStackLayout` in the middle, at most 440 wide: a short form read from top to bottom that stays reachable when the keyboard is open. The user name, password, error, Retry and Sign in sit in a `VerticalStackLayout` inside a card `Border` |
+| Dashboard | A `Grid` with one cell lays the floating `BottomBar` over a `ScrollView` with a `VerticalStackLayout`. The stat cards are in a wrapping `FlexLayout`: four in a row when the page is at least 900 wide, two by two when it is narrower. An `AdaptiveTrigger` in the `VisualStateManager` sets each card's `FlexLayout.Basis` to 20 % or 40 %, so the cards follow the window width and not only the device. The quick actions are a second wrapping `FlexLayout`, so the buttons move to a new line instead of being cut off |
+| Shipments | An `AbsoluteLayout`, so the "+ New shipment" button, the busy indicator and the `BottomBar` float above a `Grid` that fills the page. The `Grid` rows hold the search (an inner `Grid`: box and two buttons), the status chips in a wrapping `FlexLayout` (one chip per status, through `BindableLayout`), the error and Retry in a `HorizontalStackLayout`, the list, and the paging buttons in a `HorizontalStackLayout` |
+| Shipments list | A `CollectionView` with a `GridItemsLayout`: one column on a phone and two on a desktop (`OnIdiom`); only visible rows are created. Each row is a `Grid` inside a card `Border`. No `ScrollView` around it |
+| Shipment details | A `Grid` with four rows: the Overview / Scan history buttons (a two-column `Grid`), the error and Retry (`HorizontalStackLayout`), the content, and the Edit and Delete buttons (`HorizontalStackLayout`). The content row takes the remaining height and holds an inner `Grid` with both `OverviewView` and `ScanHistoryView`; only one is visible. The overview is a `ScrollView` with a label/value `Grid` in a card; the scan history is a `CollectionView` (no `ScrollView`) |
+| Create and edit | A `ScrollView` with a `VerticalStackLayout`, so Save stays reachable on a phone with the keyboard open. The fields are a two-column label/value `Grid` (`OnIdiom` for the label width), so all inputs line up; each input with its error message is a `VerticalStackLayout`. Save, Cancel and Delete are a `HorizontalStackLayout` |
+| Settings | A `Grid` with one cell lays the `BottomBar` over a `VerticalStackLayout`; the name, address and theme switch are a label/value `Grid` in a card, like the details |
+| Bottom bar | A `Border` with a three-column `Grid`, one button per main page |
 
 ## 5. Handler customisations
 
@@ -111,8 +151,9 @@ flowchart TD
     Client -- "AuthHeaderHandler adds the JWT" --> Server["ApexPost API v2"]
 ```
 
-- **View:** XAML only. The code-behind sets the `BindingContext`; the details page also swaps its visible content. No
-  page knows the data service.
+- **View:** XAML only. Every code-behind calls `InitializeComponent` and sets the `BindingContext`, nothing else. The
+  details page holds both of its contents in XAML and shows one of them through bindings. No page knows the data
+  service.
 - **ViewModel:** state and commands. `ViewModelBase.RunApiAsync` switches the busy state on and off, shows errors and
   keeps the failed call for Retry. `AsyncRelayCommand` ignores a second tap while it is running.
 - **IShipmentDataService:** everything the app asks of the back end. Week 7 used sample data in memory. The switch to
@@ -120,8 +161,14 @@ flowchart TD
 - **SessionContext:** the user and the token, in memory only. Nothing is written to the device, so closing the app
   signs out.
 
-The view models push pages themselves (`Navigation.PushAsync`), so they know the page classes. A navigation service
-would separate them, but this app has four pushes and the brief rules one out.
+**Dialogs** go through `IDialogService` (`Services/IDialogService.cs`). `DialogService` shows the question with
+`DisplayAlertAsync` on the page that is shown now. `App` creates it once and passes it through constructors:
+`App` → `AppShell` → `ShipmentsViewModel` → `ShipmentDetailsViewModel` and `ShipmentEditViewModel`, the two screens
+that ask before a delete. No view model opens an alert itself, and a fake could answer the question in a test.
+
+**Navigation** stays in the view models (`Navigation.PushAsync`), so they know the page classes. The brief asks for
+the selected shipment to be passed through the page's constructor and rules out a navigation service and Shell query
+parameters, so the view model that has the shipment creates the next page and its view model. The app has four pushes.
 
 ## 7. Navigation map
 
@@ -136,7 +183,7 @@ flowchart TD
     Shipments -- "push" --> Details["Shipment details"]
     Details -- "push" --> Edit["Edit shipment"]
     Shipments -- "push" --> Create["New shipment"]
-    Details -- "switch content" --> Overview["Overview or Scan history"]
+    Details -- "IsVisible bindings" --> Overview["Overview or Scan history"]
 ```
 
 | Kind | Where | How |
@@ -145,7 +192,7 @@ flowchart TD
 | Flyout | Dashboard, Shipments, New shipment, Settings, Sign out | `FlyoutItem` with a route from `AppRoutes`; the header shows the signed-in user |
 | Absolute routes | Quick actions and bottom bar | `GoToAsync("//shipments")` replaces the stack instead of adding to it |
 | Stack | List → details → edit, list → new | `PushAsync` with the shipment in the view model's constructor; Save goes back one page, Delete goes back to the list |
-| Content switching | Details: Overview and Scan history | The page stays, and one `ContentView` shows the other view |
+| Content switching | Details: Overview and Scan history | The page stays. A `Grid` in its middle row holds `OverviewView` and `ScanHistoryView`; their `IsVisible` binds to `IsScanHistory` (the overview through the `InverseBool` converter), and `DataTrigger`s colour the selected header button |
 | Bottom bar | Dashboard, Shipments, Settings | `ActiveRoute` highlights the current page; a tap on it does nothing |
 
 A page loads its data each time it appears, so the list is up to date after Save and Delete. New shipment from the menu
@@ -180,9 +227,10 @@ wrong. Please try again."). The last column lists the other errors.
 | 404 | "Shipment not found" | Search for APX-99999999 |
 | 409 | The `detail` of the API's ProblemDetails | Create APX-20000001 again, or move a delivered shipment back to Created |
 | 429 | "Too many attempts" | Enter a wrong password six times within a minute |
-| No answer | "Can't reach the server" and, after sign-in, a Retry button that repeats the same call | Stop the API |
+| No answer | "Can't reach the server" and a Retry button that repeats the same call, on every screen that calls the API (sign-in included) | Stop the API |
 
-Save stays disabled while a required field is empty, so an empty name never reaches the API. The API still checks it.
+Save and Sign in stay disabled while a required field is empty or a call is running, so an empty name never reaches
+the API and a second tap sends nothing. The API still checks every field.
 
 ### Test actions in Debug builds
 
@@ -206,6 +254,7 @@ The back end was not changed for this app. These gaps are visible in it:
 | --- | --- |
 | Sign-in is not in the typed client. `/dev/admin-token` exists in Development only, so the API's contract leaves it out | `ApiShipmentDataService` sends this one request itself; the app can only sign in to a Development API |
 | A shipment has no branch | The branch picker on the form shows the ApexPost branches, but the choice is not saved, and the form says so |
+| No call that lists the allowed next statuses | The status picker on the edit form shows every status, with the caption "The API decides which status changes are allowed."; a change the API refuses shows its 409 `detail` |
 | No date filter, and so no "today" | The app reads all shipments, 50 at a time, and counts those created today. This gets slower as the number of shipments grows |
 | No text search | The search box finds an exact city (upper or lower case doesn't matter), or one shipment by its full tracking number. Names can't be searched |
 | No summary endpoint for the dashboard | One list call per status with a page size of 1; the app reads only the total |
