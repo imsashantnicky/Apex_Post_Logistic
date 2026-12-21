@@ -80,12 +80,14 @@
                     </VerticalStackLayout>
 
                     <Label Grid.Row="6" Text="Status" Style="{StaticResource FormLabel}" />
-                    <Picker Grid.Row="6"
-                            Grid.Column="1"
-                            ItemsSource="{Binding Statuses, Mode=OneWay}"
-                            SelectedItem="{Binding Status, Mode=TwoWay}"
-                            IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
-                            ItemDisplayBinding="{Binding ., Converter={StaticResource StatusToText}}" />
+                    <VerticalStackLayout Grid.Row="6" Grid.Column="1">
+                        <Picker ItemsSource="{Binding Statuses, Mode=OneWay}"
+                                SelectedItem="{Binding Status, Mode=TwoWay}"
+                                IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                                ItemDisplayBinding="{Binding ., Converter={StaticResource StatusToText}}" />
+                        <Label Text="The API decides which status changes are allowed."
+                               Style="{StaticResource CaptionLabel}" />
+                    </VerticalStackLayout>
 
                     <Label Grid.Row="7" Text="Branch" Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="7" Grid.Column="1">

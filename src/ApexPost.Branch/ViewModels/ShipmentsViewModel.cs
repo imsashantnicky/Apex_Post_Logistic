@@ -14,13 +14,16 @@ public sealed class ShipmentsViewModel : ViewModelBase
     private const string TrackingNumberPrefix = "APX-";
 
     private readonly IShipmentDataService _data;
+    private readonly IDialogService _dialogs;
     private ShipmentQuery _query = new();
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
-    public ShipmentsViewModel(IShipmentDataService data)
+    /// <param name="dialogs">Passed on to the details page and the form, which ask before a delete.</param>
+    public ShipmentsViewModel(IShipmentDataService data, IDialogService dialogs)
     {
         _data = data;
+        _dialogs = dialogs;
         Title = "Shipments";
         StatusFilters =
         [
@@ -40,7 +43,7 @@ public sealed class ShipmentsViewModel : ViewModelBase
             () => HasNext && !IsBusy);
         OpenCommand = CreateCommand<ShipmentResponse>(OpenAsync);
         NewCommand = CreateCommand(
-            () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data))));
+            () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs))));
     }
 
     /// <summary>The shipments of the current page.</summary>
@@ -153,7 +156,8 @@ public sealed class ShipmentsViewModel : ViewModelBase
         SelectedShipment = null;
         if (shipment is not null)
         {
-            await Navigation.PushAsync(new ShipmentDetailsPage(new ShipmentDetailsViewModel(_data, shipment)));
+            var viewModel = new ShipmentDetailsViewModel(_data, _dialogs, shipment);
+            await Navigation.PushAsync(new ShipmentDetailsPage(viewModel));
         }
     }
 }
