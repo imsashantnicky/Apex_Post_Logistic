@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:views="clr-namespace:ApexPost.Branch.Views"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             x:DataType="vm:ShipmentDetailsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
         <controls:AppearingBehavior Command="{Binding LoadCommand}" />
@@ -33,24 +35,31 @@
             </Button>
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+        <HorizontalStackLayout Grid.Row="1" Spacing="12" IsVisible="{Binding HasError, Mode=OneWay}">
             <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                    Style="{StaticResource ErrorLabel}"
                    VerticalOptions="Center" />
             <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
         </HorizontalStackLayout>
 
-        <!-- Both contents are on the page; IsScanHistory decides which one is visible. -->
+        <!-- Both contents are on the page; IsOverview and IsScanHistory decide which one is visible. -->
         <Grid Grid.Row="2">
-            <views:OverviewView
-                IsVisible="{Binding IsScanHistory, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+            <views:OverviewView IsVisible="{Binding IsOverview, Mode=OneWay}" />
             <views:ScanHistoryView IsVisible="{Binding IsScanHistory, Mode=OneWay}" />
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="3" Spacing="12">
-            <Button Text="Edit" Style="{StaticResource PrimaryButton}" Command="{Binding EditCommand}" />
-            <Button Text="Delete" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" />
+        <FlexLayout Grid.Row="3" Wrap="Wrap" AlignItems="Center">
+            <Button Text="Receive at counter"
+                    Style="{StaticResource PrimaryButton}"
+                    Margin="0,0,12,8"
+                    Command="{Binding ReceiveCommand}" />
+            <Button Text="Label" Margin="0,0,12,8" Command="{Binding LabelCommand}" />
+            <Button Text="Edit" Margin="0,0,12,8" Command="{Binding EditCommand}" />
+            <Button Text="Delete"
+                    Style="{StaticResource DangerButton}"
+                    Margin="0,0,12,8"
+                    Command="{Binding DeleteCommand}" />
             <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
-        </HorizontalStackLayout>
+        </FlexLayout>
     </Grid>
 </ContentPage>

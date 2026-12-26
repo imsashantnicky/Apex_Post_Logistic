@@ -50,7 +50,10 @@
         <Setter Property="FontSize" Value="{OnPlatform Android=14, WinUI=13}" />
         <Setter Property="TextColor" Value="{DynamicResource Accent}" />
         <Setter Property="IsVisible"
-                Value="{Binding Text, Source={RelativeSource Self}, Converter={StaticResource StringNotEmptyToBool}}" />
+                Value="{Binding Text,
+                                x:DataType=Label,
+                                Source={RelativeSource Self},
+                                Converter={StaticResource StringNotEmptyToBool}}" />
     </Style>
 
     <!-- The label in the left column of a form, level with the text of a one-line input. -->

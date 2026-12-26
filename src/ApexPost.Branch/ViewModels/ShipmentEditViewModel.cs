@@ -2,203 +2,136 @@ using System.Globalization;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using ApexPost.Client;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>The form for a new shipment and for changing or deleting an existing one.</summary>
-public sealed class ShipmentEditViewModel : ViewModelBase
+public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
     private readonly IDialogService _dialogs;
     private ShipmentResponse? _shipment;
+    private bool _isOnTop;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
-    /// <param name="shipment">The shipment to change, or null for a new one.</param>
-    public ShipmentEditViewModel(IShipmentDataService data, IDialogService dialogs, ShipmentResponse? shipment = null)
+    public ShipmentEditViewModel(IShipmentDataService data, IDialogService dialogs)
     {
         _data = data;
         _dialogs = dialogs;
-        _shipment = shipment;
-        Title = shipment is null ? "New shipment" : $"Edit {shipment.TrackingNumber}";
-        SaveCommand = CreateCommand(SaveAsync, () => IsFilled && !IsBusy);
-        DeleteCommand = CreateCommand(DeleteAsync);
-        CancelCommand = CreateCommand(CloseAsync, () => !IsBusy);
-        if (shipment is not null)
-        {
-            TrackingNumber = shipment.TrackingNumber;
-            RecipientName = shipment.Recipient.Name;
-            RecipientPhone = shipment.Recipient.Phone;
-            RecipientAddress = shipment.Recipient.Address;
-            RecipientCity = shipment.Recipient.City;
-            WeightKg = shipment.WeightKg.ToString(CultureInfo.CurrentCulture);
-            Status = shipment.Status;
-        }
+        Title = "New shipment";
     }
 
     /// <summary>Whether the form is for a new shipment; only then can the tracking number be typed.</summary>
-    public bool IsNew => _shipment is null;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool IsNew { get; private set; } = true;
 
     /// <summary>All statuses. The API decides which change is allowed and answers the others with 409.</summary>
     public IReadOnlyList<ShipmentStatus> Statuses { get; } = Enum.GetValues<ShipmentStatus>();
 
     /// <summary>The chosen status; a new shipment always starts as Created.</summary>
-    public ShipmentStatus Status
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial ShipmentStatus Status { get; set; }
 
     /// <summary>The ApexPost branches.</summary>
     public IReadOnlyList<string> Branches { get; } =
         ["Central Counter", "Harbour Point", "Airport Terminal", "Northgate", "Westfield", "Old Quay"];
 
     /// <summary>The chosen branch. It is not saved: a shipment of the API has no branch (MAUI-DESIGN.md).</summary>
-    public string? Branch
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? Branch { get; set; }
 
     /// <summary>APX- followed by 8 digits.</summary>
-    public string TrackingNumber
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string TrackingNumber { get; set; } = string.Empty;
 
     /// <summary>The API's message about the tracking number.</summary>
-    public string? TrackingNumberError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? TrackingNumberError { get; private set; }
 
     /// <summary>Who receives the shipment.</summary>
-    public string RecipientName
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string RecipientName { get; set; } = string.Empty;
 
     /// <summary>The API's message about the name.</summary>
-    public string? RecipientNameError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? RecipientNameError { get; private set; }
 
     /// <summary>The recipient's phone number.</summary>
-    public string RecipientPhone
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string RecipientPhone { get; set; } = string.Empty;
 
     /// <summary>The API's message about the phone number.</summary>
-    public string? RecipientPhoneError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? RecipientPhoneError { get; private set; }
 
     /// <summary>The street address.</summary>
-    public string RecipientAddress
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string RecipientAddress { get; set; } = string.Empty;
 
     /// <summary>The API's message about the address.</summary>
-    public string? RecipientAddressError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? RecipientAddressError { get; private set; }
 
     /// <summary>The city.</summary>
-    public string RecipientCity
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string RecipientCity { get; set; } = string.Empty;
 
     /// <summary>The API's message about the city.</summary>
-    public string? RecipientCityError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? RecipientCityError { get; private set; }
 
     /// <summary>The weight in kilograms, as typed.</summary>
-    public string WeightKg
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value ?? string.Empty))
-            {
-                SaveCommand.RaiseCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string WeightKg { get; set; } = string.Empty;
 
     /// <summary>The API's message about the weight.</summary>
-    public string? WeightKgError
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial string? WeightKgError { get; private set; }
 
-    /// <summary>Saves the form; possible when every required field is filled and no call is running.</summary>
-    public AsyncRelayCommand SaveCommand { get; }
-
-    /// <summary>Deletes the shipment after a confirmation and returns to the list.</summary>
-    public AsyncRelayCommand DeleteCommand { get; }
-
-    /// <summary>Leaves the form without saving; not while a save runs, because that closes the form itself.</summary>
-    public AsyncRelayCommand CancelCommand { get; }
-
-    private bool IsFilled =>
-        new[] { TrackingNumber, RecipientName, RecipientPhone, RecipientAddress, RecipientCity, WeightKg }
+    // Every required field is filled and no call is running.
+    private bool CanSave =>
+        !IsBusy
+        && (IsNew || _shipment is not null)
+        && new[] { TrackingNumber, RecipientName, RecipientPhone, RecipientAddress, RecipientCity, WeightKg }
             .All(value => !string.IsNullOrWhiteSpace(value));
+
+    // Not while a save runs, because that closes the form itself.
+    private bool CanCancel => !IsBusy;
+
+    /// <summary>
+    /// Receives the shipment to change, or the number to fill in for a new one. The form in the menu gets neither.
+    /// </summary>
+    /// <param name="query">The query parameters.</param>
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.Count == 0)
+        {
+            return;
+        }
+
+        _isOnTop = true;
+        IsNew = query.ReadText(QueryKeys.Mode) == QueryKeys.CreateMode;
+        TrackingNumber = query.ReadText(QueryKeys.TrackingNumber);
+        Title = IsNew ? "New shipment" : $"Edit {TrackingNumber}";
+    }
 
     /// <inheritdoc />
     protected override void OnBusyChanged()
     {
-        SaveCommand.RaiseCanExecuteChanged();
-        CancelCommand.RaiseCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
+        CancelCommand.NotifyCanExecuteChanged();
     }
 
     /// <inheritdoc />
@@ -213,7 +146,21 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         WeightKgError = errors.GetValueOrDefault("WeightKg");
     }
 
+    // Fills the form when the page appears. Only once, so nothing that was typed is lost.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task LoadAsync() => IsNew || _shipment is not null ? Task.CompletedTask : RunApiAsync(async () =>
+    {
+        _shipment = await _data.GetShipmentAsync(TrackingNumber);
+        RecipientName = _shipment.Recipient.Name;
+        RecipientPhone = _shipment.Recipient.Phone;
+        RecipientAddress = _shipment.Recipient.Address;
+        RecipientCity = _shipment.Recipient.City;
+        WeightKg = _shipment.WeightKg.ToString(CultureInfo.CurrentCulture);
+        Status = _shipment.Status;
+    });
+
     // Closing the page belongs to the call, so that a retry closes it as well.
+    [RelayCommand(CanExecute = nameof(CanSave), AllowConcurrentExecutions = false)]
     private Task SaveAsync() => RunApiAsync(async () =>
     {
         if (!double.TryParse(WeightKg, NumberStyles.Float, CultureInfo.CurrentCulture, out var weightKg))
@@ -222,8 +169,16 @@ public sealed class ShipmentEditViewModel : ViewModelBase
             return;
         }
 
-        await (_shipment is null ? CreateAsync(weightKg) : UpdateAsync(_shipment, weightKg));
-        await CloseAsync();
+        if (_shipment is null)
+        {
+            var created = await CreateAsync(weightKg);
+            await ShowCreatedAsync(created.TrackingNumber);
+        }
+        else
+        {
+            await UpdateAsync(_shipment, weightKg);
+            await AppRoutes.GoToAsync(AppRoutes.Back);
+        }
     });
 
     private Task<ShipmentResponse> CreateAsync(double weightKg) => _data.CreateShipmentAsync(new CreateShipmentRequest
@@ -250,19 +205,38 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         }
     }
 
-    // The form is on top of the list or the details page, unless it was opened from the menu. Then there is nothing to
-    // return to: it shows the list and is empty when it is opened again.
-    private Task CloseAsync()
+    // Leaves the form without saving. The form in the menu has no page below it, so it shows the list.
+    [RelayCommand(CanExecute = nameof(CanCancel), AllowConcurrentExecutions = false)]
+    private Task CancelAsync() => RunSafelyAsync(() =>
     {
-        if (Navigation.NavigationStack.Count > 1)
+        if (_isOnTop)
         {
-            return Navigation.PopAsync();
+            return AppRoutes.GoToAsync(AppRoutes.Back);
         }
 
+        Clear();
+        return AppRoutes.GoToMainAsync(AppRoutes.Shipments);
+    });
+
+    // The details replace the form, so Back doesn't return to a form that is already saved.
+    private Task ShowCreatedAsync(string trackingNumber)
+    {
+        var details = AppRoutes.DetailsOf(trackingNumber);
+        if (_isOnTop)
+        {
+            return AppRoutes.GoToAsync($"{AppRoutes.Back}/{details}");
+        }
+
+        Clear();
+        return AppRoutes.GoToMainAsync($"{AppRoutes.Shipments}/{details}");
+    }
+
+    // Shell keeps the form in the menu, so it is emptied for the next shipment.
+    private void Clear()
+    {
         TrackingNumber = RecipientName = RecipientPhone = RecipientAddress = RecipientCity = WeightKg = string.Empty;
         Branch = null;
         ShowFieldErrors(ApiError.NoFieldErrors);
-        return AppRoutes.GoToAsync(AppRoutes.Shipments);
     }
 
     private bool HasNewDetails(ShipmentResponse shipment, double weightKg) =>
@@ -280,7 +254,9 @@ public sealed class ShipmentEditViewModel : ViewModelBase
         City = RecipientCity.Trim(),
     };
 
-    private async Task DeleteAsync()
+    // Deletes the shipment after a confirmation and goes back past the details.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task DeleteAsync() => RunSafelyAsync(async () =>
     {
         var number = TrackingNumber;
         if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
@@ -288,8 +264,8 @@ public sealed class ShipmentEditViewModel : ViewModelBase
             await RunApiAsync(async () =>
             {
                 await _data.DeleteShipmentAsync(number);
-                await Navigation.PopToRootAsync();
+                await AppRoutes.GoToAsync($"{AppRoutes.Back}/{AppRoutes.Back}");
             });
         }
-    }
+    });
 }

@@ -2,11 +2,13 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:app="clr-namespace:ApexPost.Branch"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              x:Class="ApexPost.Branch.Views.Controls.BottomBar"
+             x:DataType="controls:BottomBar"
              x:Name="Root"
              HorizontalOptions="{OnIdiom Phone=Fill, Desktop=Center, Default=Fill}"
              VerticalOptions="End"
-             WidthRequest="{OnIdiom Phone=-1, Desktop=440, Default=-1}"
+             WidthRequest="{OnIdiom Phone=-1, Desktop=540, Default=-1}"
              Margin="16">
     <ContentView.Resources>
         <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
@@ -20,7 +22,7 @@
         <Border.Shadow>
             <Shadow Brush="Black" Opacity="0.25" Radius="12" Offset="0,3" />
         </Border.Shadow>
-        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
             <Button Text="Dashboard"
                     Style="{StaticResource BarButton}"
                     Command="{Binding GoToCommand, Source={x:Reference Root}}"
@@ -47,7 +49,10 @@
                     </DataTrigger>
                 </Button.Triggers>
             </Button>
-            <Button Grid.Column="2" Text="Settings"
+            <Button Grid.Column="2" Text="Scan"
+                    Style="{StaticResource BarButton}"
+                    Command="{Binding ScanCommand, Source={x:Reference Root}}" />
+            <Button Grid.Column="3" Text="Settings"
                     Style="{StaticResource BarButton}"
                     Command="{Binding GoToCommand, Source={x:Reference Root}}"
                     CommandParameter="{x:Static app:AppRoutes.Settings}">

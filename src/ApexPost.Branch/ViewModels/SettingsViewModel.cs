@@ -1,11 +1,17 @@
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>The settings: the theme, who is signed in, and sign-out.</summary>
-public sealed class SettingsViewModel : ViewModelBase
+public sealed partial class SettingsViewModel : ViewModelBase
 {
+    private readonly IShipmentDataService _data;
+    private readonly SessionContext _session;
+    private readonly ThemeService _theme;
+
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="session">Who is signed in.</param>
@@ -14,18 +20,12 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(theme);
+        _data = data;
+        _session = session;
+        _theme = theme;
         Title = "Settings";
         UserName = session.User?.UserName;
         IsDarkTheme = theme.IsDark;
-        ToggleThemeCommand = new RelayCommand(() => theme.Apply(IsDarkTheme));
-        SignOutCommand = new RelayCommand(() =>
-        {
-            data.SignOut();
-            SignedOut?.Invoke(this, EventArgs.Empty);
-        });
-#if DEBUG
-        ExpireSessionCommand = new RelayCommand(session.ExpireToken);
-#endif
     }
 
     /// <summary>Raised after sign-out; the app then shows the sign-in page.</summary>
@@ -34,27 +34,34 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>The signed-in user.</summary>
     public string? UserName { get; }
 
-    /// <summary>The position of the theme switch. A Switch has no Command, so the setter runs it.</summary>
-    public bool IsDarkTheme
+    /// <summary>The position of the theme switch. A Switch has no Command, so the change applies the theme.</summary>
+    [ObservableProperty]
+    public partial bool IsDarkTheme { get; set; }
+
+#if !DEBUG
+    /// <summary>Null in a Release build; it exists because the compiled binding of the page needs it.</summary>
+    public IRelayCommand? ExpireSessionCommand { get; }
+
+#endif
+    partial void OnIsDarkThemeChanged(bool value)
     {
-        get;
-        set
+        if (value != _theme.IsDark)
         {
-            if (SetProperty(ref field, value))
-            {
-                ToggleThemeCommand?.Execute(null);
-            }
+            _theme.Apply(value);
         }
     }
 
-    /// <summary>Applies the theme that the switch shows.</summary>
-    public RelayCommand ToggleThemeCommand { get; }
-
-    /// <summary>Forgets the token and leaves the main pages.</summary>
-    public RelayCommand SignOutCommand { get; }
+    // Forgets the token and leaves the main pages.
+    [RelayCommand]
+    private void SignOut()
+    {
+        _data.SignOut();
+        SignedOut?.Invoke(this, EventArgs.Empty);
+    }
 
 #if DEBUG
-    /// <summary>Drops the token, so the next call to the API ends the session.</summary>
-    public RelayCommand ExpireSessionCommand { get; }
+    // Drops the token, so the next call to the API ends the session.
+    [RelayCommand]
+    private void ExpireSession() => _session.ExpireToken();
 #endif
 }

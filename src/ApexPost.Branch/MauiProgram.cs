@@ -1,4 +1,6 @@
 using ApexPost.Branch.Handlers;
+using CommunityToolkit.Maui;
+using ZXing.Net.Maui.Controls;
 
 namespace ApexPost.Branch;
 
@@ -13,6 +15,8 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .UseMauiCommunityToolkit()
+            .UseBarcodeReader()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

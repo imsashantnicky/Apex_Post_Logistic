@@ -1,73 +1,64 @@
 using System.Collections.ObjectModel;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
-using ApexPost.Branch.Views;
 using ApexPost.Client;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>One shipment with its scan history.</summary>
-public sealed class ShipmentDetailsViewModel : ViewModelBase
+public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
     private readonly IDialogService _dialogs;
+    private string _trackingNumber = string.Empty;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
-    /// <param name="shipment">The shipment that was tapped in the list.</param>
-    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs, ShipmentResponse shipment)
+    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs)
     {
-        ArgumentNullException.ThrowIfNull(shipment);
         _data = data;
         _dialogs = dialogs;
-        Shipment = shipment;
-        Title = shipment.TrackingNumber;
-        LoadCommand = CreateCommand(LoadAsync);
-        ShowOverviewCommand = new RelayCommand(() => IsScanHistory = false);
-        ShowScanHistoryCommand = new RelayCommand(() => IsScanHistory = true);
-        EditCommand = CreateCommand(
-            () => Navigation.PushAsync(
-                new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs, Shipment))));
-        DeleteCommand = CreateCommand(DeleteAsync);
     }
 
-    /// <summary>The shipment as last loaded.</summary>
-    public ShipmentResponse Shipment
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    /// <summary>The shipment as last loaded; null until the API has answered.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverview))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand), nameof(ReceiveCommand), nameof(LabelCommand))]
+    public partial ShipmentResponse? Shipment { get; private set; }
 
     /// <summary>The scans, oldest first.</summary>
     public ObservableCollection<ScanResponse> Scans { get; } = [];
 
     /// <summary>Which content the header shows: the scan history, or the overview.</summary>
-    public bool IsScanHistory
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverview))]
+    public partial bool IsScanHistory { get; private set; }
+
+    /// <summary>Whether the overview is shown; not before there is a shipment.</summary>
+    public bool IsOverview => !IsScanHistory && IsLoaded;
+
+    private bool IsLoaded => Shipment is not null;
+
+    /// <summary>Receives the tracking number from the URI.</summary>
+    /// <param name="query">The query parameters.</param>
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        get;
-        private set => SetProperty(ref field, value);
+        var trackingNumber = query.ReadText(QueryKeys.TrackingNumber);
+        if (trackingNumber.Length > 0)
+        {
+            Title = _trackingNumber = trackingNumber;
+        }
     }
 
-    /// <summary>Loads the shipment and its scans each time the page appears, so an edit is visible at once.</summary>
-    public AsyncRelayCommand LoadCommand { get; }
-
-    /// <summary>Shows the fields of the shipment.</summary>
-    public RelayCommand ShowOverviewCommand { get; }
-
-    /// <summary>Shows the scans.</summary>
-    public RelayCommand ShowScanHistoryCommand { get; }
-
-    /// <summary>Opens the form with this shipment.</summary>
-    public AsyncRelayCommand EditCommand { get; }
-
-    /// <summary>Deletes the shipment after a confirmation and returns to the list.</summary>
-    public AsyncRelayCommand DeleteCommand { get; }
-
+    // Loads the shipment and its scans each time the page appears, so an edit is visible at once.
+    [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunApiAsync(async () =>
     {
-        Shipment = await _data.GetShipmentAsync(Shipment.TrackingNumber);
-        var scans = await _data.GetScansAsync(Shipment.TrackingNumber);
+        Shipment = await _data.GetShipmentAsync(_trackingNumber);
+        var scans = await _data.GetScansAsync(_trackingNumber);
         Scans.Clear();
         foreach (var scan in scans)
         {
@@ -75,16 +66,33 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         }
     });
 
-    private async Task DeleteAsync()
+    [RelayCommand]
+    private void ShowOverview() => IsScanHistory = false;
+
+    [RelayCommand]
+    private void ShowScanHistory() => IsScanHistory = true;
+
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task ReceiveAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.IntakeOf(_trackingNumber)));
+
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task LabelAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.LabelOf(_trackingNumber)));
+
+    // Opens the form, which loads this shipment itself.
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task EditAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.EditOf(_trackingNumber)));
+
+    // Deletes the shipment after a confirmation and goes back.
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task DeleteAsync() => RunSafelyAsync(async () =>
     {
-        var number = Shipment.TrackingNumber;
-        if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
+        if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {_trackingNumber}? This can't be undone.", "Delete"))
         {
             await RunApiAsync(async () =>
             {
-                await _data.DeleteShipmentAsync(number);
-                await Navigation.PopToRootAsync();
+                await _data.DeleteShipmentAsync(_trackingNumber);
+                await AppRoutes.GoToAsync(AppRoutes.Back);
             });
         }
-    }
+    });
 }

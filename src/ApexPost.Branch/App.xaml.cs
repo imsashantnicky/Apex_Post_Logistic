@@ -5,7 +5,7 @@ using ApexPost.Branch.Views;
 namespace ApexPost.Branch;
 
 /// <summary>
-/// The branch staff application. It creates the services once, hands them to the view models and decides whether the
+/// The branch staff application. It creates the services once, keeps them in AppServices and decides whether the
 /// sign-in page or the main pages are shown.
 /// </summary>
 public partial class App : Application
@@ -13,7 +13,6 @@ public partial class App : Application
     private const string AppName = "ApexPost Branch";
 
     private readonly SessionContext _session = new();
-    private readonly IDialogService _dialogs = new DialogService();
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
 
@@ -27,6 +26,7 @@ public partial class App : Application
         // Week 8 changes only this line, to the service that calls the live API.
         IShipmentDataService data = new ApiShipmentDataService(_session);
         _data = data;
+        AppServices.Set(_data, new DialogService(), _session);
         _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
     }
 
@@ -60,6 +60,6 @@ public partial class App : Application
     {
         var settings = new SettingsViewModel(_data, _session, _theme);
         settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
-        return new AppShell(_data, _dialogs, _session, settings);
+        return new AppShell(settings);
     }
 }

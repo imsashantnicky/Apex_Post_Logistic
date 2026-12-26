@@ -1,3 +1,4 @@
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
@@ -6,10 +7,9 @@ namespace ApexPost.Branch.Views;
 public partial class DashboardPage : ContentPage
 {
     /// <summary>Loads the page.</summary>
-    /// <param name="viewModel">The state and behaviour of the page.</param>
-    public DashboardPage(DashboardViewModel viewModel)
+    public DashboardPage()
     {
         InitializeComponent();
-        BindingContext = viewModel;
+        BindingContext = new DashboardViewModel(AppServices.Data, AppServices.Session);
     }
 }

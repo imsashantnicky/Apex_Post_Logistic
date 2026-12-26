@@ -2,7 +2,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
-             x:Class="ApexPost.Branch.Views.OverviewView">
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.OverviewView"
+             x:DataType="vm:ShipmentDetailsViewModel">
     <ScrollView>
         <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
             <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"

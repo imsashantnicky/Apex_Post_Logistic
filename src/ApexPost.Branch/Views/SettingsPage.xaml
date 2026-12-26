@@ -4,7 +4,9 @@
              xmlns:app="clr-namespace:ApexPost.Branch"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:services="clr-namespace:ApexPost.Branch.Services"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <Grid>
         <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="720" Spacing="16">
