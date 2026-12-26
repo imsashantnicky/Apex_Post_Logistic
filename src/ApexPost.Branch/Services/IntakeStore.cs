@@ -61,6 +61,24 @@ public sealed class IntakeStore : IDisposable
         }
     }
 
+    /// <summary>The intakes of one day, the earliest first.</summary>
+    /// <param name="day">The day, in the time zone of this device.</param>
+    /// <returns>An empty list when nothing was received that day.</returns>
+    public async Task<IReadOnlyList<IntakeRecord>> GetOfDayAsync(DateOnly day)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            return [.. (await ReadAsync())
+                .Where(intake => DateOnly.FromDateTime(intake.ReceivedAtUtc.ToLocalTime()) == day)
+                .OrderBy(intake => intake.ReceivedAtUtc)];
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose() => _gate.Dispose();
 
