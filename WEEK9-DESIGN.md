@@ -143,3 +143,23 @@ One page, `scanner?purpose=find|intake|bag`:
 | --- | --- | --- |
 | The photo of an intake | Photo upload isn't supported by the API | The photo stays on this device |
 | The intake itself: condition, notes, location | There is no endpoint for intakes | It stays in a JSON file on this device |
+| A dispatch bag | There is no endpoint for bags | It is shown in the summary and not stored |
+
+## UC3: dispatch bag
+
+The bag page opens `scanner?purpose=bag` and passes the open bag. The scanner stays open, so the clerk scans one parcel
+after another. Every number is checked in this order:
+
+| Check | Answer |
+| --- | --- |
+| Already in the bag | Refused, and counted as a duplicate for the summary |
+| The bag has reached the limit of the settings | Refused. Nothing more is added until the bag is closed |
+| Unknown to the API (404) | Refused |
+| The API can't be reached | Refused, because the parcel could not be checked |
+| None of these | Added, with its city and status |
+
+- **Feedback:** the green or red flash and the vibration of the scanner. The count is green, orange when the bag is
+  nearly full and red at the limit (`BagCountToColorConverter`).
+- **List:** a `CollectionView` grouped by city, because parcels for the same city travel together, with an `EmptyView`.
+- **Close bag:** builds a `DispatchBag` and passes it with `ShellNavigationQueryParameters`. The summary replaces the bag
+  page, because nothing can be added to a closed bag.
