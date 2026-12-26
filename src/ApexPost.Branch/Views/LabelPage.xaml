@@ -1,11 +1,59 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
              x:Class="ApexPost.Branch.Views.LabelPage"
+             x:Name="Page"
              x:DataType="vm:LabelViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}">
-        <Label Text="{Binding TrackingNumber, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
-    </VerticalStackLayout>
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageContent}"
+                             MaximumWidthRequest="{StaticResource LabelPageWidth}"
+                             Spacing="{StaticResource SpaceMedium}">
+            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
+                               IsVisible="{Binding IsBusy, Mode=OneWay}"
+                               HeightRequest="{StaticResource IndicatorSize}" />
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+            <Button Text="Retry"
+                    IsVisible="{Binding CanRetry, Mode=OneWay}"
+                    HorizontalOptions="Start"
+                    Command="{Binding RetryCommand}" />
+
+            <!-- Paper: black on white in both themes, or a scanner can't read the codes. -->
+            <Border Style="{StaticResource PaperBorder}" IsVisible="{Binding IsLoaded, Mode=OneWay}">
+                <VerticalStackLayout Spacing="{StaticResource SpaceMedium}">
+                    <Label Text="{Binding Shipment.TrackingNumber, Mode=OneWay}"
+                           Style="{StaticResource PaperTitle}" />
+                    <Label Text="{Binding Shipment.Recipient.City, Mode=OneWay}" Style="{StaticResource PaperText}" />
+                    <Label Text="{Binding Shipment.WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}"
+                           Style="{StaticResource PaperText}" />
+
+                    <!-- The Grid gives the size: on Windows the generator doesn't keep to its own size request. -->
+                    <Grid HeightRequest="{StaticResource QrCodeSize}"
+                          WidthRequest="{StaticResource QrCodeSize}"
+                          HorizontalOptions="Center">
+                        <zxing:BarcodeGeneratorView Format="QrCode"
+                                                    Value="{Binding Shipment.TrackingNumber, Mode=OneWay}"
+                                                    ForegroundColor="{StaticResource PaperInk}"
+                                                    BackgroundColor="{StaticResource Paper}"
+                                                    SemanticProperties.Description="QR code of the tracking number" />
+                    </Grid>
+
+                    <controls:Code128View Text="{Binding Shipment.TrackingNumber, Mode=OneWay}"
+                                          BarColor="{StaticResource PaperInk}"
+                                          HeightRequest="{StaticResource BarcodeHeight}"
+                                          SemanticProperties.Description="Barcode of the tracking number" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

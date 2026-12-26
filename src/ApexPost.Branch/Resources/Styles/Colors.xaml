@@ -22,4 +22,8 @@
     <Color x:Key="Danger">#B3261E</Color>
     <Color x:Key="Neutral">#5B697C</Color>
 
+    <!-- The parcel label: the same in both themes. -->
+    <Color x:Key="Paper">#FFFFFF</Color>
+    <Color x:Key="PaperInk">#000000</Color>
+
 </ResourceDictionary>
