@@ -1,6 +1,77 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.BranchFinderPage"
+             x:Name="Page"
+             x:DataType="vm:BranchFinderViewModel"
              Title="Branch finder">
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource FormPageWidth}"
+          RowDefinitions="Auto,*,Auto"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <VerticalStackLayout Spacing="{StaticResource SpaceSmall}">
+            <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}">
+                <Button Text="Find the nearest branch" Command="{Binding FindNearestCommand}" />
+                <ActivityIndicator IsRunning="{Binding FindNearestCommand.IsRunning, Mode=OneWay}"
+                                   HeightRequest="{StaticResource IndicatorSize}" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding Status, Mode=OneWay}"
+                   IsVisible="{Binding Status, Mode=OneWay, Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
+            <Label Text="{Binding Accuracy,
+                                  Mode=OneWay,
+                                  Converter={StaticResource MetresToDistance},
+                                  StringFormat='Your location is accurate to {0}.'}"
+                   IsVisible="{Binding HasAccuracy, Mode=OneWay}"
+                   Style="{StaticResource CaptionLabel}" />
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                   IsVisible="{Binding HasError, Mode=OneWay}"
+                   Style="{StaticResource ErrorLabel}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Branches, Mode=OneWay}"
+                        SelectionMode="Single"
+                        SelectionChangedCommand="{Binding ShowDetailsCommand}"
+                        SelectionChangedCommandParameter="{Binding SelectedItem,
+                                                                   Source={RelativeSource Self},
+                                                                   x:DataType=CollectionView}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BranchDistance">
+                    <Grid ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="{StaticResource SpaceMedium}"
+                          Padding="{StaticResource SelectableRowPadding}">
+                        <Label Text="{Binding Office.Name, Mode=OneWay}" FontFamily="OpenSansSemibold" />
+                        <Label Grid.Column="1"
+                               Text="{Binding Metres, Mode=OneWay, Converter={StaticResource MetresToDistance}}" />
+                        <Label Grid.Row="1"
+                               Text="{Binding Office.City, Mode=OneWay}"
+                               Style="{StaticResource CaptionLabel}" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" IsVisible="{Binding HasDetails, Mode=OneWay}">
+            <VerticalStackLayout Spacing="{StaticResource SpaceTiny}">
+                <Label Text="{Binding Details.Office.Name, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
+                <Label Text="{Binding Details.Office.Address, Mode=OneWay}" />
+                <Label Text="{Binding Details.Office.City, Mode=OneWay}" />
+                <Label Text="{Binding Details.Office.Location,
+                                      Mode=OneWay,
+                                      Converter={StaticResource CoordinatesToText}}"
+                       Style="{StaticResource CaptionLabel}" />
+                <Label Text="{Binding Details.Metres, Mode=OneWay, Converter={StaticResource MetresToDistance}}" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
 </ContentPage>

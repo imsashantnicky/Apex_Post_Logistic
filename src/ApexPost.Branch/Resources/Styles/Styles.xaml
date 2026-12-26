@@ -25,6 +25,8 @@
     <Thickness x:Key="BarPadding">4</Thickness>
     <Thickness x:Key="HeaderPadding">20,24</Thickness>
     <Thickness x:Key="RowPadding">0,8</Thickness>
+    <!-- A row that can be selected: Windows draws its marker at the left edge, so the text starts further in. -->
+    <Thickness x:Key="SelectableRowPadding">12,8</Thickness>
     <Thickness x:Key="ChipMargin">0,0,8,8</Thickness>
     <Thickness x:Key="EmptyViewPadding">0,24</Thickness>
     <Thickness x:Key="ActionMargin">0,0,12,8</Thickness>
