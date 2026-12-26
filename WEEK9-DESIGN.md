@@ -119,3 +119,27 @@ One page, `scanner?purpose=find|intake|bag`:
 - **Handler customisation:** `HandlerCustomisations.CustomiseSearchBar` removes the native line of the SearchBar,
   because the style `FieldBorder` already draws the outline.
 - **The bag is passed as an object** (`OpenBag`), because it exists only on this device and the scanner changes it.
+
+## UC2: receive at counter
+
+`intake?trackingNumber=…` opens from the details page. The photo, the notes and the location are optional.
+
+- **Photo:** `MediaPicker` takes it and makes it smaller with `MediaPickerOptions`. The result is copied to `intake/` in
+  the app's data folder, and its size is shown. The camera permission is asked when the button is tapped.
+- **Location:** "Mark received here" asks for the permission, then waits for one location. The page shows the
+  coordinates, the accuracy, the local time and how long it took.
+- **Settings:** the photo size, the quality, the accuracy and the timeout are all in `Services/IntakeSettings.cs`.
+- **Storage:** `Services/IntakeStore.cs` keeps all intakes in `intake/intakes.json`. It writes a second file and then
+  swaps the two, so a crash can't leave half a file. Saving also deletes photos that no intake uses.
+- **Details page:** shows the latest intake of the parcel with a thumbnail.
+- **Windows:** without a camera the user chooses an image file. The location is an estimate of Windows, which can be
+  kilometres off. If there is none, a message says why and the intake can still be saved.
+- **Test options (Debug builds only):** "Keep the original too" saves the full-size photo as well and shows both sizes.
+  "High accuracy" replaces the accuracy of the settings.
+
+## Gaps in the API
+
+| What the app has | What the API can't do | What the app does |
+| --- | --- | --- |
+| The photo of an intake | Photo upload isn't supported by the API | The photo stays on this device |
+| The intake itself: condition, notes, location | There is no endpoint for intakes | It stays in a JSON file on this device |
