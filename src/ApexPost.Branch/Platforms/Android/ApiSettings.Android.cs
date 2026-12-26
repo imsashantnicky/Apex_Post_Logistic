@@ -4,8 +4,8 @@ namespace ApexPost.Branch.Services;
 public static partial class ApiSettings
 {
     /// <summary>
-    /// The emulator reaches the developer's PC through 10.0.2.2 and does not trust the development certificate, so
-    /// it uses the API's http launch profile (Development only).
+    /// "adb reverse tcp:5310 tcp:5310" leads this address to the API on the developer's PC, for a phone and for the
+    /// emulator. Android does not trust the development certificate, so the API runs its http launch profile.
     /// </summary>
-    public const string BaseAddress = "http://10.0.2.2:5310";
+    public const string BaseAddress = "http://localhost:5310";
 }

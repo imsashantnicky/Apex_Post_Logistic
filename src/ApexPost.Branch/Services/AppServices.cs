@@ -20,6 +20,9 @@ public static class AppServices
     /// <summary>Asks for the camera and the location.</summary>
     public static PermissionService Permissions => _permissions ?? throw NotSet();
 
+    /// <summary>The intakes on this device.</summary>
+    public static IntakeStore Intakes { get; } = new();
+
     /// <summary>Who is signed in.</summary>
     public static SessionContext Session => _session ?? throw NotSet();
 

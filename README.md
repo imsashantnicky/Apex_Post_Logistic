@@ -839,11 +839,12 @@ port 5310.
 | App on | Base address | Defined in | Start the API with |
 | --- | --- | --- | --- |
 | Windows | `https://localhost:7310` | `Platforms/Windows/ApiSettings.Windows.cs` | `dotnet run --project src/ApexPost.Api --launch-profile https` |
-| Android emulator | `http://10.0.2.2:5310` | `Platforms/Android/ApiSettings.Android.cs` | `dotnet run --project src/ApexPost.Api --launch-profile http` |
+| Android | `http://localhost:5310` | `Platforms/Android/ApiSettings.Android.cs` | `dotnet run --project src/ApexPost.Api --launch-profile http` |
 
-`10.0.2.2` is the emulator's name for your PC. The emulator doesn't trust the development certificate, so the app
-uses HTTP there: a Debug build allows it for this address only, a Release build for none. The `https` profile doesn't work
-for the emulator, because it redirects HTTP to HTTPS. Use the `http` profile for development only.
+On Android, `localhost` is the phone or emulator itself. After connecting it, run `adb reverse tcp:5310 tcp:5310` once, which
+leads the port to your PC. Android doesn't trust the development certificate, so the app uses HTTP there: a Debug build
+allows it for this address only, a Release build for none. The `https` profile doesn't work for Android, because it
+redirects HTTP to HTTPS. Use the `http` profile for development only.
 
 ### 3. Run the app
 
@@ -853,14 +854,14 @@ In a second terminal, for Windows:
 dotnet run --project src/ApexPost.Branch -f net10.0-windows10.0.19041.0
 ```
 
-For Android, start an emulator first:
+For Android, connect a phone or start an emulator first:
 
 ```bash
 dotnet build src/ApexPost.Branch -f net10.0-android -t:Run
 ```
 
 In Visual Studio, open `ApexPost.Mobile.slnx`, make `ApexPost.Branch` the startup project and choose **Windows Machine**
-or an emulator. If the app says "Can't reach the server", check that the API runs with the profile from the table.
+or an Android device. If the app says "Can't reach the server", check that the API runs with the profile from the table.
 
 ## AI usage (Week 6)
 

@@ -2,28 +2,110 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:behaviors="clr-namespace:ApexPost.Branch.Behaviors"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.ScannerPage"
+             x:Name="Page"
              x:DataType="vm:ScannerViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}"
-                         MaximumWidthRequest="{StaticResource NarrowPageWidth}"
-                         Spacing="{StaticResource SpaceMedium}">
-        <Label Text="Scanning with the camera is not available on this device. Type the tracking number instead."
-               IsVisible="{Binding IsScannerMissing, Mode=OneTime}" />
-        <Border Style="{StaticResource FieldBorder}">
-            <Entry Text="{Binding ManualNumber, Mode=TwoWay}"
-                   Placeholder="APX-12345678"
-                   Keyboard="Plain"
-                   IsSpellCheckEnabled="False"
-                   ReturnType="Done"
-                   ReturnCommand="{Binding UseNumberCommand}">
-                <Entry.Behaviors>
-                    <behaviors:TrackingNumberBehavior />
-                </Entry.Behaviors>
-            </Entry>
-        </Border>
-        <Button Text="Use number" Style="{StaticResource PrimaryButton}" Command="{Binding UseNumberCommand}" />
-        <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
-    </VerticalStackLayout>
+    <ContentPage.Resources>
+        <!-- Large and centred on a phone at arm's length; ordinary text in a desktop window. -->
+        <Style x:Key="ScanStatus" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+            <Setter Property="FontSize" Value="{OnPlatform Android=18, WinUI=14}" />
+            <Setter Property="HorizontalTextAlignment" Value="{OnPlatform Android=Center, WinUI=Start}" />
+        </Style>
+    </ContentPage.Resources>
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding StartCameraCommand}" />
+    </ContentPage.Behaviors>
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Style="{StaticResource PageContent}"
+                                 MaximumWidthRequest="{StaticResource NarrowPageWidth}"
+                                 Spacing="{StaticResource SpaceMedium}">
+                <!-- The page puts the camera behind the frame once it may run. -->
+                <Grid x:Name="CameraArea"
+                      HeightRequest="{StaticResource CameraHeight}"
+                      IsVisible="{Binding IsCameraOn, Mode=OneWay}">
+                    <Border Style="{StaticResource ScanFrame}"
+                            HeightRequest="{StaticResource ScanFrameSize}"
+                            WidthRequest="{StaticResource ScanFrameSize}"
+                            HorizontalOptions="Center"
+                            VerticalOptions="Center"
+                            InputTransparent="True" />
+                </Grid>
+                <Label Text="{Binding Status, Mode=OneWay}" Style="{StaticResource ScanStatus}" />
+                <HorizontalStackLayout IsVisible="{Binding IsForBag, Mode=OneWay}"
+                                       Spacing="{StaticResource SpaceSmall}">
+                    <Label Text="In the bag" VerticalOptions="Center" />
+                    <controls:BagCountBadge BindingContext="{Binding Bag, Mode=OneWay}" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout IsVisible="{Binding IsCameraOn, Mode=OneWay}"
+                                       Spacing="{StaticResource SpaceSmall}">
+                    <Label Text="Torch" VerticalOptions="Center" />
+                    <Switch IsToggled="{Binding IsTorchOn, Mode=TwoWay}" SemanticProperties.Description="Torch" />
+                </HorizontalStackLayout>
+                <Border Style="{StaticResource FieldBorder}">
+                    <SearchBar Text="{Binding ManualNumber, Mode=TwoWay}"
+                               Placeholder="APX-12345678"
+                               Keyboard="Plain"
+                               IsSpellCheckEnabled="False">
+                        <SearchBar.Behaviors>
+                            <!-- Not SearchCommand: it disables the field while the number is not complete. -->
+                            <toolkit:EventToCommandBehavior
+                                BindingContext="{Binding BindingContext,
+                                                         Source={x:Reference Page},
+                                                         x:DataType=ContentPage}"
+                                EventName="SearchButtonPressed"
+                                Command="{Binding UseNumberCommand}" />
+                            <behaviors:TrackingNumberBehavior />
+                        </SearchBar.Behaviors>
+                    </SearchBar>
+                </Border>
+                <Button Text="Use number" Style="{StaticResource PrimaryButton}" Command="{Binding UseNumberCommand}" />
+                <Button Text="Create shipment"
+                        IsVisible="{Binding UnknownNumber,
+                                            Mode=OneWay,
+                                            Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
+                        Command="{Binding CreateShipmentCommand}" />
+                <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- The flash covers the page for a moment: green with a tick, or red with a cross. -->
+        <Grid IsVisible="False" InputTransparent="True">
+            <Grid.Triggers>
+                <DataTrigger TargetType="Grid"
+                             Binding="{Binding Feedback, Mode=OneWay}"
+                             Value="{x:Static models:ScanFeedback.Accepted}">
+                    <Setter Property="IsVisible" Value="True" />
+                    <Setter Property="BackgroundColor" Value="{StaticResource Success}" />
+                </DataTrigger>
+                <DataTrigger TargetType="Grid"
+                             Binding="{Binding Feedback, Mode=OneWay}"
+                             Value="{x:Static models:ScanFeedback.Rejected}">
+                    <Setter Property="IsVisible" Value="True" />
+                    <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                </DataTrigger>
+            </Grid.Triggers>
+            <Label Text="✕"
+                   TextColor="{StaticResource OnBrand}"
+                   FontSize="{StaticResource FlashIconSize}"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding Feedback, Mode=OneWay}"
+                                 Value="{x:Static models:ScanFeedback.Accepted}">
+                        <Setter Property="Text" Value="✓" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+        </Grid>
+    </Grid>
 </ContentPage>

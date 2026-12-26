@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             x:Class="ApexPost.Branch.Views.Controls.BagItemRow"
+             x:DataType="models:BagItem">
+    <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource RowPadding}">
+        <VerticalStackLayout>
+            <Label Text="{Binding TrackingNumber, Mode=OneTime}" FontFamily="OpenSansSemibold" />
+            <Label Text="{Binding City, Mode=OneTime}" Style="{StaticResource CaptionLabel}" />
+        </VerticalStackLayout>
+        <controls:StatusBadge Grid.Column="1" Status="{Binding Status, Mode=OneTime}" />
+    </Grid>
+</ContentView>

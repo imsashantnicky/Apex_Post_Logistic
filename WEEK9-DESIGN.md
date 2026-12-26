@@ -97,3 +97,115 @@ label is meant for paper. It needs no permission and works the same on Windows.
   fails on Windows for this format at every size and margin tried, with "Unable to expand length of this stream
   beyond its capacity". The encoder uses only code set B, which is enough for a tracking number.
 - **Sharp bars:** the narrowest bar covers whole pixels of the screen, and there is empty space of ten bars on each side.
+
+## UC1: scanner
+
+One page, `scanner?purpose=find|intake|bag`:
+
+| Purpose | After a valid number |
+| --- | --- |
+| `find` | Asks the API. If the shipment exists, the details replace the scanner. A 404 offers **Create shipment**, with the number filled in |
+| `intake` | Returns the number to the intake page |
+| `bag` | Adds the parcel, shows the new count and stays open for the next one |
+
+- **Permission:** the page asks for the camera when it opens, and creates the camera view only after a yes. After a
+  refusal the number can still be typed.
+- **Windows:** the library has no live scanning there. The page says so and offers only the field.
+- **Same label in view:** the camera reads a label again and again. The page ignores it until it was out of view for
+  3 seconds, so one parcel is not counted as its own duplicate.
+- **Other codes:** a code that is not a tracking number is shown as text and refused.
+- **Feedback:** green with a tick or red with a cross for 0.6 seconds, with a short or a long vibration on Android.
+- **Decode time:** the first code after the page opens shows "Read in … ms", counted from the opening of the page.
+- **Handler customisation:** `HandlerCustomisations.CustomiseSearchBar` removes the native line of the SearchBar,
+  because the style `FieldBorder` already draws the outline.
+- **The bag is passed as an object** (`OpenBag`), because it exists only on this device and the scanner changes it.
+
+## UC2: receive at counter
+
+`intake?trackingNumber=…` opens from the details page. The photo, the notes and the location are optional.
+
+- **Photo:** `MediaPicker` takes it and makes it smaller with `MediaPickerOptions`. The result is copied to `intake/` in
+  the app's data folder, and its size is shown. The camera permission is asked when the button is tapped.
+- **Location:** "Mark received here" asks for the permission, then waits for one location. The page shows the
+  coordinates, the accuracy, the local time and how long it took.
+- **Settings:** the photo size, the quality, the accuracy and the timeout are all in `Services/IntakeSettings.cs`.
+- **Storage:** `Services/IntakeStore.cs` keeps all intakes in `intake/intakes.json`. It writes a second file and then
+  swaps the two, so a crash can't leave half a file. Saving also deletes photos that no intake uses.
+- **Details page:** shows the latest intake of the parcel with a thumbnail.
+- **Windows:** without a camera the user chooses an image file. The location is an estimate of Windows, which can be
+  kilometres off. If there is none, a message says why and the intake can still be saved.
+- **Test options (Debug builds only):** "Keep the original too" saves the full-size photo as well and shows both sizes.
+  "High accuracy" replaces the accuracy of the settings.
+
+## Gaps in the API
+
+| What the app has | What the API can't do | What the app does |
+| --- | --- | --- |
+| The photo of an intake | Photo upload isn't supported by the API | The photo stays on this device |
+| The intake itself: condition, notes, location | There is no endpoint for intakes | It stays in a JSON file on this device |
+| A dispatch bag | There is no endpoint for bags | It is shown in the summary and not stored |
+
+## UC3: dispatch bag
+
+The bag page opens `scanner?purpose=bag` and passes the open bag. The scanner stays open, so the clerk scans one parcel
+after another. Every number is checked in this order:
+
+| Check | Answer |
+| --- | --- |
+| Already in the bag | Refused, and counted as a duplicate for the summary |
+| The bag has reached the limit of the settings | Refused. Nothing more is added until the bag is closed |
+| Unknown to the API (404) | Refused |
+| The API can't be reached | Refused, because the parcel could not be checked |
+| None of these | Added, with its city and status |
+
+- **Feedback:** the green or red flash and the vibration of the scanner. The count is green, orange when the bag is
+  nearly full and red at the limit (`BagCountToColorConverter`).
+- **List:** a `CollectionView` grouped by city, because parcels for the same city travel together, with an `EmptyView`.
+- **Close bag:** builds a `DispatchBag` and passes it with `ShellNavigationQueryParameters`. The summary replaces the bag
+  page, because nothing can be added to a closed bag.
+
+## UC5: CSV import
+
+The page has three steps: choose a file, look at the preview, import. `samples/shipments.csv` is the example. It has 14
+rows: 4 with different mistakes, and one number that already exists in the API.
+
+- **File picker:** Android filters by type (`text/csv`, `text/comma-separated-values`), Windows by the extension `.csv`.
+  Everything else is the same on both.
+- **Reading:** `Services/ShipmentCsv.cs`, without a package. A field in quotes may contain commas. The first row must have
+  the expected column names. A weight has a decimal point, whatever the language of the device.
+- **Preview:** a grouped `CollectionView` with the valid and the invalid rows and the reason of each. The rules are those
+  of the API (`Services/ShipmentValidation.cs`), so most mistakes are found before anything is sent.
+- **Maximum:** a file with more than 200 rows (`ShipmentCsv.MaximumRows`) is refused as a whole.
+- **Import:** one row after the other through the typed client. A 400 or 409 is shown on its row, and the import
+  continues with the next one. It stops only when the user cancels, leaves the page, or the session ends.
+- **Cancel:** the row that is being sent may already exist on the server. The page says so. Importing it again is safe,
+  because the API answers 409 for a number it has.
+- **Role:** the API lets only an administrator create shipments. A courier gets "You don't have permission" on every row.
+
+## UC6: branch finder
+
+The page lists the 10 fictional branches of `Resources/Raw/branches.json`. The file is part of the app, so the list also
+works without a connection.
+
+- **Location:** asked for only when the user taps "Find the nearest branch", with the accuracy and the timeout of
+  `Services/IntakeSettings.cs`, the same as for UC2.
+- **Order:** nearest first, by `Location.CalculateDistance`. This is the distance in a straight line, not by road.
+- **Accuracy:** shown above the list. On a PC it can be several kilometres, so branches at about the same distance may be
+  in the wrong order.
+- **No location:** the page says "Location isn't available" with the reason, and shows the list in the order of the file,
+  without distances. This covers a refused permission, location switched off, and no answer in time.
+- **Details:** a tap on a branch shows its address, coordinates and distance below the list.
+
+## UC7: day report
+
+The page shows today's intakes of this device. "Today" follows the time zone of the device, although the times are stored
+in UTC.
+
+- **Summary:** the number of parcels per condition, with a photo and with a location. The list is below it.
+- **Export:** `Services/DayReportCsv.cs` writes the rows to a stream, and `FileSaver` of the Toolkit saves it. The user
+  chooses the place, so the app needs no storage permission.
+- **File:** `ApexPost-day-report-yyyyMMdd.csv` with `time,trackingNumber,condition,location,photo`. The time is local.
+  Numbers have a decimal point whatever the language of the device, so the coordinates, which have a comma between them,
+  are in quotes.
+- **Result:** the page shows the path of the file, or why it was not saved.
+- **Limit:** the API has no intakes, so parcels received on another device are not in the report.

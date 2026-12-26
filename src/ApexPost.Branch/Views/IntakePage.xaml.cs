@@ -1,3 +1,4 @@
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
@@ -9,6 +10,6 @@ public partial class IntakePage : ContentPage
     public IntakePage()
     {
         InitializeComponent();
-        BindingContext = new IntakeViewModel();
+        BindingContext = new IntakeViewModel(AppServices.Permissions, AppServices.Intakes);
     }
 }

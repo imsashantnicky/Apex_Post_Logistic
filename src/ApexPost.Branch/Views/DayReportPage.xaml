@@ -1,6 +1,93 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.DayReportPage"
+             x:Name="Page"
+             x:DataType="vm:DayReportViewModel"
              Title="Day report">
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
+    </ContentPage.Behaviors>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource FormPageWidth}"
+          RowDefinitions="Auto,Auto,*"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <Border Style="{StaticResource CardBorder}">
+            <VerticalStackLayout Spacing="{StaticResource SpaceTiny}">
+                <Label Text="{Binding Report.Day, Mode=OneWay, StringFormat='{0:dd MMM yyyy}'}"
+                       Style="{StaticResource CaptionLabel}" />
+                <Label Text="{Binding Report.Intakes.Count, Mode=OneWay, StringFormat='Parcels received: {0}'}"
+                       Style="{StaticResource TitleLabel}" />
+                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Report.Conditions, Mode=OneWay}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ConditionCount">
+                            <HorizontalStackLayout Margin="{StaticResource ActionMargin}"
+                                                   Spacing="{StaticResource SpaceTiny}">
+                                <Label Text="{Binding Condition, Mode=OneTime, StringFormat='{0}:'}" />
+                                <Label Text="{Binding Count, Mode=OneTime}" FontFamily="OpenSansSemibold" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Label Text="{Binding Report.WithPhoto, Mode=OneWay, StringFormat='With a photo: {0}'}" />
+                <Label Text="{Binding Report.WithLocation, Mode=OneWay, StringFormat='With a location: {0}'}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpaceSmall}">
+            <Button Text="Export CSV" HorizontalOptions="Start" Command="{Binding ExportCommand}" />
+            <Label Text="{Binding SavedMessage, Mode=OneWay}"
+                   IsVisible="{Binding SavedMessage,
+                                       Mode=OneWay,
+                                       Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                   IsVisible="{Binding HasError, Mode=OneWay}"
+                   Style="{StaticResource ErrorLabel}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Report.Intakes, Mode=OneWay}">
+            <CollectionView.EmptyView>
+                <Label Text="No parcels were received on this device today."
+                       Style="{StaticResource CaptionLabel}"
+                       Padding="{StaticResource EmptyViewPadding}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:IntakeRecord">
+                    <Grid ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="{StaticResource SpaceMedium}"
+                          Padding="{StaticResource RowPadding}">
+                        <Label Text="{Binding TrackingNumber, Mode=OneTime}" FontFamily="OpenSansSemibold" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ReceivedAtUtc,
+                                              Mode=OneTime,
+                                              Converter={StaticResource UtcToLocal},
+                                              StringFormat='{0:HH:mm}'}"
+                               HorizontalOptions="End" />
+                        <HorizontalStackLayout Grid.Row="1" Spacing="{StaticResource SpaceMedium}">
+                            <Label Text="{Binding Condition, Mode=OneTime}" Style="{StaticResource CaptionLabel}" />
+                            <Label Text="{Binding Location,
+                                                  Mode=OneTime,
+                                                  Converter={StaticResource CoordinatesToText}}"
+                                   Style="{StaticResource CaptionLabel}" />
+                        </HorizontalStackLayout>
+                        <Label Grid.Row="1"
+                               Grid.Column="1"
+                               Text="Photo"
+                               IsVisible="{Binding PhotoFile,
+                                                   Mode=OneTime,
+                                                   Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
+                               Style="{StaticResource CaptionLabel}"
+                               HorizontalOptions="End" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

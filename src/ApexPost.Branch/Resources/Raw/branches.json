@@ -1,0 +1,12 @@
+[
+  { "name": "ApexPost Central Delhi", "city": "Delhi", "address": "1 Sample Circle", "latitude": 28.6315, "longitude": 77.2167 },
+  { "name": "ApexPost Dwarka", "city": "Delhi", "address": "22 Example Marg", "latitude": 28.5820, "longitude": 77.0500 },
+  { "name": "ApexPost Rohini", "city": "Delhi", "address": "7 Specimen Road", "latitude": 28.7160, "longitude": 77.1130 },
+  { "name": "ApexPost Saket", "city": "Delhi", "address": "15 Demo Lane", "latitude": 28.5240, "longitude": 77.2100 },
+  { "name": "ApexPost Shahdara", "city": "Delhi", "address": "40 Test Street", "latitude": 28.6730, "longitude": 77.2890 },
+  { "name": "ApexPost Faridabad", "city": "Faridabad", "address": "3 Sample Market", "latitude": 28.4089, "longitude": 77.3178 },
+  { "name": "ApexPost Ghaziabad", "city": "Ghaziabad", "address": "18 Example Chowk", "latitude": 28.6692, "longitude": 77.4538 },
+  { "name": "ApexPost Gurugram", "city": "Gurugram", "address": "9 Demo Plaza", "latitude": 28.4595, "longitude": 77.0266 },
+  { "name": "ApexPost Noida", "city": "Noida", "address": "56 Specimen Avenue", "latitude": 28.5700, "longitude": 77.3260 },
+  { "name": "ApexPost Sonipat", "city": "Sonipat", "address": "11 Test Bazaar", "latitude": 28.9931, "longitude": 77.0151 }
+]
