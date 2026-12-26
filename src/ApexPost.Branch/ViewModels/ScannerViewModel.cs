@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
+using ApexPost.Client;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -22,7 +23,6 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private readonly PermissionService _permissions;
     private readonly Stopwatch _sinceOpened = Stopwatch.StartNew();
     private ScanPurpose _purpose;
-    private OpenBag? _bag;
     private string _lastCode = string.Empty;
     private long _lastCodeSeen;
     private string _decodeTime = string.Empty;
@@ -63,8 +63,13 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     [ObservableProperty]
     public partial string UnknownNumber { get; private set; } = string.Empty;
 
-    /// <summary>How full the bag is; empty when the scanner is not used for a bag.</summary>
-    public string BagCount => _bag is null ? string.Empty : $"{_bag.Items.Count} of {_bag.Limit} in the bag";
+    /// <summary>The bag that is being filled; null when the scanner is not used for a bag.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsForBag))]
+    public partial OpenBag? Bag { get; private set; }
+
+    /// <summary>Whether to show the count of the bag.</summary>
+    public bool IsForBag => Bag is not null;
 
     private bool HasNumber => TrackingNumber.IsValid(ManualNumber);
 
@@ -80,8 +85,7 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
 
         if (query.TryGetValue(QueryKeys.Bag, out var bag))
         {
-            _bag = (OpenBag)bag;
-            OnPropertyChanged(nameof(BagCount));
+            Bag = (OpenBag)bag;
         }
     }
 
@@ -165,55 +169,69 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private Task UseAsync(string number) => _purpose switch
     {
         ScanPurpose.Find => FindAsync(number),
-        ScanPurpose.Bag when _bag is not null => AddToBagAsync(_bag, number),
+        ScanPurpose.Bag when Bag is not null => AddToBagAsync(Bag, number),
         _ => ReturnAsync(number),
     };
 
     private async Task FindAsync(string number)
     {
-        Status = $"Looking for {number}…";
-        var exists = false;
-        await RunApiAsync(async () => exists = await ExistsAsync(number));
-        if (exists)
+        if (await LookUpAsync(number) is not null)
         {
             await FlashAsync(ScanFeedback.Accepted, $"{number} found.");
             await AppRoutes.GoToAsync($"{AppRoutes.Back}/{AppRoutes.DetailsOf(number)}");
         }
-        else if (HasError)
-        {
-            await FlashAsync(ScanFeedback.Rejected, $"{number} could not be checked.");
-        }
-        else
+        else if (!HasError)
         {
             UnknownNumber = number;
-            await FlashAsync(ScanFeedback.Rejected, $"There is no shipment {number}.");
         }
     }
 
-    private async Task<bool> ExistsAsync(string number)
+    // The scanner stays open for the next parcel. The API is asked last, because the other two answers need no call.
+    private async Task AddToBagAsync(OpenBag bag, string number)
+    {
+        if (bag.Contains(number))
+        {
+            bag.CountDuplicate();
+            await FlashAsync(ScanFeedback.Rejected, $"{number} is already in the bag.");
+        }
+        else if (bag.IsFull)
+        {
+            await FlashAsync(ScanFeedback.Rejected, $"The bag is full. {number} was not added. Close the bag first.");
+        }
+        else if (await LookUpAsync(number) is { } shipment)
+        {
+            bag.Items.Add(new BagItem(number, shipment.Recipient.City, shipment.Status));
+            ManualNumber = string.Empty;
+            await FlashAsync(ScanFeedback.Accepted, $"{number} added.");
+        }
+    }
+
+    // Asks the API for the shipment. Without one it has already told the user why.
+    private async Task<ShipmentResponse?> LookUpAsync(string number)
+    {
+        Status = $"Looking for {number}…";
+        ShipmentResponse? shipment = null;
+        await RunApiAsync(async () => shipment = await FindShipmentAsync(number));
+        if (shipment is null)
+        {
+            await FlashAsync(
+                ScanFeedback.Rejected,
+                HasError ? $"{number} could not be checked." : $"There is no shipment {number}.");
+        }
+
+        return shipment;
+    }
+
+    private async Task<ShipmentResponse?> FindShipmentAsync(string number)
     {
         try
         {
-            await _data.GetShipmentAsync(number);
-            return true;
+            return await _data.GetShipmentAsync(number);
         }
         catch (ApexApiException exception) when (exception.Error.Kind == ApiErrorKind.NotFound)
         {
-            return false;
+            return null;
         }
-    }
-
-    // The scanner stays open for the next parcel.
-    private Task AddToBagAsync(OpenBag bag, string number)
-    {
-        if (!bag.TryAdd(number))
-        {
-            return FlashAsync(ScanFeedback.Rejected, $"{number} is already in the bag.");
-        }
-
-        ManualNumber = string.Empty;
-        OnPropertyChanged(nameof(BagCount));
-        return FlashAsync(ScanFeedback.Accepted, $"{number} added.");
     }
 
     // Gives the number to the page below.

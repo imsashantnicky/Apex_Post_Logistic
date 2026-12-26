@@ -1,17 +1,34 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.BagSummaryPage"
              x:DataType="vm:BagSummaryViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}"
-                         MaximumWidthRequest="{StaticResource FormPageWidth}"
-                         Spacing="{StaticResource SpaceMedium}">
-        <Label Text="{Binding Bag.Items.Count, Mode=OneWay, StringFormat='{0} parcels'}"
-               Style="{StaticResource TitleLabel}" />
-        <Label Text="{Binding Bag.StartedAt, Mode=OneWay, StringFormat='Started {0:dd MMM yyyy HH:mm:ss}'}" />
-        <Label Text="{Binding Bag.ClosedAt, Mode=OneWay, StringFormat='Closed {0:dd MMM yyyy HH:mm:ss}'}" />
-        <Label Text="{Binding Bag.DuplicatesRejected, Mode=OneWay, StringFormat='{0} duplicates rejected'}" />
-    </VerticalStackLayout>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource FormPageWidth}"
+          RowDefinitions="Auto,*"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <Border Style="{StaticResource CardBorder}">
+            <VerticalStackLayout Spacing="{StaticResource SpaceTiny}">
+                <Label Text="{Binding Bag.Items.Count, Mode=OneWay, StringFormat='Parcels: {0}'}"
+                       Style="{StaticResource TitleLabel}" />
+                <Label Text="{Binding Bag.DuplicatesRejected, Mode=OneWay, StringFormat='Duplicates rejected: {0}'}" />
+                <Label Text="{Binding Bag.Duration, Mode=OneWay, StringFormat='Duration: {0:hh\\:mm\\:ss}'}" />
+                <Label Text="{Binding Bag.StartedAt, Mode=OneWay, StringFormat='Started: {0:dd MMM yyyy HH:mm:ss}'}"
+                       Style="{StaticResource CaptionLabel}" />
+                <Label Text="{Binding Bag.ClosedAt, Mode=OneWay, StringFormat='Closed: {0:dd MMM yyyy HH:mm:ss}'}"
+                       Style="{StaticResource CaptionLabel}" />
+            </VerticalStackLayout>
+        </Border>
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Bag.Items, Mode=OneWay}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BagItem">
+                    <controls:BagItemRow />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

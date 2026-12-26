@@ -11,26 +11,21 @@ public sealed class OpenBag(int limit)
     private readonly DateTimeOffset _startedAt = DateTimeOffset.Now;
     private int _duplicatesRejected;
 
-    /// <summary>The tracking numbers in the order they were added.</summary>
-    public ObservableCollection<string> Items { get; } = [];
+    /// <summary>The parcels in the order they were added.</summary>
+    public ObservableCollection<BagItem> Items { get; } = [];
 
     /// <summary>How many parcels fit in the bag.</summary>
     public int Limit { get; } = limit;
 
-    /// <summary>Adds a parcel, or counts it as a duplicate.</summary>
-    /// <param name="trackingNumber">The parcel.</param>
-    /// <returns>False when it was already in the bag.</returns>
-    public bool TryAdd(string trackingNumber)
-    {
-        if (Items.Contains(trackingNumber))
-        {
-            _duplicatesRejected++;
-            return false;
-        }
+    /// <summary>Whether no parcel fits any more.</summary>
+    public bool IsFull => Items.Count >= Limit;
 
-        Items.Add(trackingNumber);
-        return true;
-    }
+    /// <summary>Whether a parcel is already in the bag.</summary>
+    /// <param name="trackingNumber">The parcel.</param>
+    public bool Contains(string trackingNumber) => Items.Any(item => item.TrackingNumber == trackingNumber);
+
+    /// <summary>Counts a refused duplicate for the summary.</summary>
+    public void CountDuplicate() => _duplicatesRejected++;
 
     /// <summary>What the summary page shows.</summary>
     public DispatchBag Close() => new([.. Items], _startedAt, DateTimeOffset.Now, _duplicatesRejected);

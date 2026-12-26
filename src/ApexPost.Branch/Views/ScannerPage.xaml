@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:behaviors="clr-namespace:ApexPost.Branch.Behaviors"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:models="clr-namespace:ApexPost.Branch.Models"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
@@ -39,12 +40,11 @@
                             InputTransparent="True" />
                 </Grid>
                 <Label Text="{Binding Status, Mode=OneWay}" Style="{StaticResource ScanStatus}" />
-                <Label Text="{Binding BagCount, Mode=OneWay}"
-                       IsVisible="{Binding BagCount,
-                                           Mode=OneWay,
-                                           Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
-                       Style="{StaticResource TitleLabel}"
-                       HorizontalOptions="Center" />
+                <HorizontalStackLayout IsVisible="{Binding IsForBag, Mode=OneWay}"
+                                       Spacing="{StaticResource SpaceSmall}">
+                    <Label Text="In the bag" VerticalOptions="Center" />
+                    <controls:BagCountBadge BindingContext="{Binding Bag, Mode=OneWay}" />
+                </HorizontalStackLayout>
                 <HorizontalStackLayout IsVisible="{Binding IsCameraOn, Mode=OneWay}"
                                        Spacing="{StaticResource SpaceSmall}">
                     <Label Text="Torch" VerticalOptions="Center" />
