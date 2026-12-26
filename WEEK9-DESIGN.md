@@ -2,6 +2,45 @@
 
 Week 9 extends the branch app of [MAUI-DESIGN.md](MAUI-DESIGN.md).
 
+## Routes
+
+`AppRoutes.cs` holds every route and builds the URIs, and `AppShell` registers the pages. The first four pages are in the
+flyout; the others open on top of them.
+
+| Route | Page | Parameters | Who navigates there |
+| --- | --- | --- | --- |
+| `dashboard` | DashboardPage | None | Flyout, bottom bar; first page after sign-in |
+| `shipments` | ShipmentsPage | None | Flyout, bottom bar, dashboard; the form of `newshipment` after Cancel |
+| `newshipment` | ShipmentEditPage | None | Flyout, dashboard |
+| `settings` | SettingsPage | None | Flyout, bottom bar, dashboard |
+| `shipment-details` | ShipmentDetailsPage | `trackingNumber` | Shipments list, scanner (`find`), form after a new shipment |
+| `shipment-edit` | ShipmentEditPage | `trackingNumber`, `mode=create` | Details (Edit), shipments list (new), scanner (unknown number) |
+| `scanner` | ScannerPage | `purpose`; for `bag` also the object `Bag` | Bottom bar (`find`), intake (`intake`), dispatch bag (`bag`) |
+| `intake` | IntakePage | `trackingNumber` | Details; the scanner returns to it with `ScannedValue` |
+| `dispatch-bag` | DispatchBagPage | None | Dashboard |
+| `bag-summary` | BagSummaryPage | The object `Bag` | Dispatch bag (Close bag) |
+| `label` | LabelPage | `trackingNumber` | Details |
+| `csv-import` | CsvImportPage | None | Dashboard |
+| `branch-finder` | BranchFinderPage | None | Dashboard |
+| `day-report` | DayReportPage | None | Dashboard |
+
+A route such as `../shipment-details?…` replaces the current page, so Back does not lead to a scanner or form that is done.
+
+## Passing parameters and objects
+
+- **A number goes in the URI.** The page loads the rest from the API, so it never shows an old copy.
+- **An object goes in `ShellNavigationQueryParameters`.** Shell hands it over once and then forgets it. This is used where
+  there is no id to load by: the open bag (dispatch bag to scanner), the closed bag (dispatch bag to summary) and the
+  scanned number on its way back to the page below.
+- **The receiver** is the view model, through `IQueryAttributable`. The names are constants in `QueryKeys.cs`.
+
+```csharp
+// DispatchBagViewModel: the summary gets the object itself.
+AppRoutes.GoToAsync(
+    $"{AppRoutes.Back}/{AppRoutes.BagSummary}",
+    new ShellNavigationQueryParameters { [QueryKeys.Bag] = Bag.Close() });
+```
+
 ## Toolkit migration: before and after
 
 All view models use the source generators of CommunityToolkit.Mvvm. The hand-written `ObservableObject`,
@@ -59,6 +98,40 @@ What to know about the new version:
 - **Computed properties** use `[NotifyPropertyChangedFor]`: `HasError` follows `ErrorMessage`, and `PageText`,
   `CanGoPrevious` and `CanGoNext` follow the last answer of the API.
 
+## Converters and behaviors
+
+| Converter | Turns | Into | Used on |
+| --- | --- | --- | --- |
+| `UtcToLocalConverter` | A UTC time of the API or an intake | The time on this device | Shipments, details, intake, day report |
+| `PhotoPathToImageSourceConverter` | The path of a photo | The image, or a placeholder without a file | Intake, details |
+| `CoordinatesToTextConverter` | A location | `28.6315° N, 77.2167° E` | Intake, details, branch finder, day report |
+| `MetresToDistanceConverter` | Metres | `850 m` or `2.4 km` | Intake, branch finder |
+| `CsvRowStateToColorConverter` | The state of a CSV row | A colour | CSV import |
+| `BagCountToColorConverter` | The count and the limit of a bag | Green, orange or red | Dispatch bag, scanner |
+| `StatusToColorConverter`, `StatusToTextConverter` | A shipment status | The colour and the words of the badge | Weeks 7–8 |
+| `InvertedBoolConverter`, `IsStringNotNullOrWhiteSpaceConverter` | A bool, a text | A bool | From the Toolkit; they replace two own converters |
+
+| Behavior | What it does | Used on |
+| --- | --- | --- |
+| `TrackingNumberBehavior` | Makes letters upper case, leaves out what doesn't fit `APX-` and 8 digits, marks an incomplete number | Scanner, form |
+| `NumericRangeBehavior` | Marks a number outside the range | Weight in the form, bag limit in the settings |
+| `EventToCommandBehavior` (Toolkit) | Runs a command for an event without code-behind | `Appearing`, `Disappearing`, `SelectionChanged`, `SearchButtonPressed` |
+
+The two own behaviors share `EntryRuleBehavior`. It sets the visual state `Valid` or `Invalid` on the border around the
+field, and the style `FieldBorder` draws it.
+
+## Theme system
+
+- **Two dictionaries,** `LightTheme.xaml` and `DarkTheme.xaml`, have the same keys with different colours. Styles read
+  them with `DynamicResource`, so every open page changes at once when the dictionary is swapped.
+- **`Services/ThemeService.cs`** swaps them and also sets `UserAppTheme`, which changes the native controls and every
+  `AppThemeBinding`.
+- **Light, Dark or System** is chosen on the settings page and saved with `Preferences`. With System, the service listens to
+  `RequestedThemeChanged` and follows the device while the app is open.
+- **Fixed values** such as spaces, widths and corner radii are resource keys in `Styles.xaml`. Some differ per platform with
+  `OnPlatform`.
+- **The parcel label** stays black on white in both themes.
+
 ## Permissions and device capabilities
 
 The app asks for a permission when a feature needs it, never at start-up. `Services/PermissionService.cs` does it in one
@@ -77,6 +150,19 @@ place:
 - **Windows capabilities.** `Package.appxmanifest` declares `webcam` and `location`, but only a packaged (MSIX) app is
   held to them. This app is unpackaged (`WindowsPackageType=None`), so Windows doesn't enforce them. The privacy settings
   of Windows decide instead.
+
+What each use case asks for, and what happens without it:
+
+| Use case | Permission and moment | After a refusal | On Windows |
+| --- | --- | --- | --- |
+| UC1 scanner | Camera, when the page opens | The number is typed | No live scanning; the number is typed |
+| UC2 photo | Camera, on Take photo | The intake is saved without a photo | An image file is chosen when there is no camera |
+| UC2 location | Location, on Mark received here | The intake is saved without a location | An estimate, or a message with the reason |
+| UC3 dispatch bag | Camera, when the scanner opens | The numbers are typed | The numbers are typed |
+| UC4 label | None | – | The same |
+| UC5 CSV import | None; the user chooses the file | – | The same, with the file dialog of Windows |
+| UC6 branch finder | Location, on Find the nearest branch | The list without distances | An estimate, or the list without distances |
+| UC7 day report | None; the user chooses the place | – | The same, with the save dialog of Windows |
 
 `Services/DeviceCapabilities.cs` tells what the device has:
 
@@ -144,6 +230,9 @@ One page, `scanner?purpose=find|intake|bag`:
 | The photo of an intake | Photo upload isn't supported by the API | The photo stays on this device |
 | The intake itself: condition, notes, location | There is no endpoint for intakes | It stays in a JSON file on this device |
 | A dispatch bag | There is no endpoint for bags | It is shown in the summary and not stored |
+| The branches | There is no endpoint for branches | The app has a fixed list, `Resources/Raw/branches.json` |
+| The day report | Intakes are unknown to the API | It covers only the intakes of this device |
+| Many shipments from one file | A shipment can be created only one at a time | The import sends one request per row |
 
 ## UC3: dispatch bag
 
