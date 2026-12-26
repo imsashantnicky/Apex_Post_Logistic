@@ -181,3 +181,17 @@ rows: 4 with different mistakes, and one number that already exists in the API.
 - **Cancel:** the row that is being sent may already exist on the server. The page says so. Importing it again is safe,
   because the API answers 409 for a number it has.
 - **Role:** the API lets only an administrator create shipments. A courier gets "You don't have permission" on every row.
+
+## UC6: branch finder
+
+The page lists the 10 fictional branches of `Resources/Raw/branches.json`. The file is part of the app, so the list also
+works without a connection.
+
+- **Location:** asked for only when the user taps "Find the nearest branch", with the accuracy and the timeout of
+  `Services/IntakeSettings.cs`, the same as for UC2.
+- **Order:** nearest first, by `Location.CalculateDistance`. This is the distance in a straight line, not by road.
+- **Accuracy:** shown above the list. On a PC it can be several kilometres, so branches at about the same distance may be
+  in the wrong order.
+- **No location:** the page says "Location isn't available" with the reason, and shows the list in the order of the file,
+  without distances. This covers a refused permission, location switched off, and no answer in time.
+- **Details:** a tap on a branch shows its address, coordinates and distance below the list.
