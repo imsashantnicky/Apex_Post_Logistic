@@ -9,6 +9,8 @@
     <VerticalStackLayout Style="{StaticResource PageContent}"
                          MaximumWidthRequest="{StaticResource NarrowPageWidth}"
                          Spacing="{StaticResource SpaceMedium}">
+        <Label Text="Scanning with the camera is not available on this device. Type the tracking number instead."
+               IsVisible="{Binding IsScannerMissing, Mode=OneTime}" />
         <Border Style="{StaticResource FieldBorder}">
             <Entry Text="{Binding ManualNumber, Mode=TwoWay}"
                    Placeholder="APX-12345678"

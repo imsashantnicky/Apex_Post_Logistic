@@ -1,4 +1,5 @@
 using ApexPost.Branch.Models;
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,6 +18,9 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UseNumberCommand))]
     public partial string ManualNumber { get; set; } = string.Empty;
+
+    /// <summary>Whether this device can only type the number.</summary>
+    public bool IsScannerMissing { get; } = !DeviceCapabilities.HasCameraScanner;
 
     private bool HasNumber => TrackingNumber.IsValid(ManualNumber);
 
