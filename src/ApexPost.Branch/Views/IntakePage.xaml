@@ -1,27 +1,99 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:ApexPost.Branch"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.IntakePage"
+             x:Name="Page"
              x:DataType="vm:IntakeViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}"
-                         MaximumWidthRequest="{StaticResource FormPageWidth}"
-                         Spacing="{StaticResource SpaceMedium}">
-        <Label Text="{Binding TrackingNumber, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
-        <Button Text="Scan parcel" HorizontalOptions="Start" Command="{Binding ScanCommand}" />
-        <Image Source="{Binding PhotoPath, Mode=OneWay, Converter={StaticResource PhotoPathToImageSource}}"
-               HeightRequest="{StaticResource PhotoHeight}"
-               HorizontalOptions="Start"
-               SemanticProperties.Description="Photo of the parcel" />
-        <Label Text="Condition" />
-        <Picker ItemsSource="{Binding Conditions, Mode=OneWay}"
-                SelectedItem="{Binding Condition, Mode=TwoWay}"
-                SemanticProperties.Description="Condition" />
-        <Label Text="Notes (optional)" />
-        <Border Style="{StaticResource FieldBorder}">
-            <Entry Text="{Binding Notes, Mode=TwoWay}" Placeholder="For example: tape is loose" />
-        </Border>
-        <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
-    </VerticalStackLayout>
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding FindCameraCommand}" />
+    </ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageContent}"
+                             MaximumWidthRequest="{StaticResource FormPageWidth}"
+                             Spacing="{StaticResource SpaceMedium}">
+            <Label Text="{Binding TrackingNumber, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
+            <Button Text="Scan parcel" HorizontalOptions="Start" Command="{Binding ScanCommand}" />
+
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="{StaticResource SpaceMedium}">
+                    <Image Source="{Binding PhotoPath, Mode=OneWay, Converter={StaticResource PhotoPathToImageSource}}"
+                           HeightRequest="{StaticResource PhotoHeight}"
+                           HorizontalOptions="Start"
+                           SemanticProperties.Description="Photo of the parcel" />
+                    <Label Text="{Binding PhotoSize, Mode=OneWay}"
+                           IsVisible="{Binding PhotoSize,
+                                               Mode=OneWay,
+                                               Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
+                    <Label Text="There is no camera on this device. Choose an image file instead."
+                           IsVisible="{Binding IsCameraMissing, Mode=OneWay}"
+                           Style="{StaticResource CaptionLabel}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button Text="{Binding PhotoButtonText, Mode=OneWay}"
+                                Margin="{StaticResource ActionMargin}"
+                                Command="{Binding GetPhotoCommand}" />
+                        <Button Text="Remove photo"
+                                Margin="{StaticResource ActionMargin}"
+                                Command="{Binding RemovePhotoCommand}" />
+                    </FlexLayout>
+                    <HorizontalStackLayout IsVisible="{x:Static app:DebugActions.AreVisible}"
+                                           Spacing="{StaticResource SpaceSmall}">
+                        <Switch IsToggled="{Binding KeepOriginal, Mode=TwoWay}"
+                                SemanticProperties.Description="Keep the original too" />
+                        <Label Text="Keep the original too (test)" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Condition" />
+            <Picker ItemsSource="{Binding Conditions, Mode=OneWay}"
+                    SelectedItem="{Binding Condition, Mode=TwoWay}"
+                    SemanticProperties.Description="Condition" />
+            <Label Text="Notes (optional)" />
+            <Border Style="{StaticResource FieldBorder}">
+                <Entry Text="{Binding Notes, Mode=TwoWay}" Placeholder="For example: tape is loose" />
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="{StaticResource SpaceMedium}">
+                    <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}">
+                        <Button Text="Mark received here" Command="{Binding MarkReceivedCommand}" />
+                        <ActivityIndicator IsRunning="{Binding MarkReceivedCommand.IsRunning, Mode=OneWay}"
+                                           HeightRequest="{StaticResource IndicatorSize}" />
+                    </HorizontalStackLayout>
+                    <VerticalStackLayout IsVisible="{Binding HasLocation, Mode=OneWay}">
+                        <Label Text="{Binding Location, Mode=OneWay, Converter={StaticResource CoordinatesToText}}" />
+                        <Label Text="{Binding Location.Accuracy,
+                                              Mode=OneWay,
+                                              Converter={StaticResource MetresToDistance},
+                                              StringFormat='Accurate to {0}'}" />
+                        <Label Text="{Binding LocatedAtUtc,
+                                              Mode=OneWay,
+                                              Converter={StaticResource UtcToLocal},
+                                              StringFormat='{0:dd MMM yyyy HH:mm:ss}'}" />
+                    </VerticalStackLayout>
+                    <Label Text="{Binding LocationStatus, Mode=OneWay}"
+                           IsVisible="{Binding LocationStatus,
+                                               Mode=OneWay,
+                                               Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
+                           Style="{StaticResource CaptionLabel}" />
+                    <HorizontalStackLayout IsVisible="{x:Static app:DebugActions.AreVisible}"
+                                           Spacing="{StaticResource SpaceSmall}">
+                        <Switch IsToggled="{Binding UseHighAccuracy, Mode=TwoWay}"
+                                SemanticProperties.Description="High accuracy" />
+                        <Label Text="High accuracy (test)" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+            <Button Text="Save intake" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

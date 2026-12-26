@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using ApexPost.Client;
@@ -12,22 +13,37 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
 {
     private readonly IShipmentDataService _data;
     private readonly IDialogService _dialogs;
+    private readonly IntakeStore _intakes;
     private string _trackingNumber = string.Empty;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
-    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs)
+    /// <param name="intakes">The intakes on this device.</param>
+    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs, IntakeStore intakes)
     {
         _data = data;
         _dialogs = dialogs;
+        _intakes = intakes;
     }
 
     /// <summary>The shipment as last loaded; null until the API has answered.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverview))]
-    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand), nameof(ReceiveCommand), nameof(LabelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReceiveCommand), nameof(LabelCommand))]
     public partial ShipmentResponse? Shipment { get; private set; }
+
+    /// <summary>The latest intake of this parcel on this device; null when there is none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIntake), nameof(IntakePhotoPath))]
+    public partial IntakeRecord? LatestIntake { get; private set; }
+
+    /// <summary>Whether the parcel was received on this device.</summary>
+    public bool HasIntake => LatestIntake is not null;
+
+    /// <summary>Where the photo of the latest intake is; null without a photo.</summary>
+    public string? IntakePhotoPath => IntakeStore.PathOf(LatestIntake?.PhotoFile);
 
     /// <summary>The scans, oldest first.</summary>
     public ObservableCollection<ScanResponse> Scans { get; } = [];
@@ -64,6 +80,8 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
         {
             Scans.Add(scan);
         }
+
+        LatestIntake = await _intakes.GetLatestAsync(_trackingNumber);
     });
 
     [RelayCommand]

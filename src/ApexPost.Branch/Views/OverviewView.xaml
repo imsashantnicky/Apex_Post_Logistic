@@ -6,47 +6,82 @@
              x:Class="ApexPost.Branch.Views.OverviewView"
              x:DataType="vm:ShipmentDetailsViewModel">
     <ScrollView>
-        <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
-            <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="{StaticResource SpaceMedium}"
-                  RowSpacing="{StaticResource SpaceLarge}">
-                <Label Text="Status" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <controls:StatusBadge Grid.Column="1" Status="{Binding Shipment.Status, Mode=OneWay}" />
+        <VerticalStackLayout Spacing="{StaticResource SpaceMedium}">
+            <Border Style="{StaticResource CardBorder}">
+                <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="{StaticResource SpaceMedium}"
+                      RowSpacing="{StaticResource SpaceLarge}">
+                    <Label Text="Status" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <controls:StatusBadge Grid.Column="1" Status="{Binding Shipment.Status, Mode=OneWay}" />
 
-                <Label Grid.Row="1" Text="Recipient" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Shipment.Recipient.Name, Mode=OneWay}" />
+                    <Label Grid.Row="1"
+                           Text="Recipient"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <Label Grid.Row="1" Grid.Column="1" Text="{Binding Shipment.Recipient.Name, Mode=OneWay}" />
 
-                <Label Grid.Row="2" Text="Phone" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="2" Grid.Column="1" Text="{Binding Shipment.Recipient.Phone, Mode=OneWay}" />
+                    <Label Grid.Row="2" Text="Phone" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Row="2" Grid.Column="1" Text="{Binding Shipment.Recipient.Phone, Mode=OneWay}" />
 
-                <Label Grid.Row="3" Text="Address" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="3" Grid.Column="1" Text="{Binding Shipment.Recipient.Address, Mode=OneWay}" />
+                    <Label Grid.Row="3" Text="Address" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Row="3" Grid.Column="1" Text="{Binding Shipment.Recipient.Address, Mode=OneWay}" />
 
-                <Label Grid.Row="4" Text="City" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="4" Grid.Column="1" Text="{Binding Shipment.Recipient.City, Mode=OneWay}" />
+                    <Label Grid.Row="4" Text="City" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Row="4" Grid.Column="1" Text="{Binding Shipment.Recipient.City, Mode=OneWay}" />
 
-                <Label Grid.Row="5" Text="Weight" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="5"
-                       Grid.Column="1"
-                       Text="{Binding Shipment.WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}" />
+                    <Label Grid.Row="5" Text="Weight" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Row="5"
+                           Grid.Column="1"
+                           Text="{Binding Shipment.WeightKg, Mode=OneWay, StringFormat='{0:F2} kg'}" />
 
-                <Label Grid.Row="6" Text="Latest scan" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="6"
-                       Grid.Column="1"
-                       Text="{Binding Shipment.LatestScan.Location,
-                                      Mode=OneWay,
-                                      TargetNullValue=None,
-                                      FallbackValue=None}" />
+                    <Label Grid.Row="6"
+                           Text="Latest scan"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <Label Grid.Row="6"
+                           Grid.Column="1"
+                           Text="{Binding Shipment.LatestScan.Location,
+                                          Mode=OneWay,
+                                          TargetNullValue=None,
+                                          FallbackValue=None}" />
 
-                <Label Grid.Row="7" Text="Created" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                <Label Grid.Row="7"
-                       Grid.Column="1"
-                       Text="{Binding Shipment.CreatedAtUtc,
-                                      Mode=OneWay,
-                                      Converter={StaticResource UtcToLocal},
-                                      StringFormat='{0:dd MMM yyyy HH:mm}'}" />
-            </Grid>
-        </Border>
+                    <Label Grid.Row="7" Text="Created" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Label Grid.Row="7"
+                           Grid.Column="1"
+                           Text="{Binding Shipment.CreatedAtUtc,
+                                          Mode=OneWay,
+                                          Converter={StaticResource UtcToLocal},
+                                          StringFormat='{0:dd MMM yyyy HH:mm}'}" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" IsVisible="{Binding HasIntake, Mode=OneWay}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource SpaceLarge}">
+                    <Image Source="{Binding IntakePhotoPath,
+                                            Mode=OneWay,
+                                            Converter={StaticResource PhotoPathToImageSource}}"
+                           HeightRequest="{StaticResource ThumbnailSize}"
+                           WidthRequest="{StaticResource ThumbnailSize}"
+                           VerticalOptions="Start"
+                           SemanticProperties.Description="Photo of the latest intake" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="{StaticResource SpaceTiny}">
+                        <Label Text="{Binding LatestIntake.ReceivedAtUtc,
+                                              Mode=OneWay,
+                                              Converter={StaticResource UtcToLocal},
+                                              StringFormat='Received {0:dd MMM yyyy HH:mm}'}" />
+                        <Label Text="{Binding LatestIntake.Condition, Mode=OneWay, StringFormat='Condition: {0}'}" />
+                        <Label Text="{Binding LatestIntake.Notes, Mode=OneWay}"
+                               IsVisible="{Binding LatestIntake.Notes,
+                                                   Mode=OneWay,
+                                                   Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
+                        <Label Text="{Binding LatestIntake.Location,
+                                              Mode=OneWay,
+                                              Converter={StaticResource CoordinatesToText}}"
+                               Style="{StaticResource CaptionLabel}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
     </ScrollView>
 </ContentView>
