@@ -97,3 +97,25 @@ label is meant for paper. It needs no permission and works the same on Windows.
   fails on Windows for this format at every size and margin tried, with "Unable to expand length of this stream
   beyond its capacity". The encoder uses only code set B, which is enough for a tracking number.
 - **Sharp bars:** the narrowest bar covers whole pixels of the screen, and there is empty space of ten bars on each side.
+
+## UC1: scanner
+
+One page, `scanner?purpose=find|intake|bag`:
+
+| Purpose | After a valid number |
+| --- | --- |
+| `find` | Asks the API. If the shipment exists, the details replace the scanner. A 404 offers **Create shipment**, with the number filled in |
+| `intake` | Returns the number to the intake page |
+| `bag` | Adds the parcel, shows the new count and stays open for the next one |
+
+- **Permission:** the page asks for the camera when it opens, and creates the camera view only after a yes. After a
+  refusal the number can still be typed.
+- **Windows:** the library has no live scanning there. The page says so and offers only the field.
+- **Same label in view:** the camera reads a label again and again. The page ignores it until it was out of view for
+  3 seconds, so one parcel is not counted as its own duplicate.
+- **Other codes:** a code that is not a tracking number is shown as text and refused.
+- **Feedback:** green with a tick or red with a cross for 0.6 seconds, with a short or a long vibration on Android.
+- **Decode time:** the first code after the page opens shows "Read in … ms", counted from the opening of the page.
+- **Handler customisation:** `HandlerCustomisations.CustomiseSearchBar` removes the native line of the SearchBar,
+  because the style `FieldBorder` already draws the outline.
+- **The bag is passed as an object** (`OpenBag`), because it exists only on this device and the scanner changes it.
