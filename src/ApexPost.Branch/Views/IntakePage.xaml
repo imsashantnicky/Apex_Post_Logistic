@@ -8,6 +8,10 @@
     <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="12">
         <Label Text="{Binding TrackingNumber, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
         <Button Text="Scan parcel" HorizontalOptions="Start" Command="{Binding ScanCommand}" />
+        <Image Source="{Binding PhotoPath, Mode=OneWay, Converter={StaticResource PhotoPathToImageSource}}"
+               HeightRequest="180"
+               HorizontalOptions="Start"
+               SemanticProperties.Description="Photo of the parcel" />
         <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
     </VerticalStackLayout>
 </ContentPage>

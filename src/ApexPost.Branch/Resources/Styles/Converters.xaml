@@ -6,6 +6,11 @@
 
     <converters:StatusToColorConverter x:Key="StatusToColor" />
     <converters:StatusToTextConverter x:Key="StatusToText" />
+    <converters:PhotoPathToImageSourceConverter x:Key="PhotoPathToImageSource" />
+    <converters:CoordinatesToTextConverter x:Key="CoordinatesToText" />
+    <converters:MetresToDistanceConverter x:Key="MetresToDistance" />
+    <converters:CsvRowStateToColorConverter x:Key="CsvRowStateToColor" />
+    <converters:BagCountToColorConverter x:Key="BagCountToColor" />
     <converters:InverseBoolConverter x:Key="InverseBool" />
     <converters:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBool" />
 

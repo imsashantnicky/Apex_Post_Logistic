@@ -15,4 +15,10 @@
     <Color x:Key="StatusDelivered">#1B7F4B</Color>
     <Color x:Key="StatusFailed">#B3261E</Color>
 
+    <!-- How something went: a row of a CSV file, or the space left in a bag. White text is readable on all. -->
+    <Color x:Key="Success">#1B7F4B</Color>
+    <Color x:Key="Warning">#B45309</Color>
+    <Color x:Key="Danger">#B3261E</Color>
+    <Color x:Key="Neutral">#5B697C</Color>
+
 </ResourceDictionary>

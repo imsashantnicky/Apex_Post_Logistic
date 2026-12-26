@@ -15,6 +15,10 @@ public sealed partial class IntakeViewModel : ViewModelBase, IQueryAttributable
     [ObservableProperty]
     public partial string TrackingNumber { get; private set; } = string.Empty;
 
+    /// <summary>Where the photo of the parcel is on this device; null without a photo.</summary>
+    [ObservableProperty]
+    public partial string? PhotoPath { get; private set; }
+
     /// <summary>Receives the number from the URI, or from the scanner when it returns.</summary>
     /// <param name="query">The query parameters.</param>
     public void ApplyQueryAttributes(IDictionary<string, object> query)
