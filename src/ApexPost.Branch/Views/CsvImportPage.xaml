@@ -1,6 +1,83 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.CsvImportPage"
-             Title="CSV import">
+             x:Name="Page"
+             x:DataType="vm:CsvImportViewModel"
+             Title="{Binding Title, Mode=OneWay}">
+    <ContentPage.Behaviors>
+        <!-- Nobody can see the results after leaving the page, so the import stops. -->
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Disappearing"
+            Command="{Binding ImportCancelCommand}" />
+    </ContentPage.Behaviors>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource ListPageWidth}"
+          RowDefinitions="Auto,Auto,Auto,Auto,*"
+          RowSpacing="{StaticResource SpaceSmall}">
+        <FlexLayout Wrap="Wrap">
+            <Button Text="Choose file"
+                    Margin="{StaticResource ActionMargin}"
+                    Command="{Binding ChooseFileCommand}" />
+            <Button Text="Import"
+                    Style="{StaticResource PrimaryButton}"
+                    Margin="{StaticResource ActionMargin}"
+                    Command="{Binding ImportCommand}" />
+            <Button Text="Cancel"
+                    Margin="{StaticResource ActionMargin}"
+                    Command="{Binding ImportCancelCommand}" />
+        </FlexLayout>
+        <Label Grid.Row="1" Text="{Binding Status, Mode=OneWay}" />
+        <ProgressBar Grid.Row="2"
+                     Progress="{Binding Progress, Mode=OneWay}"
+                     SemanticProperties.Description="Progress of the import" />
+        <Label Grid.Row="3" Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+        <CollectionView Grid.Row="4" IsGrouped="True" ItemsSource="{Binding Groups, Mode=OneWay}">
+            <CollectionView.EmptyView>
+                <Label Text="{Binding MaximumRowsText, Mode=OneTime}"
+                       Style="{StaticResource CaptionLabel}"
+                       Padding="{StaticResource EmptyViewPadding}" />
+            </CollectionView.EmptyView>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="models:CsvRowGroup">
+                    <Label Text="{Binding Title, Mode=OneTime}"
+                           FontFamily="OpenSansSemibold"
+                           Padding="{StaticResource RowPadding}" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:CsvRow">
+                    <Grid ColumnDefinitions="*,Auto"
+                          ColumnSpacing="{StaticResource SpaceMedium}"
+                          Padding="{StaticResource RowPadding}">
+                        <VerticalStackLayout>
+                            <Label>
+                                <Label.Text>
+                                    <MultiBinding StringFormat="Row {0}: {1} {2}">
+                                        <Binding Path="Number" Mode="OneTime" />
+                                        <Binding Path="Request.TrackingNumber" Mode="OneTime" />
+                                        <Binding Path="Request.Recipient.Name" Mode="OneTime" />
+                                    </MultiBinding>
+                                </Label.Text>
+                            </Label>
+                            <Label Text="{Binding Reason, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1"
+                                BackgroundColor="{Binding State,
+                                                          Mode=OneWay,
+                                                          Converter={StaticResource CsvRowStateToColor}}"
+                                Padding="{StaticResource BadgePadding}"
+                                StrokeThickness="0"
+                                VerticalOptions="Center">
+                            <Label Text="{Binding State, Mode=OneWay}" TextColor="{StaticResource OnBrand}" />
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>
