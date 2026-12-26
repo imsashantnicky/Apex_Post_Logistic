@@ -53,7 +53,7 @@
                 Value="{Binding Text,
                                 x:DataType=Label,
                                 Source={RelativeSource Self},
-                                Converter={StaticResource StringNotEmptyToBool}}" />
+                                Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
     </Style>
 
     <!-- The label in the left column of a form, level with the text of a one-line input. -->

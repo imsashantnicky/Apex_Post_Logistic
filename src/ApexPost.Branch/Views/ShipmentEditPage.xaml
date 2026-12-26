@@ -90,7 +90,7 @@
                     <VerticalStackLayout Grid.Row="6" Grid.Column="1">
                         <Picker ItemsSource="{Binding Statuses, Mode=OneWay}"
                                 SelectedItem="{Binding Status, Mode=TwoWay}"
-                                IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                                IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InvertedBool}}"
                                 ItemDisplayBinding="{Binding .,
                                                               x:DataType=client:ShipmentStatus,
                                                               Converter={StaticResource StatusToText}}" />
@@ -118,7 +118,7 @@
                 <Button Text="Cancel" Command="{Binding CancelCommand}" />
                 <Button Text="Delete"
                         Style="{StaticResource DangerButton}"
-                        IsVisible="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                        IsVisible="{Binding IsNew, Mode=OneWay, Converter={StaticResource InvertedBool}}"
                         Command="{Binding DeleteCommand}" />
                 <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
             </HorizontalStackLayout>

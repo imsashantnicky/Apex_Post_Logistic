@@ -30,7 +30,9 @@
                         <Label Grid.Row="2"
                                Grid.ColumnSpan="2"
                                Text="{Binding Notes, Mode=OneWay}"
-                               IsVisible="{Binding Notes, Mode=OneWay, Converter={StaticResource StringNotEmptyToBool}}"
+                               IsVisible="{Binding Notes,
+                                                   Mode=OneWay,
+                                                   Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
                                Style="{StaticResource CaptionLabel}" />
                     </Grid>
                 </Border>
