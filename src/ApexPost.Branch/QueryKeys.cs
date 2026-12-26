@@ -21,7 +21,7 @@ public static class QueryKeys
     /// <summary>As an object, from the scanner to the page below it: the purpose it was opened with.</summary>
     public const string ScannedFor = "Purpose";
 
-    /// <summary>As an object, from the dispatch bag to its summary.</summary>
+    /// <summary>As an object, from the dispatch bag to the scanner (the open bag) and to its summary (the closed one).</summary>
     public const string Bag = "Bag";
 
     /// <summary>Reads a text from a URI. Shell gives it to IQueryAttributable as it stands in the URI, still escaped.</summary>

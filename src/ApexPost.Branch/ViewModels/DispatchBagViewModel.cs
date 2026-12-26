@@ -7,54 +7,34 @@ using CommunityToolkit.Mvvm.Input;
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>Collects the parcels of one dispatch bag.</summary>
-public sealed partial class DispatchBagViewModel : ViewModelBase, IQueryAttributable
+public sealed partial class DispatchBagViewModel : ViewModelBase
 {
-    private readonly DateTimeOffset _startedAt = DateTimeOffset.Now;
-    private int _duplicatesRejected;
+    private readonly OpenBag _bag = new(AppPreferences.BagLimit);
 
     /// <summary>Creates the view model.</summary>
-    public DispatchBagViewModel() => Title = "Dispatch bag";
+    public DispatchBagViewModel()
+    {
+        Title = "Dispatch bag";
+        Items.CollectionChanged += (_, _) => CloseBagCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>The tracking numbers in the bag.</summary>
-    public ObservableCollection<string> Items { get; } = [];
+    public ObservableCollection<string> Items => _bag.Items;
 
     /// <summary>How many parcels fit in the bag.</summary>
-    public int Limit { get; } = AppPreferences.BagLimit;
+    public int Limit => _bag.Limit;
 
     private bool HasItems => Items.Count > 0;
 
-    /// <summary>Receives a number when the scanner returns.</summary>
-    /// <param name="query">The query parameters.</param>
-    public void ApplyQueryAttributes(IDictionary<string, object> query)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-        if (!query.TryGetValue(QueryKeys.ScannedValue, out var scanned))
-        {
-            return;
-        }
-
-        var number = (string)scanned;
-        if (Items.Contains(number))
-        {
-            _duplicatesRejected++;
-            ErrorMessage = $"{number} is already in the bag.";
-            return;
-        }
-
-        ErrorMessage = string.Empty;
-        Items.Add(number);
-        CloseBagCommand.NotifyCanExecuteChanged();
-    }
-
+    // The scanner gets the bag itself, so it can add parcels and count them while it stays open.
     [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task ScanAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.ScanFor(ScanPurpose.Bag)));
+    private Task ScanAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(
+        AppRoutes.ScanFor(ScanPurpose.Bag),
+        new ShellNavigationQueryParameters { [QueryKeys.Bag] = _bag }));
 
     // The bag exists only on this device, so the summary gets the object and not an id.
     [RelayCommand(CanExecute = nameof(HasItems), AllowConcurrentExecutions = false)]
     private Task CloseBagAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(
         AppRoutes.BagSummary,
-        new ShellNavigationQueryParameters
-        {
-            [QueryKeys.Bag] = new DispatchBag([.. Items], _startedAt, DateTimeOffset.Now, _duplicatesRejected),
-        }));
+        new ShellNavigationQueryParameters { [QueryKeys.Bag] = _bag.Close() }));
 }
