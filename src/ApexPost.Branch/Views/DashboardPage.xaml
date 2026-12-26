@@ -18,7 +18,9 @@
     </ContentPage.Behaviors>
     <Grid>
         <ScrollView>
-            <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="1200" Spacing="16">
+            <VerticalStackLayout Style="{StaticResource BarPageContent}"
+                                 MaximumWidthRequest="{StaticResource WidePageWidth}"
+                                 Spacing="{StaticResource SpaceLarge}">
                 <Label Text="{Binding Welcome, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
 
                 <!-- Four cards in a row when the page is at least 900 wide, two by two when it is narrower. Each card
@@ -81,14 +83,13 @@
                         HorizontalOptions="Start"
                         Command="{Binding RetryCommand}" />
                 <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
-                                   Color="{DynamicResource Accent}"
-                                   HeightRequest="32" />
+                                   HeightRequest="{StaticResource IndicatorSize}" />
 
                 <Label Text="Quick actions" FontFamily="OpenSansSemibold" />
                 <FlexLayout Wrap="Wrap" AlignItems="Center">
                     <FlexLayout.Resources>
                         <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
-                            <Setter Property="Margin" Value="0,0,12,12" />
+                            <Setter Property="Margin" Value="{StaticResource ActionMargin}" />
                         </Style>
                     </FlexLayout.Resources>
                     <Button Text="New shipment"

@@ -10,8 +10,8 @@
     <Shell.FlyoutHeader>
         <VerticalStackLayout x:DataType="vm:SettingsViewModel"
                              BackgroundColor="{StaticResource Brand}"
-                             Padding="20,24"
-                             Spacing="4">
+                             Padding="{StaticResource HeaderPadding}"
+                             Spacing="{StaticResource SpaceTiny}">
             <Label Text="ApexPost Branch" Style="{StaticResource TitleLabel}" TextColor="{StaticResource OnBrand}" />
             <Label Text="{Binding UserName, Mode=OneWay, StringFormat='Signed in as {0}'}"
                    TextColor="{StaticResource OnBrand}" />

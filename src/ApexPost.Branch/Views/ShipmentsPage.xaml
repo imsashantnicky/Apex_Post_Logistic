@@ -21,8 +21,8 @@
               AbsoluteLayout.LayoutFlags="All"
               Style="{StaticResource BarPageContent}"
               RowDefinitions="Auto,Auto,Auto,*,Auto"
-              RowSpacing="8">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              RowSpacing="{StaticResource SpaceSmall}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource SpaceSmall}">
                 <Border Style="{StaticResource FieldBorder}">
                     <Entry Text="{Binding SearchText, Mode=TwoWay}"
                            Placeholder="City or APX number"
@@ -43,7 +43,7 @@
                     <DataTemplate x:DataType="vm:StatusFilter">
                         <Button Text="{Binding Text, Mode=OneWay}"
                                 Style="{StaticResource ChipButton}"
-                                Margin="0,0,8,8"
+                                Margin="{StaticResource ChipMargin}"
                                 Command="{Binding FilterByStatusCommand,
                                                    x:DataType=vm:ShipmentsViewModel,
                                                    Source={RelativeSource AncestorType={x:Type vm:ShipmentsViewModel}}}"
@@ -62,7 +62,9 @@
                 </BindableLayout.ItemTemplate>
             </FlexLayout>
 
-            <HorizontalStackLayout Grid.Row="2" Spacing="12" IsVisible="{Binding HasError, Mode=OneWay}">
+            <HorizontalStackLayout Grid.Row="2"
+                                   Spacing="{StaticResource SpaceMedium}"
+                                   IsVisible="{Binding HasError, Mode=OneWay}">
                 <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                        Style="{StaticResource ErrorLabel}"
                        VerticalOptions="Center" />
@@ -82,18 +84,20 @@
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical"
                                      Span="{OnIdiom Phone=1, Desktop=2, Default=1}"
-                                     HorizontalItemSpacing="8"
-                                     VerticalItemSpacing="8" />
+                                     HorizontalItemSpacing="{StaticResource SpaceSmall}"
+                                     VerticalItemSpacing="{StaticResource SpaceSmall}" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
                     <Label Text="No shipments found."
                            Style="{StaticResource CaptionLabel}"
-                           Padding="0,32" />
+                           Padding="{StaticResource EmptyViewPadding}" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="client:ShipmentResponse">
                         <Border Style="{StaticResource CardBorder}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="*,Auto"
+                                  RowDefinitions="Auto,Auto,Auto"
+                                  ColumnSpacing="{StaticResource SpaceMedium}">
                                 <Label Text="{Binding TrackingNumber, Mode=OneWay}" FontFamily="OpenSansSemibold" />
                                 <controls:StatusBadge Grid.Column="1"
                                                       HorizontalOptions="End"
@@ -122,11 +126,11 @@
                 </CollectionView.ItemTemplate>
                 <CollectionView.Footer>
                     <!-- Keeps the last shipment clear of the floating button. -->
-                    <BoxView HeightRequest="72" Color="Transparent" />
+                    <BoxView HeightRequest="{StaticResource FloatingButtonSpace}" Color="Transparent" />
                 </CollectionView.Footer>
             </CollectionView>
 
-            <HorizontalStackLayout Grid.Row="4" Spacing="12">
+            <HorizontalStackLayout Grid.Row="4" Spacing="{StaticResource SpaceMedium}">
                 <Button Text="Previous" Command="{Binding PreviousPageCommand}" />
                 <Label Text="{Binding PageText, Mode=OneWay}"
                        Style="{StaticResource CaptionLabel}"
@@ -148,8 +152,7 @@
 
         <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
                            AbsoluteLayout.LayoutBounds="0.5,0.5,48,48"
-                           AbsoluteLayout.LayoutFlags="PositionProportional"
-                           Color="{DynamicResource Accent}" />
+                           AbsoluteLayout.LayoutFlags="PositionProportional" />
         <controls:BottomBar AbsoluteLayout.LayoutBounds="0,1,1,AutoSize"
                             AbsoluteLayout.LayoutFlags="PositionProportional,WidthProportional"
                             ActiveRoute="{x:Static app:AppRoutes.Shipments}" />

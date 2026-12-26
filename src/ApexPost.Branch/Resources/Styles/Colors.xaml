@@ -5,6 +5,7 @@
 
     <!-- Brand -->
     <Color x:Key="Brand">#C8102E</Color>
+    <Color x:Key="BrandLight">#FFC2C9</Color>
     <Color x:Key="OnBrand">#FFFFFF</Color>
 
     <!-- One colour per shipment status: the key is "Status" + the API's status name. White text is readable on all. -->

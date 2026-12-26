@@ -7,15 +7,20 @@
              x:DataType="vm:ShipmentDetailsViewModel">
     <CollectionView ItemsSource="{Binding Scans, Mode=OneWay}">
         <CollectionView.ItemsLayout>
-            <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            <LinearItemsLayout Orientation="Vertical" ItemSpacing="{StaticResource SpaceSmall}" />
         </CollectionView.ItemsLayout>
         <CollectionView.EmptyView>
-            <Label Text="No scans yet." Style="{StaticResource CaptionLabel}" Padding="0,24" />
+            <Label Text="No scans yet."
+                   Style="{StaticResource CaptionLabel}"
+                   Padding="{StaticResource EmptyViewPadding}" />
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="client:ScanResponse">
                 <Border Style="{StaticResource CardBorder}">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+                    <Grid ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="{StaticResource SpaceMedium}"
+                          RowSpacing="{StaticResource SpaceTiny}">
                         <Label Text="{Binding ScanType, Mode=OneWay, Converter={StaticResource StatusToText}}"
                                FontFamily="OpenSansSemibold" />
                         <Label Grid.Column="1"

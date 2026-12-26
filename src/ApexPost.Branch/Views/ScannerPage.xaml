@@ -6,7 +6,9 @@
              x:Class="ApexPost.Branch.Views.ScannerPage"
              x:DataType="vm:ScannerViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="440" Spacing="12">
+    <VerticalStackLayout Style="{StaticResource PageContent}"
+                         MaximumWidthRequest="{StaticResource NarrowPageWidth}"
+                         Spacing="{StaticResource SpaceMedium}">
         <Border Style="{StaticResource FieldBorder}">
             <Entry Text="{Binding ManualNumber, Mode=TwoWay}"
                    Placeholder="APX-12345678"

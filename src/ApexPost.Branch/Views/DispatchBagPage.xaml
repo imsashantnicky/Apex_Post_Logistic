@@ -5,12 +5,15 @@
              x:Class="ApexPost.Branch.Views.DispatchBagPage"
              x:DataType="vm:DispatchBagViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <Grid Style="{StaticResource PageContent}" MaximumWidthRequest="900" RowDefinitions="Auto,Auto,*" RowSpacing="12">
-        <HorizontalStackLayout Spacing="12">
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource ListPageWidth}"
+          RowDefinitions="Auto,Auto,*"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}">
             <Button Text="Scan parcel" Style="{StaticResource PrimaryButton}" Command="{Binding ScanCommand}" />
             <Button Text="Close bag" Command="{Binding CloseBagCommand}" />
             <Border BackgroundColor="{Binding Items.Count, Mode=OneWay, Converter={StaticResource BagCountToColor}}"
-                    Padding="12,4"
+                    Padding="{StaticResource BadgePadding}"
                     StrokeThickness="0"
                     VerticalOptions="Center">
                 <Label TextColor="{StaticResource OnBrand}">
@@ -26,11 +29,13 @@
         <Label Grid.Row="1" Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
         <CollectionView Grid.Row="2" ItemsSource="{Binding Items, Mode=OneWay}">
             <CollectionView.EmptyView>
-                <Label Text="The bag is empty." Style="{StaticResource CaptionLabel}" Padding="0,24" />
+                <Label Text="The bag is empty."
+                       Style="{StaticResource CaptionLabel}"
+                       Padding="{StaticResource EmptyViewPadding}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
-                    <Label Text="{Binding ., Mode=OneWay}" Padding="0,8" />
+                    <Label Text="{Binding ., Mode=OneWay}" Padding="{StaticResource RowPadding}" />
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

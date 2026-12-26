@@ -16,12 +16,14 @@
             Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
     <ScrollView>
-        <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="16">
+        <VerticalStackLayout Style="{StaticResource PageContent}"
+                             MaximumWidthRequest="{StaticResource FormPageWidth}"
+                             Spacing="{StaticResource SpaceLarge}">
             <Border Style="{StaticResource CardBorder}">
                 <Grid ColumnDefinitions="{OnIdiom Phone='96,*', Desktop='160,*', Default='96,*'}"
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                      ColumnSpacing="12"
-                      RowSpacing="12">
+                      ColumnSpacing="{StaticResource SpaceMedium}"
+                      RowSpacing="{StaticResource SpaceMedium}">
 
                     <Label Grid.Row="0" Text="Tracking no." Style="{StaticResource FormLabel}" />
                     <VerticalStackLayout Grid.Row="0" Grid.Column="1">
@@ -126,14 +128,14 @@
                     IsVisible="{Binding CanRetry, Mode=OneWay}"
                     HorizontalOptions="Start"
                     Command="{Binding RetryCommand}" />
-            <HorizontalStackLayout Spacing="12">
+            <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}">
                 <Button Text="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
                 <Button Text="Cancel" Command="{Binding CancelCommand}" />
                 <Button Text="Delete"
                         Style="{StaticResource DangerButton}"
                         IsVisible="{Binding IsNew, Mode=OneWay, Converter={StaticResource InvertedBool}}"
                         Command="{Binding DeleteCommand}" />
-                <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" />
             </HorizontalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
