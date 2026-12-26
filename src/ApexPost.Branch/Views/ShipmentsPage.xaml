@@ -57,7 +57,7 @@
                 </BindableLayout.ItemTemplate>
             </FlexLayout>
 
-            <HorizontalStackLayout Grid.Row="2" Spacing="12">
+            <HorizontalStackLayout Grid.Row="2" Spacing="12" IsVisible="{Binding HasError, Mode=OneWay}">
                 <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                        Style="{StaticResource ErrorLabel}"
                        VerticalOptions="Center" />

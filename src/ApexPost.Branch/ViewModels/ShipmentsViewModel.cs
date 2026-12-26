@@ -5,11 +5,13 @@ using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using ApexPost.Branch.Views;
 using ApexPost.Client;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>The shipments list: search, status filter, paging and opening a shipment.</summary>
-public sealed class ShipmentsViewModel : ViewModelBase
+public sealed partial class ShipmentsViewModel : ViewModelBase
 {
     private const string TrackingNumberPrefix = "APX-";
 
@@ -30,20 +32,6 @@ public sealed class ShipmentsViewModel : ViewModelBase
             new StatusFilter("All", null) { IsSelected = true },
             .. Enum.GetValues<ShipmentStatus>().Select(s => new StatusFilter(StatusToTextConverter.TextOf(s), s)),
         ];
-        LoadCommand = CreateCommand(() => LoadAsync(_query));
-        RefreshCommand = CreateCommand(() => LoadAsync(_query));
-        SearchCommand = CreateCommand(() => LoadAsync(_query with { Page = 1, City = SearchText.Trim() }));
-        FilterByStatusCommand = CreateCommand<StatusFilter>(
-            filter => LoadAsync(_query with { Page = 1, Status = filter?.Status, City = SearchText.Trim() }));
-        PreviousPageCommand = CreateCommand(
-            () => LoadAsync(_query with { Page = _query.Page - 1 }),
-            () => HasPrevious && !IsBusy);
-        NextPageCommand = CreateCommand(
-            () => LoadAsync(_query with { Page = _query.Page + 1 }),
-            () => HasNext && !IsBusy);
-        OpenCommand = CreateCommand<ShipmentResponse>(OpenAsync);
-        NewCommand = CreateCommand(
-            () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs))));
     }
 
     /// <summary>The shipments of the current page.</summary>
@@ -53,75 +41,74 @@ public sealed class ShipmentsViewModel : ViewModelBase
     public IReadOnlyList<StatusFilter> StatusFilters { get; }
 
     /// <summary>A city, or a tracking number that starts with APX-.</summary>
-    public string SearchText
-    {
-        get;
-        set => SetProperty(ref field, value ?? string.Empty);
-    } = string.Empty;
+    [ObservableProperty]
+    public partial string? SearchText { get; set; } = string.Empty;
 
     /// <summary>The selected item of the list; cleared at once, so the same shipment can be tapped again.</summary>
-    public ShipmentResponse? SelectedShipment
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial ShipmentResponse? SelectedShipment { get; set; }
 
-    /// <summary>Where the user is, for example "Page 1 of 2 (30 in total)".</summary>
-    public string PageText
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = string.Empty;
+    /// <summary>Where the user is, for example "Page 1 of 2 (30 in total)"; empty before the first answer.</summary>
+    public string PageText => LoadedPage is { } page
+        ? $"Page {page.Page} of {Math.Max(page.TotalPages, 1)} ({page.TotalCount} in total)"
+        : string.Empty;
 
-    /// <summary>Loads the current page when the list appears.</summary>
-    public AsyncRelayCommand LoadCommand { get; }
+    /// <summary>Whether there is a page before this one and no call is running.</summary>
+    public bool CanGoPrevious => !IsBusy && _query.Page > 1;
 
-    /// <summary>Loads the current page again when the user asks for it.</summary>
-    public AsyncRelayCommand RefreshCommand { get; }
+    /// <summary>Whether there is a page after this one and no call is running.</summary>
+    public bool CanGoNext => !IsBusy && LoadedPage?.HasNext == true;
 
-    /// <summary>Searches for <see cref="SearchText"/>.</summary>
-    public AsyncRelayCommand SearchCommand { get; }
-
-    /// <summary>Shows only the status of the tapped chip.</summary>
-    public AsyncRelayCommand<StatusFilter> FilterByStatusCommand { get; }
-
-    /// <summary>Shows the previous page.</summary>
-    public AsyncRelayCommand PreviousPageCommand { get; }
-
-    /// <summary>Shows the next page.</summary>
-    public AsyncRelayCommand NextPageCommand { get; }
-
-    /// <summary>Opens the details of the tapped shipment.</summary>
-    public AsyncRelayCommand<ShipmentResponse> OpenCommand { get; }
-
-    /// <summary>Opens the form for a new shipment.</summary>
-    public AsyncRelayCommand NewCommand { get; }
-
-    private bool HasPrevious => _query.Page > 1;
-
-    private bool HasNext { get; set; }
+    // The last answer of the API; the page text and the paging buttons follow from it.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText), nameof(CanGoPrevious), nameof(CanGoNext))]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
+    private partial PagedResponseOfShipmentResponse? LoadedPage { get; set; }
 
     /// <inheritdoc />
     protected override void OnBusyChanged()
     {
-        PreviousPageCommand.RaiseCanExecuteChanged();
-        NextPageCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
+        PreviousPageCommand.NotifyCanExecuteChanged();
+        NextPageCommand.NotifyCanExecuteChanged();
     }
+
+    // Loads the current page when the list appears.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task LoadAsync() => LoadPageAsync(_query);
+
+    // Loads the current page again when the user asks for it.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task RefreshAsync() => LoadPageAsync(_query);
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task SearchAsync() => LoadPageAsync(_query with { Page = 1, City = SearchText?.Trim() });
+
+    // Shows only the status of the tapped chip.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task FilterByStatusAsync(StatusFilter? filter) =>
+        LoadPageAsync(_query with { Page = 1, Status = filter?.Status, City = SearchText?.Trim() });
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious), AllowConcurrentExecutions = false)]
+    private Task PreviousPageAsync() => LoadPageAsync(_query with { Page = _query.Page - 1 });
+
+    [RelayCommand(CanExecute = nameof(CanGoNext), AllowConcurrentExecutions = false)]
+    private Task NextPageAsync() => LoadPageAsync(_query with { Page = _query.Page + 1 });
 
     // The query becomes the current one only when the call succeeds, so the chips and the page text always describe
     // the shipments that are shown.
-    private Task LoadAsync(ShipmentQuery query) => RunApiAsync(async () =>
+    private Task LoadPageAsync(ShipmentQuery query) => RunApiAsync(async () =>
     {
         var (used, page) = await FindAsync(query);
         _query = used;
-        HasNext = page.HasNext;
+        LoadedPage = page;
         Shipments.Clear();
         foreach (var shipment in page.Items)
         {
             Shipments.Add(shipment);
         }
 
-        PageText = $"Page {page.Page} of {Math.Max(page.TotalPages, 1)} ({page.TotalCount} in total)";
         foreach (var filter in StatusFilters)
         {
             filter.IsSelected = filter.Status == used.Status;
@@ -151,7 +138,9 @@ public sealed class ShipmentsViewModel : ViewModelBase
         return (query with { Status = null }, page);
     }
 
-    private async Task OpenAsync(ShipmentResponse? shipment)
+    // Opens the details of the tapped shipment.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task OpenAsync(ShipmentResponse? shipment) => RunSafelyAsync(async () =>
     {
         SelectedShipment = null;
         if (shipment is not null)
@@ -159,5 +148,10 @@ public sealed class ShipmentsViewModel : ViewModelBase
             var viewModel = new ShipmentDetailsViewModel(_data, _dialogs, shipment);
             await Navigation.PushAsync(new ShipmentDetailsPage(viewModel));
         }
-    }
+    });
+
+    // Opens the form for a new shipment.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task NewAsync() => RunSafelyAsync(
+        () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs))));
 }
