@@ -3,11 +3,13 @@ using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using ApexPost.Branch.Views;
 using ApexPost.Client;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>One shipment with its scan history.</summary>
-public sealed class ShipmentDetailsViewModel : ViewModelBase
+public sealed partial class ShipmentDetailsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
     private readonly IDialogService _dialogs;
@@ -23,47 +25,21 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         _dialogs = dialogs;
         Shipment = shipment;
         Title = shipment.TrackingNumber;
-        LoadCommand = CreateCommand(LoadAsync);
-        ShowOverviewCommand = new RelayCommand(() => IsScanHistory = false);
-        ShowScanHistoryCommand = new RelayCommand(() => IsScanHistory = true);
-        EditCommand = CreateCommand(
-            () => Navigation.PushAsync(
-                new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs, Shipment))));
-        DeleteCommand = CreateCommand(DeleteAsync);
     }
 
     /// <summary>The shipment as last loaded.</summary>
-    public ShipmentResponse Shipment
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial ShipmentResponse Shipment { get; private set; }
 
     /// <summary>The scans, oldest first.</summary>
     public ObservableCollection<ScanResponse> Scans { get; } = [];
 
     /// <summary>Which content the header shows: the scan history, or the overview.</summary>
-    public bool IsScanHistory
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    [ObservableProperty]
+    public partial bool IsScanHistory { get; private set; }
 
-    /// <summary>Loads the shipment and its scans each time the page appears, so an edit is visible at once.</summary>
-    public AsyncRelayCommand LoadCommand { get; }
-
-    /// <summary>Shows the fields of the shipment.</summary>
-    public RelayCommand ShowOverviewCommand { get; }
-
-    /// <summary>Shows the scans.</summary>
-    public RelayCommand ShowScanHistoryCommand { get; }
-
-    /// <summary>Opens the form with this shipment.</summary>
-    public AsyncRelayCommand EditCommand { get; }
-
-    /// <summary>Deletes the shipment after a confirmation and returns to the list.</summary>
-    public AsyncRelayCommand DeleteCommand { get; }
-
+    // Loads the shipment and its scans each time the page appears, so an edit is visible at once.
+    [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunApiAsync(async () =>
     {
         Shipment = await _data.GetShipmentAsync(Shipment.TrackingNumber);
@@ -75,7 +51,20 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
         }
     });
 
-    private async Task DeleteAsync()
+    [RelayCommand]
+    private void ShowOverview() => IsScanHistory = false;
+
+    [RelayCommand]
+    private void ShowScanHistory() => IsScanHistory = true;
+
+    // Opens the form with this shipment.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task EditAsync() => RunSafelyAsync(
+        () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs, Shipment))));
+
+    // Deletes the shipment after a confirmation and returns to the list.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task DeleteAsync() => RunSafelyAsync(async () =>
     {
         var number = Shipment.TrackingNumber;
         if (await _dialogs.ConfirmAsync("Delete shipment", $"Delete {number}? This can't be undone.", "Delete"))
@@ -86,5 +75,5 @@ public sealed class ShipmentDetailsViewModel : ViewModelBase
                 await Navigation.PopToRootAsync();
             });
         }
-    }
+    });
 }
