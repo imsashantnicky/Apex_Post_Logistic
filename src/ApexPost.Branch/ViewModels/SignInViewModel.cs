@@ -53,11 +53,12 @@ public sealed class SignInViewModel : ViewModelBase
     /// <summary>Signs in; possible when both fields are filled and no call is running.</summary>
     public AsyncRelayCommand SignInCommand { get; }
 
-#if DEBUG
-    /// <summary>Signs in as courier CR-101, to show what happens without permission.</summary>
-    public AsyncRelayCommand SignInAsTestCourierCommand { get; }
+    /// <summary>
+    /// Signs in as courier CR-101, to show what happens without permission. Null in a Release build; the property stays
+    /// there because the compiled binding of the page needs it.
+    /// </summary>
+    public AsyncRelayCommand? SignInAsTestCourierCommand { get; }
 
-#endif
     private bool IsFilled => !string.IsNullOrWhiteSpace(UserName) && !string.IsNullOrWhiteSpace(Password);
 
     /// <inheritdoc />

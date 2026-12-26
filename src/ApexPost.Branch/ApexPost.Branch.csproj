@@ -25,8 +25,10 @@
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 
-    <!-- XC0022 and XC0025 ask for compiled bindings (x:DataType), which the Weeks 7-8 brief puts out of scope. -->
-    <NoWarn>$(NoWarn);XC0022;XC0025</NoWarn>
+    <!-- Every binding is compiled. A binding without x:DataType (XC0022), or with a Source that is not compiled
+         (XC0025), fails the build instead of falling back to reflection. -->
+    <WarningsAsErrors>$(WarningsAsErrors);XC0022;XC0025</WarningsAsErrors>
+    <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
 
   <ItemGroup>

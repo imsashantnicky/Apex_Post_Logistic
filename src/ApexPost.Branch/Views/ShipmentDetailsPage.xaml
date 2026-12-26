@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:views="clr-namespace:ApexPost.Branch.Views"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             x:DataType="vm:ShipmentDetailsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
         <controls:AppearingBehavior Command="{Binding LoadCommand}" />

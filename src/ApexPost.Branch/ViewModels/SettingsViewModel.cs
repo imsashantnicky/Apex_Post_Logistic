@@ -53,8 +53,9 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>Forgets the token and leaves the main pages.</summary>
     public RelayCommand SignOutCommand { get; }
 
-#if DEBUG
-    /// <summary>Drops the token, so the next call to the API ends the session.</summary>
-    public RelayCommand ExpireSessionCommand { get; }
-#endif
+    /// <summary>
+    /// Drops the token, so the next call to the API ends the session. Null in a Release build; the property stays there
+    /// because the compiled binding of the page needs it.
+    /// </summary>
+    public RelayCommand? ExpireSessionCommand { get; }
 }

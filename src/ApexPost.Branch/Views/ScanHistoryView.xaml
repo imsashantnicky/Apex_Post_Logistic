@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="ApexPost.Branch.Views.ScanHistoryView">
+             xmlns:client="clr-namespace:ApexPost.Client;assembly=ApexPost.Client"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.ScanHistoryView"
+             x:DataType="vm:ShipmentDetailsViewModel">
     <CollectionView ItemsSource="{Binding Scans, Mode=OneWay}">
         <CollectionView.ItemsLayout>
             <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
@@ -10,7 +13,7 @@
             <Label Text="No scans yet." Style="{StaticResource CaptionLabel}" Padding="0,24" />
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
-            <DataTemplate>
+            <DataTemplate x:DataType="client:ScanResponse">
                 <Border Style="{StaticResource CardBorder}">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
                         <Label Text="{Binding ScanType, Mode=OneWay, Converter={StaticResource StatusToText}}"

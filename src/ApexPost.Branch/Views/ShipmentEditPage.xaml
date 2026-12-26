@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:client="clr-namespace:ApexPost.Client;assembly=ApexPost.Client"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.ShipmentEditPage"
+             x:DataType="vm:ShipmentEditViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ScrollView>
         <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="16">
@@ -84,7 +87,9 @@
                         <Picker ItemsSource="{Binding Statuses, Mode=OneWay}"
                                 SelectedItem="{Binding Status, Mode=TwoWay}"
                                 IsEnabled="{Binding IsNew, Mode=OneWay, Converter={StaticResource InverseBool}}"
-                                ItemDisplayBinding="{Binding ., Converter={StaticResource StatusToText}}" />
+                                ItemDisplayBinding="{Binding .,
+                                                              x:DataType=client:ShipmentStatus,
+                                                              Converter={StaticResource StatusToText}}" />
                         <Label Text="The API decides which status changes are allowed."
                                Style="{StaticResource CaptionLabel}" />
                     </VerticalStackLayout>

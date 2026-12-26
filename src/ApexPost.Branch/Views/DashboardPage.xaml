@@ -4,7 +4,9 @@
              xmlns:app="clr-namespace:ApexPost.Branch"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:ext="clr-namespace:ApexPost.Branch.MarkupExtensions"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
         <controls:AppearingBehavior Command="{Binding LoadCommand}" />

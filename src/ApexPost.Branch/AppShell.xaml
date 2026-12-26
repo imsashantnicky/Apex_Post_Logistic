@@ -3,9 +3,14 @@
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        xmlns:app="clr-namespace:ApexPost.Branch"
-       x:Class="ApexPost.Branch.AppShell">
+       xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+       x:Class="ApexPost.Branch.AppShell"
+       x:DataType="vm:SettingsViewModel">
     <Shell.FlyoutHeader>
-        <VerticalStackLayout BackgroundColor="{StaticResource Brand}" Padding="20,24" Spacing="4">
+        <VerticalStackLayout x:DataType="vm:SettingsViewModel"
+                             BackgroundColor="{StaticResource Brand}"
+                             Padding="20,24"
+                             Spacing="4">
             <Label Text="ApexPost Branch" Style="{StaticResource TitleLabel}" TextColor="{StaticResource OnBrand}" />
             <Label Text="{Binding UserName, Mode=OneWay, StringFormat='Signed in as {0}'}"
                    TextColor="{StaticResource OnBrand}" />
