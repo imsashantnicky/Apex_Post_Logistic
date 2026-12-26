@@ -58,7 +58,9 @@
                         <SearchBar.Behaviors>
                             <!-- Not SearchCommand: it disables the field while the number is not complete. -->
                             <toolkit:EventToCommandBehavior
-                                BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                BindingContext="{Binding BindingContext,
+                                                         Source={x:Reference Page},
+                                                         x:DataType=ContentPage}"
                                 EventName="SearchButtonPressed"
                                 Command="{Binding UseNumberCommand}" />
                             <behaviors:TrackingNumberBehavior />
