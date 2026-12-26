@@ -195,3 +195,17 @@ works without a connection.
 - **No location:** the page says "Location isn't available" with the reason, and shows the list in the order of the file,
   without distances. This covers a refused permission, location switched off, and no answer in time.
 - **Details:** a tap on a branch shows its address, coordinates and distance below the list.
+
+## UC7: day report
+
+The page shows today's intakes of this device. "Today" follows the time zone of the device, although the times are stored
+in UTC.
+
+- **Summary:** the number of parcels per condition, with a photo and with a location. The list is below it.
+- **Export:** `Services/DayReportCsv.cs` writes the rows to a stream, and `FileSaver` of the Toolkit saves it. The user
+  chooses the place, so the app needs no storage permission.
+- **File:** `ApexPost-day-report-yyyyMMdd.csv` with `time,trackingNumber,condition,location,photo`. The time is local.
+  Numbers have a decimal point whatever the language of the device, so the coordinates, which have a comma between them,
+  are in quotes.
+- **Result:** the page shows the path of the file, or why it was not saved.
+- **Limit:** the API has no intakes, so parcels received on another device are not in the report.
