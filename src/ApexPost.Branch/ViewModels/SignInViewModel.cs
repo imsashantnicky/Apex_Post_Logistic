@@ -64,9 +64,9 @@ public sealed class SignInViewModel : ViewModelBase
     /// <inheritdoc />
     protected override void OnBusyChanged() => SignInCommand.RaiseCanExecuteChanged();
 
-    private Task<bool> SignInAsync() => SignInWithAsync(() => _data.SignInAsync(UserName.Trim(), Password));
+    private Task SignInAsync() => SignInWithAsync(() => _data.SignInAsync(UserName.Trim(), Password));
 
-    private Task<bool> SignInWithAsync(Func<Task> signInAsync) => RunApiAsync(async () =>
+    private Task SignInWithAsync(Func<Task> signInAsync) => RunApiAsync(async () =>
     {
         await signInAsync();
         SignedIn?.Invoke(this, EventArgs.Empty);

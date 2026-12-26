@@ -110,7 +110,7 @@ public sealed class ShipmentsViewModel : ViewModelBase
 
     // The query becomes the current one only when the call succeeds, so the chips and the page text always describe
     // the shipments that are shown.
-    private Task<bool> LoadAsync(ShipmentQuery query) => RunApiAsync(async () =>
+    private Task LoadAsync(ShipmentQuery query) => RunApiAsync(async () =>
     {
         var (used, page) = await FindAsync(query);
         _query = used;

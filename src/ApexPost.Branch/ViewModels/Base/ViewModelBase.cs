@@ -1,62 +1,36 @@
 using ApexPost.Branch.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels.Base;
 
 /// <summary>What every screen needs: a title, the busy state and messages for failed API calls.</summary>
-public abstract class ViewModelBase : ObservableObject
+public abstract partial class ViewModelBase : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     private Func<Task>? _failedCall;
 
     private static Page CurrentPage => Application.Current!.Windows[0].Page!;
 
-    /// <summary>Creates the retry command.</summary>
-    protected ViewModelBase()
-    {
-        RetryCommand = new AsyncRelayCommand(RetryAsync, ShowUnexpected, () => CanRetry);
-    }
-
     /// <summary>The title of the page.</summary>
-    public string Title
-    {
-        get;
-        protected set => SetProperty(ref field, value);
-    } = string.Empty;
+    [ObservableProperty]
+    public partial string Title { get; protected set; } = string.Empty;
 
     /// <summary>Whether a call to the API is running.</summary>
-    public bool IsBusy
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnBusyChanged();
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial bool IsBusy { get; private set; }
 
     /// <summary>What went wrong, in the words of the user; empty when nothing did.</summary>
-    public string ErrorMessage
-    {
-        get;
-        protected set => SetProperty(ref field, value);
-    } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string ErrorMessage { get; protected set; } = string.Empty;
 
     /// <summary>Whether the last call failed because the server could not be reached.</summary>
-    public bool CanRetry
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                RetryCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RetryCommand))]
+    public partial bool CanRetry { get; private set; }
 
-    /// <summary>Repeats the call that could not reach the server.</summary>
-    public AsyncRelayCommand RetryCommand { get; }
+    /// <summary>Whether there is a message to show.</summary>
+    public bool HasError => ErrorMessage.Length > 0;
 
     /// <summary>
     /// Runs a call to the API with the busy state on and turns an <see cref="ApexApiException"/> into messages. The
@@ -64,13 +38,12 @@ public abstract class ViewModelBase : ObservableObject
     /// a session ends with a 401, has raised SessionExpired, which brings the user back to the sign-in page.
     /// </summary>
     /// <param name="call">The call and what follows its success; a retry repeats both.</param>
-    /// <returns>Whether the call succeeded; false as well when another call is still running.</returns>
-    protected async Task<bool> RunApiAsync(Func<Task> call)
+    protected async Task RunApiAsync(Func<Task> call)
     {
         ArgumentNullException.ThrowIfNull(call);
         if (IsBusy)
         {
-            return false;
+            return;
         }
 
         ShowError(null);
@@ -78,13 +51,15 @@ public abstract class ViewModelBase : ObservableObject
         try
         {
             await call();
-            return true;
         }
         catch (ApexApiException exception)
         {
             ShowError(exception.Error);
             _failedCall = call;
-            return false;
+        }
+        catch (Exception)
+        {
+            ShowUnexpected();
         }
         finally
         {
@@ -92,19 +67,40 @@ public abstract class ViewModelBase : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Runs what a command does outside an API call, such as opening a page. A toolkit command would let an exception
+    /// end the app, so it becomes a message on this screen instead.
+    /// </summary>
+    /// <param name="action">What to do.</param>
+    protected async Task RunSafelyAsync(Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            await action();
+        }
+        catch (Exception)
+        {
+            ShowUnexpected();
+        }
+    }
+
     /// <summary>Creates a command whose unexpected exceptions become a message on this screen.</summary>
     /// <param name="execute">What to do.</param>
     /// <param name="canExecute">Whether it may run now; null means always.</param>
     protected AsyncRelayCommand CreateCommand(Func<Task> execute, Func<bool>? canExecute = null) =>
-        new(execute, ShowUnexpected, canExecute);
+        new(execute, _ => ShowUnexpected(), canExecute);
 
     /// <summary>The same as the other overload, for a command with a CommandParameter.</summary>
     /// <param name="execute">What to do.</param>
     /// <param name="canExecute">Whether it may run now; null means always.</param>
     protected AsyncRelayCommand<T> CreateCommand<T>(Func<T?, Task> execute, Func<T?, bool>? canExecute = null) =>
-        new(execute, ShowUnexpected, canExecute);
+        new(execute, _ => ShowUnexpected(), canExecute);
 
-    /// <summary>Called when <see cref="IsBusy"/> changes; a form refreshes its commands here.</summary>
+    /// <summary>
+    /// Called when <see cref="IsBusy"/> changes. A screen refreshes its own commands here, because
+    /// NotifyCanExecuteChangedFor can't name the commands of a derived class.
+    /// </summary>
     protected virtual void OnBusyChanged()
     {
     }
@@ -121,7 +117,11 @@ public abstract class ViewModelBase : ObservableObject
     /// <summary>Opens pages on top of the current one and returns from them.</summary>
     protected static INavigation Navigation => CurrentPage.Navigation;
 
-    // One call is kept, not a command, so the same parameter (page, filter, form) is sent again.
+    partial void OnIsBusyChanged(bool value) => OnBusyChanged();
+
+    // Repeats the call that could not reach the server. One call is kept, not a command, so the same parameter (page,
+    // filter, form) is sent again.
+    [RelayCommand(CanExecute = nameof(CanRetry), AllowConcurrentExecutions = false)]
     private async Task RetryAsync()
     {
         if (_failedCall is { } call)
@@ -137,5 +137,5 @@ public abstract class ViewModelBase : ObservableObject
         ShowFieldErrors(error?.FieldErrors ?? ApiError.NoFieldErrors);
     }
 
-    private void ShowUnexpected(Exception exception) => ShowError(ApiError.Of(ApiErrorKind.Unknown));
+    private void ShowUnexpected() => ShowError(ApiError.Of(ApiErrorKind.Unknown));
 }

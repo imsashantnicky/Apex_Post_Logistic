@@ -39,6 +39,9 @@ public sealed class AppearingBehavior : Behavior<Page>
     {
         // A behavior doesn't inherit the BindingContext of its page.
         BindingContext = ((Page)sender!).BindingContext;
-        Command?.Execute(null);
+        if (Command?.CanExecute(null) == true)
+        {
+            Command.Execute(null);
+        }
     }
 }
