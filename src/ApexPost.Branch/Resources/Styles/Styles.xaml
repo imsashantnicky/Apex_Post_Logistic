@@ -139,6 +139,20 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
         <Setter Property="Stroke" Value="{DynamicResource SecondaryText}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 6" />
+        <!-- Set by the behaviors in Behaviors/ while the user types. -->
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="ValidationStates">
+                    <VisualState x:Name="Valid" />
+                    <VisualState x:Name="Invalid">
+                        <VisualState.Setters>
+                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                            <Setter Property="StrokeThickness" Value="2" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <Style x:Key="CardBorder" TargetType="Border" BasedOn="{StaticResource BaseBorder}">

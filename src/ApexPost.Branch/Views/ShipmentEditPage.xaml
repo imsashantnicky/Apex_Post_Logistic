@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:ApexPost.Branch.Behaviors"
              xmlns:client="clr-namespace:ApexPost.Client;assembly=ApexPost.Client"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
@@ -25,7 +26,11 @@
                                    IsEnabled="{Binding IsNew, Mode=OneWay}"
                                    Placeholder="APX-12345678"
                                    Keyboard="Plain"
-                                   ReturnType="Next" />
+                                   ReturnType="Next">
+                                <Entry.Behaviors>
+                                    <behaviors:TrackingNumberBehavior />
+                                </Entry.Behaviors>
+                            </Entry>
                         </Border>
                         <Label Text="{Binding TrackingNumberError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
