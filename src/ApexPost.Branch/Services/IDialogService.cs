@@ -3,7 +3,7 @@ namespace ApexPost.Branch.Services;
 /// <summary>Asks the user something, so that a view model never opens a dialog itself.</summary>
 public interface IDialogService
 {
-    /// <summary>Asks the user to confirm something that can't be undone.</summary>
+    /// <summary>Asks the user to confirm something, such as a delete.</summary>
     /// <param name="title">The title of the question.</param>
     /// <param name="question">The question.</param>
     /// <param name="accept">The text of the button that confirms; the other button is Cancel.</param>
