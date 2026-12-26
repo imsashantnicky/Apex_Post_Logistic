@@ -863,6 +863,60 @@ dotnet build src/ApexPost.Branch -f net10.0-android -t:Run
 In Visual Studio, open `ApexPost.Mobile.slnx`, make `ApexPost.Branch` the startup project and choose **Windows Machine**
 or an Android device. If the app says "Can't reach the server", check that the API runs with the profile from the table.
 
+## Week 9 – Branch Operations Toolkit
+
+Week 9 adds the tools of the counter to `src/ApexPost.Branch`: scanning, receiving a parcel with a photo and a location,
+dispatch bags, parcel labels, CSV import, a branch finder and a day report. [WEEK9-DESIGN.md](WEEK9-DESIGN.md) explains
+how it is built, and [docs/week9](docs/week9/README.md) has the screenshots.
+
+Repository: <https://github.com/imsashantnicky/Apex_Post_Logistic>
+
+### Run it on an Android device or emulator
+
+1. Prepare and start the API as in [Weeks 7–8](#weeks-78--apexpost-branch-app), with the `http` profile.
+2. Connect a phone with USB debugging switched on, or start an emulator. `adb devices` must list it.
+3. Lead the port of the API to the device. Repeat this after every reconnect:
+
+   ```bash
+   adb reverse tcp:5310 tcp:5310
+   ```
+
+4. Install and start the app:
+
+   ```bash
+   dotnet build src/ApexPost.Branch -f net10.0-android -t:Run
+   ```
+
+- **Camera:** the app asks when the scanner opens or a photo is taken. On a phone, open the label page of a shipment on the
+  PC and point the phone at it.
+- **Camera of an emulator:** in the Device Manager, edit the virtual device and set the back camera to **VirtualScene**.
+  Under **Extended controls > Camera**, add an image of a label to the scene. Then open the scanner, hold Shift
+  (Alt in older emulators), and move with the mouse and W, A, S, D until the label is in view.
+- **Location:** switch it on in the device settings. In an emulator, set a point under **Extended controls > Location**.
+- **After a permanent refusal**, the app offers to open its settings, where the permission can be allowed again.
+
+### What works on Windows
+
+| Feature | On Windows |
+| --- | --- |
+| Scanner, dispatch bag | The tracking number is typed; the barcode library has no live scanning there |
+| Receive at counter | Without a camera, an image file is chosen. The location is an estimate of Windows |
+| Label, CSV import, day report | The same as on Android |
+| Branch finder | Sorted by the estimated location, or unsorted with "Location isn't available" |
+
+To try the import, sign in as administrator and choose `samples/shipments.csv`. A courier may not
+create shipments, so every row is then refused.
+
+### Packages
+
+Week 9 adds only the three allowed packages:
+
+| Package | Version | Used for |
+| --- | --- | --- |
+| `CommunityToolkit.Mvvm` | 8.4.2 | Observable properties and commands from source generators |
+| `CommunityToolkit.Maui` | 16.0.0 | `EventToCommandBehavior`, converters, `FileSaver` |
+| `ZXing.Net.Maui.Controls` | 0.10.4 | Scanning, and drawing the QR code |
+
 ## AI usage (Week 6)
 
 The AI tool was **Claude Code** (Anthropic), used inside **VS Code**.
@@ -933,6 +987,27 @@ The AI tool was **Claude Code** (Anthropic), used in VS Code with computer use. 
 - **Runs:** the Windows and Android runs were done by Claude Code at my request: on Windows through UI Automation,
   on the Android emulator through `adb`, both against the live API. The results are the screenshots in
   `docs/week7-8`.
+
+## AI usage (Week 9)
+
+The AI tool was **Claude Code** (Anthropic), used in VS Code. It got the brief and a prompt per step.
+
+**What Claude Code did**
+
+- Wrote the code of the Week 9 features and moved the view models to CommunityToolkit.Mvvm.
+- Built the app for Windows and Android after each step and fixed the errors and warnings.
+- Operated the Windows app with scripts (UI Automation) to test each feature. Some failures, such as a refused permission,
+  were tested with a temporary code change that was removed again.
+- Took the Windows screenshots in `docs/week9`.
+- Wrote WEEK9-DESIGN.md, the Week 9 section of this README, the commit messages and the pull-request text.
+
+**What I reviewed and changed**
+
+- TODO: what I reviewed.
+- TODO: what I changed or asked to change, and why.
+- TODO: what I tested myself on my phone.
+
+`DECISIONS.md` and the handwritten summary are my own work, written without AI.
 
 ## Known limitations
 
