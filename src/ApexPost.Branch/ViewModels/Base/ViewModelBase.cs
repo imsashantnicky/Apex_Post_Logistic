@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace ApexPost.Branch.ViewModels.Base;
 
 /// <summary>What every screen needs: a title, the busy state and messages for failed API calls.</summary>
-public abstract partial class ViewModelBase : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public abstract partial class ViewModelBase : ObservableObject
 {
     private Func<Task>? _failedCall;
 
@@ -84,18 +84,6 @@ public abstract partial class ViewModelBase : CommunityToolkit.Mvvm.ComponentMod
             ShowUnexpected();
         }
     }
-
-    /// <summary>Creates a command whose unexpected exceptions become a message on this screen.</summary>
-    /// <param name="execute">What to do.</param>
-    /// <param name="canExecute">Whether it may run now; null means always.</param>
-    protected AsyncRelayCommand CreateCommand(Func<Task> execute, Func<bool>? canExecute = null) =>
-        new(execute, _ => ShowUnexpected(), canExecute);
-
-    /// <summary>The same as the other overload, for a command with a CommandParameter.</summary>
-    /// <param name="execute">What to do.</param>
-    /// <param name="canExecute">Whether it may run now; null means always.</param>
-    protected AsyncRelayCommand<T> CreateCommand<T>(Func<T?, Task> execute, Func<T?, bool>? canExecute = null) =>
-        new(execute, _ => ShowUnexpected(), canExecute);
 
     /// <summary>
     /// Called when <see cref="IsBusy"/> changes. A screen refreshes its own commands here, because

@@ -1,5 +1,4 @@
-using System.Windows.Input;
-using ApexPost.Branch.ViewModels.Base;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.Views.Controls;
 
@@ -10,10 +9,9 @@ public partial class BottomBar : ContentView
     public static readonly BindableProperty ActiveRouteProperty =
         BindableProperty.Create(nameof(ActiveRoute), typeof(string), typeof(BottomBar), string.Empty);
 
-    /// <summary>Creates the command and loads the control.</summary>
+    /// <summary>Loads the control.</summary>
     public BottomBar()
     {
-        GoToCommand = new RelayCommand<string>(GoTo);
         InitializeComponent();
     }
 
@@ -24,9 +22,8 @@ public partial class BottomBar : ContentView
         set => SetValue(ActiveRouteProperty, value);
     }
 
-    /// <summary>Opens the route in the CommandParameter, unless that page is already shown.</summary>
-    public ICommand GoToCommand { get; }
-
+    // Opens the route in the CommandParameter, unless that page is already shown.
+    [RelayCommand]
     private void GoTo(string? route)
     {
         if (route is not null && route != ActiveRoute)
