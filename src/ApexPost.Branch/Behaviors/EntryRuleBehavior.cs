@@ -46,8 +46,8 @@ public abstract class EntryRuleBehavior : Behavior<Entry>
             return;
         }
 
-        // A form that is emptied by the app is not wrong; a field the user has emptied is.
-        var allowed = IsAllowed(text) || (text.Length == 0 && !entry.IsFocused);
+        // An empty field is not wrong yet; Save stays disabled until it is filled.
+        var allowed = text.Length == 0 || IsAllowed(text);
         VisualStateManager.GoToState(entry.Parent as VisualElement ?? entry, allowed ? ValidState : InvalidState);
     }
 }
