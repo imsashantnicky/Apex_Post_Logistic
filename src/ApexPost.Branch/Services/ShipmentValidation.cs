@@ -5,10 +5,10 @@ using ApexPost.Client;
 namespace ApexPost.Branch.Services;
 
 /// <summary>
-/// Answers bad requests like the API's 400, with the same field names and messages, so the form can be built and tried
-/// in Week 7. Only the in-memory service uses it: against the live API these checks run on the server.
+/// Checks a request like the API does, with the field names and messages of its 400. The in-memory service answers with
+/// it, and the CSV import shows mistakes before anything is sent. The API still checks every request itself.
 /// </summary>
-internal static partial class SampleValidation
+internal static partial class ShipmentValidation
 {
     private const int MaximumPageSize = 50;
 
