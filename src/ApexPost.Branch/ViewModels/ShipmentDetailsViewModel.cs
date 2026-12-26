@@ -26,7 +26,7 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     /// <summary>The shipment as last loaded; null until the API has answered.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverview))]
-    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand), nameof(ReceiveCommand), nameof(LabelCommand))]
     public partial ShipmentResponse? Shipment { get; private set; }
 
     /// <summary>The scans, oldest first.</summary>
@@ -71,6 +71,12 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
 
     [RelayCommand]
     private void ShowScanHistory() => IsScanHistory = true;
+
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task ReceiveAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.IntakeOf(_trackingNumber)));
+
+    [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]
+    private Task LabelAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.LabelOf(_trackingNumber)));
 
     // Opens the form, which loads this shipment itself.
     [RelayCommand(CanExecute = nameof(IsLoaded), AllowConcurrentExecutions = false)]

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.BagSummaryPage"
+             x:DataType="vm:BagSummaryViewModel"
+             Title="{Binding Title, Mode=OneWay}">
+    <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="12">
+        <Label Text="{Binding Bag.Items.Count, Mode=OneWay, StringFormat='{0} parcels'}"
+               Style="{StaticResource TitleLabel}" />
+        <Label Text="{Binding Bag.StartedAt, Mode=OneWay, StringFormat='Started {0:dd MMM yyyy HH:mm:ss}'}" />
+        <Label Text="{Binding Bag.ClosedAt, Mode=OneWay, StringFormat='Closed {0:dd MMM yyyy HH:mm:ss}'}" />
+        <Label Text="{Binding Bag.DuplicatesRejected, Mode=OneWay, StringFormat='{0} duplicates rejected'}" />
+    </VerticalStackLayout>
+</ContentPage>

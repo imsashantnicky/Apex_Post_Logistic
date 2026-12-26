@@ -95,6 +95,18 @@
                     <Button Text="Settings"
                             Command="{Binding GoToCommand}"
                             CommandParameter="{x:Static app:AppRoutes.Settings}" />
+                    <Button Text="Dispatch bag"
+                            Command="{Binding OpenCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.DispatchBag}" />
+                    <Button Text="CSV import"
+                            Command="{Binding OpenCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.CsvImport}" />
+                    <Button Text="Branch finder"
+                            Command="{Binding OpenCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.BranchFinder}" />
+                    <Button Text="Day report"
+                            Command="{Binding OpenCommand}"
+                            CommandParameter="{x:Static app:AppRoutes.DayReport}" />
                     <Button Text="Refresh" Command="{Binding RefreshCommand}" />
                 </FlexLayout>
             </VerticalStackLayout>

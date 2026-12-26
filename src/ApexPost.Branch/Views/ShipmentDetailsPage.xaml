@@ -48,10 +48,18 @@
             <views:ScanHistoryView IsVisible="{Binding IsScanHistory, Mode=OneWay}" />
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="3" Spacing="12">
-            <Button Text="Edit" Style="{StaticResource PrimaryButton}" Command="{Binding EditCommand}" />
-            <Button Text="Delete" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" />
+        <FlexLayout Grid.Row="3" Wrap="Wrap" AlignItems="Center">
+            <Button Text="Receive at counter"
+                    Style="{StaticResource PrimaryButton}"
+                    Margin="0,0,12,8"
+                    Command="{Binding ReceiveCommand}" />
+            <Button Text="Label" Margin="0,0,12,8" Command="{Binding LabelCommand}" />
+            <Button Text="Edit" Margin="0,0,12,8" Command="{Binding EditCommand}" />
+            <Button Text="Delete"
+                    Style="{StaticResource DangerButton}"
+                    Margin="0,0,12,8"
+                    Command="{Binding DeleteCommand}" />
             <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
-        </HorizontalStackLayout>
+        </FlexLayout>
     </Grid>
 </ContentPage>

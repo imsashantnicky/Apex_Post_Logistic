@@ -11,6 +11,14 @@ public partial class AppShell : Shell
     {
         Routing.RegisterRoute(AppRoutes.ShipmentDetails, typeof(ShipmentDetailsPage));
         Routing.RegisterRoute(AppRoutes.ShipmentEdit, typeof(ShipmentEditPage));
+        Routing.RegisterRoute(AppRoutes.Scanner, typeof(ScannerPage));
+        Routing.RegisterRoute(AppRoutes.Intake, typeof(IntakePage));
+        Routing.RegisterRoute(AppRoutes.DispatchBag, typeof(DispatchBagPage));
+        Routing.RegisterRoute(AppRoutes.BagSummary, typeof(BagSummaryPage));
+        Routing.RegisterRoute(AppRoutes.Label, typeof(LabelPage));
+        Routing.RegisterRoute(AppRoutes.CsvImport, typeof(CsvImportPage));
+        Routing.RegisterRoute(AppRoutes.BranchFinder, typeof(BranchFinderPage));
+        Routing.RegisterRoute(AppRoutes.DayReport, typeof(DayReportPage));
     }
 
     /// <summary>Loads the menu.</summary>

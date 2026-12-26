@@ -12,6 +12,18 @@ public static class QueryKeys
     /// <summary>The value of <see cref="Mode"/> for a new shipment.</summary>
     public const string CreateMode = "create";
 
+    /// <summary>In a URI: what the scanner is opened for.</summary>
+    public const string Purpose = "purpose";
+
+    /// <summary>As an object, from the scanner to the page below it: the number.</summary>
+    public const string ScannedValue = "ScannedValue";
+
+    /// <summary>As an object, from the scanner to the page below it: the purpose it was opened with.</summary>
+    public const string ScannedFor = "Purpose";
+
+    /// <summary>As an object, from the dispatch bag to its summary.</summary>
+    public const string Bag = "Bag";
+
     /// <summary>Reads a text from a URI. Shell gives it to IQueryAttributable as it stands in the URI, still escaped.</summary>
     /// <param name="query">What the view model received.</param>
     /// <param name="key">One of the names above.</param>

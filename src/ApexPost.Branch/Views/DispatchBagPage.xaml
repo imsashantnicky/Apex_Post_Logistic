@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.DispatchBagPage"
+             x:DataType="vm:DispatchBagViewModel"
+             Title="{Binding Title, Mode=OneWay}">
+    <Grid Style="{StaticResource PageContent}" MaximumWidthRequest="900" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <HorizontalStackLayout Spacing="12">
+            <Button Text="Scan parcel" Style="{StaticResource PrimaryButton}" Command="{Binding ScanCommand}" />
+            <Button Text="Close bag" Command="{Binding CloseBagCommand}" />
+        </HorizontalStackLayout>
+        <Label Grid.Row="1" Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items, Mode=OneWay}">
+            <CollectionView.EmptyView>
+                <Label Text="The bag is empty." Style="{StaticResource CaptionLabel}" Padding="0,24" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Label Text="{Binding ., Mode=OneWay}" Padding="0,8" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>
