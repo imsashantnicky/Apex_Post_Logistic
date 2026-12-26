@@ -7,6 +7,7 @@
 
     <converters:StatusToColorConverter x:Key="StatusToColor" />
     <converters:StatusToTextConverter x:Key="StatusToText" />
+    <converters:UtcToLocalConverter x:Key="UtcToLocal" />
     <converters:PhotoPathToImageSourceConverter x:Key="PhotoPathToImageSource" />
     <converters:CoordinatesToTextConverter x:Key="CoordinatesToText" />
     <converters:MetresToDistanceConverter x:Key="MetresToDistance" />

@@ -44,7 +44,8 @@
                        Grid.Column="1"
                        Text="{Binding Shipment.CreatedAtUtc,
                                       Mode=OneWay,
-                                      StringFormat='{0:dd MMM yyyy HH:mm} UTC'}" />
+                                      Converter={StaticResource UtcToLocal},
+                                      StringFormat='{0:dd MMM yyyy HH:mm}'}" />
             </Grid>
         </Border>
     </ScrollView>

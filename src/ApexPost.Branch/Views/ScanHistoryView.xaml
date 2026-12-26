@@ -19,7 +19,10 @@
                         <Label Text="{Binding ScanType, Mode=OneWay, Converter={StaticResource StatusToText}}"
                                FontFamily="OpenSansSemibold" />
                         <Label Grid.Column="1"
-                               Text="{Binding ScannedAtUtc, Mode=OneWay, StringFormat='{0:dd MMM yyyy HH:mm} UTC'}"
+                               Text="{Binding ScannedAtUtc,
+                                              Mode=OneWay,
+                                              Converter={StaticResource UtcToLocal},
+                                              StringFormat='{0:dd MMM yyyy HH:mm}'}"
                                Style="{StaticResource CaptionLabel}" />
                         <Label Grid.Row="1" Text="{Binding Location, Mode=OneWay}" />
                         <Label Grid.Row="1"

@@ -103,7 +103,10 @@
                                        Style="{StaticResource CaptionLabel}" />
                                 <Label Grid.Row="2"
                                        Grid.Column="1"
-                                       Text="{Binding CreatedAtUtc, Mode=OneWay, StringFormat='{0:dd MMM yyyy}'}"
+                                       Text="{Binding CreatedAtUtc,
+                                                      Mode=OneWay,
+                                                      Converter={StaticResource UtcToLocal},
+                                                      StringFormat='{0:dd MMM yyyy}'}"
                                        Style="{StaticResource CaptionLabel}"
                                        HorizontalOptions="End" />
                             </Grid>
