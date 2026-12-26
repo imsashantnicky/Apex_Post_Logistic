@@ -1,3 +1,4 @@
+using ApexPost.Branch.Models;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.Views.Controls;
@@ -31,4 +32,8 @@ public partial class BottomBar : ContentView
             _ = AppRoutes.GoToMainAsync(route);
         }
     }
+
+    // Scan is not a main page: the scanner opens on top of the page that is shown.
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private static Task ScanAsync() => AppRoutes.GoToAsync(AppRoutes.ScanFor(ScanPurpose.Find));
 }
