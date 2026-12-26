@@ -163,3 +163,21 @@ after another. Every number is checked in this order:
 - **List:** a `CollectionView` grouped by city, because parcels for the same city travel together, with an `EmptyView`.
 - **Close bag:** builds a `DispatchBag` and passes it with `ShellNavigationQueryParameters`. The summary replaces the bag
   page, because nothing can be added to a closed bag.
+
+## UC5: CSV import
+
+The page has three steps: choose a file, look at the preview, import. `samples/shipments.csv` is the example. It has 14
+rows: 4 with different mistakes, and one number that already exists in the API.
+
+- **File picker:** Android filters by type (`text/csv`, `text/comma-separated-values`), Windows by the extension `.csv`.
+  Everything else is the same on both.
+- **Reading:** `Services/ShipmentCsv.cs`, without a package. A field in quotes may contain commas. The first row must have
+  the expected column names. A weight has a decimal point, whatever the language of the device.
+- **Preview:** a grouped `CollectionView` with the valid and the invalid rows and the reason of each. The rules are those
+  of the API (`Services/ShipmentValidation.cs`), so most mistakes are found before anything is sent.
+- **Maximum:** a file with more than 200 rows (`ShipmentCsv.MaximumRows`) is refused as a whole.
+- **Import:** one row after the other through the typed client. A 400 or 409 is shown on its row, and the import
+  continues with the next one. It stops only when the user cancels, leaves the page, or the session ends.
+- **Cancel:** the row that is being sent may already exist on the server. The page says so. Importing it again is safe,
+  because the API answers 409 for a number it has.
+- **Role:** the API lets only an administrator create shipments. A courier gets "You don't have permission" on every row.
