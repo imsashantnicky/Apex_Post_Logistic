@@ -5,11 +5,16 @@
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:ext="clr-namespace:ApexPost.Branch.MarkupExtensions"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.DashboardPage"
+             x:Name="Page"
              x:DataType="vm:DashboardViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
-        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
     <Grid>
         <ScrollView>

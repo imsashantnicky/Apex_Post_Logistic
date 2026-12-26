@@ -5,11 +5,16 @@
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:client="clr-namespace:ApexPost.Client;assembly=ApexPost.Client"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.ShipmentsPage"
+             x:Name="Page"
              x:DataType="vm:ShipmentsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
-        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
     <AbsoluteLayout>
         <Grid AbsoluteLayout.LayoutBounds="0,0,1,1"
@@ -67,11 +72,13 @@
             <CollectionView Grid.Row="3"
                             ItemsSource="{Binding Shipments, Mode=OneWay}"
                             SelectionMode="Single"
-                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}"
-                            SelectionChangedCommand="{Binding OpenCommand}"
-                            SelectionChangedCommandParameter="{Binding SelectedItem,
-                                                                        x:DataType=CollectionView,
-                                                                        Source={RelativeSource Self}}">
+                            SelectedItem="{Binding SelectedShipment, Mode=TwoWay}">
+                <CollectionView.Behaviors>
+                    <toolkit:EventToCommandBehavior
+                        BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+                        EventName="SelectionChanged"
+                        Command="{Binding OpenCommand}" />
+                </CollectionView.Behaviors>
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical"
                                      Span="{OnIdiom Phone=1, Desktop=2, Default=1}"
