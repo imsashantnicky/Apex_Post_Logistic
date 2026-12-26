@@ -1,3 +1,4 @@
+using System.Globalization;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -5,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>The settings: the theme, who is signed in, and sign-out.</summary>
+/// <summary>The settings: the theme, the bag limit, who is signed in, and sign-out.</summary>
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
@@ -25,7 +26,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _theme = theme;
         Title = "Settings";
         UserName = session.User?.UserName;
-        IsDarkTheme = theme.IsDark;
+        Theme = AppPreferences.Theme;
+        BagLimit = AppPreferences.BagLimit.ToString(CultureInfo.CurrentCulture);
     }
 
     /// <summary>Raised after sign-out; the app then shows the sign-in page.</summary>
@@ -34,21 +36,38 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <summary>The signed-in user.</summary>
     public string? UserName { get; }
 
-    /// <summary>The position of the theme switch. A Switch has no Command, so the change applies the theme.</summary>
+    /// <summary>The chosen theme; Unspecified follows the device. A change applies it and saves it.</summary>
     [ObservableProperty]
-    public partial bool IsDarkTheme { get; set; }
+    public partial AppTheme Theme { get; set; }
+
+    /// <summary>The typed bag limit. Only an allowed number is saved.</summary>
+    [ObservableProperty]
+    public partial string BagLimit { get; set; }
+
+    /// <summary>What is wrong with the typed bag limit, or empty.</summary>
+    [ObservableProperty]
+    public partial string BagLimitError { get; private set; } = string.Empty;
 
 #if !DEBUG
     /// <summary>Null in a Release build; it exists because the compiled binding of the page needs it.</summary>
     public IRelayCommand? ExpireSessionCommand { get; }
 
 #endif
-    partial void OnIsDarkThemeChanged(bool value)
+    partial void OnThemeChanged(AppTheme value) => _theme.Apply(value);
+
+    partial void OnBagLimitChanged(string value)
     {
-        if (value != _theme.IsDark)
+        var allowed = int.TryParse(value, NumberStyles.None, CultureInfo.CurrentCulture, out var limit)
+            && limit >= AppPreferences.MinimumBagLimit
+            && limit <= AppPreferences.MaximumBagLimit;
+        if (allowed)
         {
-            _theme.Apply(value);
+            AppPreferences.BagLimit = limit;
         }
+
+        BagLimitError = allowed
+            ? string.Empty
+            : $"Enter a whole number from {AppPreferences.MinimumBagLimit} to {AppPreferences.MaximumBagLimit}.";
     }
 
     // Forgets the token and leaves the main pages.

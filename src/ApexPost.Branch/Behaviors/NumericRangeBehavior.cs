@@ -11,9 +11,12 @@ public sealed class NumericRangeBehavior : EntryRuleBehavior
     /// <summary>The largest allowed number.</summary>
     public double Maximum { get; set; } = double.MaxValue;
 
+    /// <summary>Whether a number with decimals is wrong.</summary>
+    public bool WholeNumbersOnly { get; set; }
+
     /// <inheritdoc />
     protected override bool IsAllowed(string text) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var number)
+        double.TryParse(text, WholeNumbersOnly ? NumberStyles.None : NumberStyles.Float, CultureInfo.CurrentCulture, out var number)
         && number >= Minimum
         && number <= Maximum;
 }

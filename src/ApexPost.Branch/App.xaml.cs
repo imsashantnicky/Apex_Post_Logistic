@@ -16,12 +16,11 @@ public partial class App : Application
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
 
-    /// <summary>Loads the resources, starts in the light theme and creates the one data service of the app.</summary>
+    /// <summary>Loads the resources, restores the theme and creates the one data service of the app.</summary>
     public App()
     {
         InitializeComponent();
         _theme = new ThemeService(this);
-        _theme.Apply(dark: false);
 
         // Week 8 changes only this line, to the service that calls the live API.
         IShipmentDataService data = new ApiShipmentDataService(_session);

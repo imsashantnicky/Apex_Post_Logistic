@@ -2,19 +2,23 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:app="clr-namespace:ApexPost.Branch"
+             xmlns:behaviors="clr-namespace:ApexPost.Branch.Behaviors"
              xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:services="clr-namespace:ApexPost.Branch.Services"
+             xmlns:device="clr-namespace:Microsoft.Maui.ApplicationModel;assembly=Microsoft.Maui.Essentials"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              x:Class="ApexPost.Branch.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <Grid>
-        <VerticalStackLayout Style="{StaticResource BarPageContent}" MaximumWidthRequest="720" Spacing="16">
+        <VerticalStackLayout Style="{StaticResource BarPageContent}"
+                             MaximumWidthRequest="{StaticResource FormPageWidth}"
+                             Spacing="{StaticResource SpaceLarge}">
             <Border Style="{StaticResource CardBorder}">
                 <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
-                      RowDefinitions="Auto,Auto,Auto"
-                      ColumnSpacing="12"
-                      RowSpacing="16">
+                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      ColumnSpacing="{StaticResource SpaceMedium}"
+                      RowSpacing="{StaticResource SpaceLarge}">
                     <Label Text="Signed in as" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
                     <Label Grid.Column="1" Text="{Binding UserName, Mode=OneWay}" />
 
@@ -25,14 +29,38 @@
                     <Label Grid.Row="1" Grid.Column="1" Text="{x:Static services:ApiSettings.BaseAddress}" />
 
                     <Label Grid.Row="2"
-                           Text="Dark theme"
+                           Text="Theme"
                            Style="{StaticResource CaptionLabel}"
                            VerticalOptions="Center" />
-                    <Switch Grid.Row="2"
-                            Grid.Column="1"
-                            HorizontalOptions="Start"
-                            IsToggled="{Binding IsDarkTheme, Mode=TwoWay}"
-                            SemanticProperties.Description="Dark theme" />
+                    <FlexLayout Grid.Row="2"
+                                Grid.Column="1"
+                                Wrap="Wrap"
+                                RadioButtonGroup.GroupName="Theme"
+                                RadioButtonGroup.SelectedValue="{Binding Theme, Mode=TwoWay}">
+                        <RadioButton Content="Light" Value="{x:Static device:AppTheme.Light}" />
+                        <RadioButton Content="Dark" Value="{x:Static device:AppTheme.Dark}" />
+                        <RadioButton Content="System" Value="{x:Static device:AppTheme.Unspecified}" />
+                    </FlexLayout>
+
+                    <Label Grid.Row="3"
+                           Text="Bag limit"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <VerticalStackLayout Grid.Row="3" Grid.Column="1">
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding BagLimit, Mode=TwoWay}"
+                                   Keyboard="Numeric"
+                                   SemanticProperties.Description="Bag limit">
+                                <Entry.Behaviors>
+                                    <behaviors:NumericRangeBehavior
+                                        Minimum="{x:Static services:AppPreferences.MinimumBagLimit}"
+                                        Maximum="{x:Static services:AppPreferences.MaximumBagLimit}"
+                                        WholeNumbersOnly="True" />
+                                </Entry.Behaviors>
+                            </Entry>
+                        </Border>
+                        <Label Text="{Binding BagLimitError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
                 </Grid>
             </Border>
             <Button Text="Sign out"
