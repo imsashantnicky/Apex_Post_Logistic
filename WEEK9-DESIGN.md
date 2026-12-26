@@ -58,3 +58,30 @@ What to know about the new version:
   `ViewModelBase` therefore calls `OnBusyChanged`, and the form refreshes Save and Cancel there.
 - **Computed properties** use `[NotifyPropertyChangedFor]`: `HasError` follows `ErrorMessage`, and `PageText`,
   `CanGoPrevious` and `CanGoNext` follow the last answer of the API.
+
+## Permissions and device capabilities
+
+The app asks for a permission when a feature needs it, never at start-up. `Services/PermissionService.cs` does it in one
+place:
+
+| Answer | What the user sees | Result |
+| --- | --- | --- |
+| Allowed | Nothing; the feature starts | `Granted` |
+| Refused, Android will ask again | Why it is needed, with **Try again** | `Denied` after Cancel |
+| Refused, Android won't ask again | Why it is needed, with **Open settings** | `DeniedPermanently` |
+
+- **How a permanent refusal is recognised.** Android has no direct answer. `ShouldShowRationale` is false right after a
+  refusal when Android won't ask again. It is also false when the user closes the very first question without choosing;
+  the app then offers the settings too early, and the next attempt asks normally.
+- **Approximate location** counts as granted, because it is still a location.
+- **Windows capabilities.** `Package.appxmanifest` declares `webcam` and `location`, but only a packaged (MSIX) app is
+  held to them. This app is unpackaged (`WindowsPackageType=None`), so Windows doesn't enforce them. The privacy settings
+  of Windows decide instead.
+
+`Services/DeviceCapabilities.cs` tells what the device has:
+
+| Capability | Android | Windows |
+| --- | --- | --- |
+| Scan with the camera | When there is a camera | No: ZXing.Net.Maui has no live scanning there. The number is typed |
+| Take a photo | When there is a camera | When a camera is connected |
+| Location | When the device has it | Yes, an estimate from the location service of Windows |
