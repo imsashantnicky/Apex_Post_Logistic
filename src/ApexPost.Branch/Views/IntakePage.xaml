@@ -12,6 +12,14 @@
                HeightRequest="180"
                HorizontalOptions="Start"
                SemanticProperties.Description="Photo of the parcel" />
+        <Label Text="Condition" />
+        <Picker ItemsSource="{Binding Conditions, Mode=OneWay}"
+                SelectedItem="{Binding Condition, Mode=TwoWay}"
+                SemanticProperties.Description="Condition" />
+        <Label Text="Notes (optional)" />
+        <Border Style="{StaticResource FieldBorder}">
+            <Entry Text="{Binding Notes, Mode=TwoWay}" Placeholder="For example: tape is loose" />
+        </Border>
         <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
     </VerticalStackLayout>
 </ContentPage>
