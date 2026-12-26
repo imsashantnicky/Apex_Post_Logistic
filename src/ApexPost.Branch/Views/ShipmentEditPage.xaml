@@ -86,7 +86,11 @@
                             <Entry Text="{Binding WeightKg, Mode=TwoWay}"
                                    Placeholder="0.1 to 30"
                                    Keyboard="Numeric"
-                                   ReturnType="Done" />
+                                   ReturnType="Done">
+                                <Entry.Behaviors>
+                                    <behaviors:NumericRangeBehavior Minimum="0.1" Maximum="30" />
+                                </Entry.Behaviors>
+                            </Entry>
                         </Border>
                         <Label Text="{Binding WeightKgError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
