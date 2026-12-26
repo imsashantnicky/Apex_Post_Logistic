@@ -1,4 +1,5 @@
 using ApexPost.Branch.Models;
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,7 +19,10 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     [NotifyCanExecuteChangedFor(nameof(UseNumberCommand))]
     public partial string ManualNumber { get; set; } = string.Empty;
 
-    private bool HasNumber => !string.IsNullOrWhiteSpace(ManualNumber);
+    /// <summary>Whether this device can only type the number.</summary>
+    public bool IsScannerMissing { get; } = !DeviceCapabilities.HasCameraScanner;
+
+    private bool HasNumber => TrackingNumber.IsValid(ManualNumber);
 
     /// <summary>Receives the purpose from the URI.</summary>
     /// <param name="query">The query parameters.</param>
@@ -32,15 +36,11 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
 
     // Find replaces the scanner with the shipment; the other purposes give the number to the page below.
     [RelayCommand(CanExecute = nameof(HasNumber), AllowConcurrentExecutions = false)]
-    private Task UseNumberAsync() => RunSafelyAsync(() =>
-    {
-        var number = ManualNumber.Trim().ToUpperInvariant();
-        return _purpose == ScanPurpose.Find
-            ? AppRoutes.GoToAsync($"{AppRoutes.Back}/{AppRoutes.DetailsOf(number)}")
-            : AppRoutes.GoToAsync(AppRoutes.Back, new ShellNavigationQueryParameters
-            {
-                [QueryKeys.ScannedValue] = number,
-                [QueryKeys.ScannedFor] = _purpose,
-            });
-    });
+    private Task UseNumberAsync() => RunSafelyAsync(() => _purpose == ScanPurpose.Find
+        ? AppRoutes.GoToAsync($"{AppRoutes.Back}/{AppRoutes.DetailsOf(ManualNumber)}")
+        : AppRoutes.GoToAsync(AppRoutes.Back, new ShellNavigationQueryParameters
+        {
+            [QueryKeys.ScannedValue] = ManualNumber,
+            [QueryKeys.ScannedFor] = _purpose,
+        }));
 }

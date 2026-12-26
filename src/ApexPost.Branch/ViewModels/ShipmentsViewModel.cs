@@ -134,10 +134,11 @@ public sealed partial class ShipmentsViewModel : ViewModelBase
         return (query with { Status = null }, page);
     }
 
-    // Opens the details of the tapped shipment.
+    // Opens the details of the selected shipment.
     [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task OpenAsync(ShipmentResponse? shipment) => RunSafelyAsync(async () =>
+    private Task OpenAsync() => RunSafelyAsync(async () =>
     {
+        var shipment = SelectedShipment;
         SelectedShipment = null;
         if (shipment is not null)
         {

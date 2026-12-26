@@ -5,9 +5,23 @@
              x:Class="ApexPost.Branch.Views.IntakePage"
              x:DataType="vm:IntakeViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="12">
+    <VerticalStackLayout Style="{StaticResource PageContent}"
+                         MaximumWidthRequest="{StaticResource FormPageWidth}"
+                         Spacing="{StaticResource SpaceMedium}">
         <Label Text="{Binding TrackingNumber, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
         <Button Text="Scan parcel" HorizontalOptions="Start" Command="{Binding ScanCommand}" />
+        <Image Source="{Binding PhotoPath, Mode=OneWay, Converter={StaticResource PhotoPathToImageSource}}"
+               HeightRequest="{StaticResource PhotoHeight}"
+               HorizontalOptions="Start"
+               SemanticProperties.Description="Photo of the parcel" />
+        <Label Text="Condition" />
+        <Picker ItemsSource="{Binding Conditions, Mode=OneWay}"
+                SelectedItem="{Binding Condition, Mode=TwoWay}"
+                SemanticProperties.Description="Condition" />
+        <Label Text="Notes (optional)" />
+        <Border Style="{StaticResource FieldBorder}">
+            <Entry Text="{Binding Notes, Mode=TwoWay}" Placeholder="For example: tape is loose" />
+        </Border>
         <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
     </VerticalStackLayout>
 </ContentPage>

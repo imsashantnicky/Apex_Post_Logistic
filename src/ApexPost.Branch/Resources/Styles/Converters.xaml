@@ -2,11 +2,20 @@
 <!-- The value converters, loaded before Styles.xaml because a style uses one of them. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
                     xmlns:converters="clr-namespace:ApexPost.Branch.Converters">
 
     <converters:StatusToColorConverter x:Key="StatusToColor" />
     <converters:StatusToTextConverter x:Key="StatusToText" />
-    <converters:InverseBoolConverter x:Key="InverseBool" />
-    <converters:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBool" />
+    <converters:UtcToLocalConverter x:Key="UtcToLocal" />
+    <converters:PhotoPathToImageSourceConverter x:Key="PhotoPathToImageSource" />
+    <converters:CoordinatesToTextConverter x:Key="CoordinatesToText" />
+    <converters:MetresToDistanceConverter x:Key="MetresToDistance" />
+    <converters:CsvRowStateToColorConverter x:Key="CsvRowStateToColor" />
+    <converters:BagCountToColorConverter x:Key="BagCountToColor" />
+
+    <!-- From CommunityToolkit.Maui; they replace two converters of Weeks 7-8. -->
+    <toolkit:InvertedBoolConverter x:Key="InvertedBool" />
+    <toolkit:IsStringNotNullOrWhiteSpaceConverter x:Key="IsStringNotNullOrWhiteSpace" />
 
 </ResourceDictionary>

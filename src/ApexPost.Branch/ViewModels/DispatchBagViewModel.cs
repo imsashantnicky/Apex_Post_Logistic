@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ApexPost.Branch.Models;
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
 using CommunityToolkit.Mvvm.Input;
 
@@ -16,6 +17,9 @@ public sealed partial class DispatchBagViewModel : ViewModelBase, IQueryAttribut
 
     /// <summary>The tracking numbers in the bag.</summary>
     public ObservableCollection<string> Items { get; } = [];
+
+    /// <summary>How many parcels fit in the bag.</summary>
+    public int Limit { get; } = AppPreferences.BagLimit;
 
     private bool HasItems => Items.Count > 0;
 

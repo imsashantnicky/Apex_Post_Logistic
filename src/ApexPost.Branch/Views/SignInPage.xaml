@@ -7,17 +7,17 @@
              x:DataType="vm:SignInViewModel">
     <ScrollView>
         <VerticalStackLayout Style="{StaticResource PageContent}"
-                             MaximumWidthRequest="440"
-                             Spacing="12"
+                             MaximumWidthRequest="{StaticResource NarrowPageWidth}"
+                             Spacing="{StaticResource SpaceMedium}"
                              VerticalOptions="Center">
-            <Image Source="logo.png" HeightRequest="80" />
+            <Image Source="logo.png" HeightRequest="{StaticResource LogoHeight}" />
             <Label Text="ApexPost Branch" Style="{StaticResource TitleLabel}" HorizontalOptions="Center" />
             <Label Text="Sign in with your ApexPost account"
                    Style="{StaticResource CaptionLabel}"
                    HorizontalOptions="Center" />
 
             <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
-                <VerticalStackLayout Spacing="10">
+                <VerticalStackLayout Spacing="{StaticResource SpaceMedium}">
                     <Label Text="User name" />
                     <Border Style="{StaticResource FieldBorder}">
                         <Entry Text="{Binding UserName, Mode=TwoWay}"
@@ -44,8 +44,7 @@
                             Margin="0,8,0,0"
                             Command="{Binding SignInCommand}" />
                     <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
-                                       Color="{DynamicResource Accent}"
-                                       HeightRequest="32" />
+                                       HeightRequest="{StaticResource IndicatorSize}" />
                 </VerticalStackLayout>
             </Border>
             <Button Text="Sign in as test courier (CR-101)"

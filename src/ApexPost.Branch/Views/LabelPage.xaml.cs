@@ -1,3 +1,4 @@
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
@@ -9,6 +10,6 @@ public partial class LabelPage : ContentPage
     public LabelPage()
     {
         InitializeComponent();
-        BindingContext = new LabelViewModel();
+        BindingContext = new LabelViewModel(AppServices.Data);
     }
 }

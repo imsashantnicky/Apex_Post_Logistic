@@ -7,19 +7,27 @@
              x:DataType="vm:ShipmentDetailsViewModel">
     <CollectionView ItemsSource="{Binding Scans, Mode=OneWay}">
         <CollectionView.ItemsLayout>
-            <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            <LinearItemsLayout Orientation="Vertical" ItemSpacing="{StaticResource SpaceSmall}" />
         </CollectionView.ItemsLayout>
         <CollectionView.EmptyView>
-            <Label Text="No scans yet." Style="{StaticResource CaptionLabel}" Padding="0,24" />
+            <Label Text="No scans yet."
+                   Style="{StaticResource CaptionLabel}"
+                   Padding="{StaticResource EmptyViewPadding}" />
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="client:ScanResponse">
                 <Border Style="{StaticResource CardBorder}">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+                    <Grid ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="{StaticResource SpaceMedium}"
+                          RowSpacing="{StaticResource SpaceTiny}">
                         <Label Text="{Binding ScanType, Mode=OneWay, Converter={StaticResource StatusToText}}"
                                FontFamily="OpenSansSemibold" />
                         <Label Grid.Column="1"
-                               Text="{Binding ScannedAtUtc, Mode=OneWay, StringFormat='{0:dd MMM yyyy HH:mm} UTC'}"
+                               Text="{Binding ScannedAtUtc,
+                                              Mode=OneWay,
+                                              Converter={StaticResource UtcToLocal},
+                                              StringFormat='{0:dd MMM yyyy HH:mm}'}"
                                Style="{StaticResource CaptionLabel}" />
                         <Label Grid.Row="1" Text="{Binding Location, Mode=OneWay}" />
                         <Label Grid.Row="1"
@@ -30,7 +38,9 @@
                         <Label Grid.Row="2"
                                Grid.ColumnSpan="2"
                                Text="{Binding Notes, Mode=OneWay}"
-                               IsVisible="{Binding Notes, Mode=OneWay, Converter={StaticResource StringNotEmptyToBool}}"
+                               IsVisible="{Binding Notes,
+                                                   Mode=OneWay,
+                                                   Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
                                Style="{StaticResource CaptionLabel}" />
                     </Grid>
                 </Border>

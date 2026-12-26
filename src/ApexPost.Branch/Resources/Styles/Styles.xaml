@@ -3,6 +3,88 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
+    <!-- Fixed values: space, sizes and corner radius -->
+    <x:Double x:Key="SpaceTiny">4</x:Double>
+    <x:Double x:Key="SpaceSmall">8</x:Double>
+    <x:Double x:Key="SpaceMedium">12</x:Double>
+    <x:Double x:Key="SpaceLarge">16</x:Double>
+
+    <OnPlatform x:Key="PagePadding" x:TypeArguments="Thickness">
+        <On Platform="Android" Value="16" />
+        <On Platform="WinUI" Value="32" />
+    </OnPlatform>
+    <OnPlatform x:Key="BarPagePadding" x:TypeArguments="Thickness">
+        <On Platform="Android" Value="16,16,16,96" />
+        <On Platform="WinUI" Value="32,32,32,88" />
+    </OnPlatform>
+    <OnPlatform x:Key="CardPadding" x:TypeArguments="Thickness">
+        <On Platform="Android" Value="16" />
+        <On Platform="WinUI" Value="20" />
+    </OnPlatform>
+    <Thickness x:Key="BarMargin">16</Thickness>
+    <Thickness x:Key="BarPadding">4</Thickness>
+    <Thickness x:Key="HeaderPadding">20,24</Thickness>
+    <Thickness x:Key="RowPadding">0,8</Thickness>
+    <Thickness x:Key="ChipMargin">0,0,8,8</Thickness>
+    <Thickness x:Key="EmptyViewPadding">0,24</Thickness>
+    <Thickness x:Key="ActionMargin">0,0,12,8</Thickness>
+    <Thickness x:Key="BadgePadding">12,3</Thickness>
+    <Thickness x:Key="ButtonPadding">20,8</Thickness>
+    <Thickness x:Key="ChipPadding">14,4</Thickness>
+
+    <!-- The widest a page gets in a desktop window. -->
+    <x:Double x:Key="NarrowPageWidth">440</x:Double>
+    <x:Double x:Key="LabelPageWidth">480</x:Double>
+    <x:Double x:Key="FormPageWidth">760</x:Double>
+    <x:Double x:Key="ListPageWidth">900</x:Double>
+    <x:Double x:Key="WidePageWidth">1200</x:Double>
+
+    <OnPlatform x:Key="ButtonHeight" x:TypeArguments="x:Double">
+        <On Platform="Android" Value="48" />
+        <On Platform="WinUI" Value="36" />
+    </OnPlatform>
+    <OnPlatform x:Key="ChipHeight" x:TypeArguments="x:Double">
+        <On Platform="Android" Value="40" />
+        <On Platform="WinUI" Value="32" />
+    </OnPlatform>
+    <x:Double x:Key="LogoHeight">80</x:Double>
+    <x:Double x:Key="FloatingButtonSpace">72</x:Double>
+    <x:Double x:Key="IndicatorSize">32</x:Double>
+    <x:Double x:Key="QrCodeSize">220</x:Double>
+    <x:Double x:Key="BarcodeHeight">110</x:Double>
+    <x:Double x:Key="PhotoHeight">180</x:Double>
+    <x:Double x:Key="FrameThickness">4</x:Double>
+
+    <OnPlatform x:Key="FontSizeBody" x:TypeArguments="x:Double">
+        <On Platform="Android" Value="16" />
+        <On Platform="WinUI" Value="14" />
+    </OnPlatform>
+    <OnPlatform x:Key="FontSizeSmall" x:TypeArguments="x:Double">
+        <On Platform="Android" Value="14" />
+        <On Platform="WinUI" Value="13" />
+    </OnPlatform>
+    <OnPlatform x:Key="FontSizeCaption" x:TypeArguments="x:Double">
+        <On Platform="Android" Value="13" />
+        <On Platform="WinUI" Value="12" />
+    </OnPlatform>
+
+    <CornerRadius x:Key="FieldRadius">6</CornerRadius>
+    <CornerRadius x:Key="BorderRadius">8</CornerRadius>
+    <CornerRadius x:Key="BadgeRadius">10</CornerRadius>
+    <CornerRadius x:Key="BarRadius">28</CornerRadius>
+    <OnPlatform x:Key="CardRadius" x:TypeArguments="CornerRadius">
+        <On Platform="Android" Value="16" />
+        <On Platform="WinUI" Value="8" />
+    </OnPlatform>
+    <OnPlatform x:Key="ButtonRadius" x:TypeArguments="x:Int32">
+        <On Platform="Android" Value="24" />
+        <On Platform="WinUI" Value="4" />
+    </OnPlatform>
+    <OnPlatform x:Key="ChipRadius" x:TypeArguments="x:Int32">
+        <On Platform="Android" Value="20" />
+        <On Platform="WinUI" Value="16" />
+    </OnPlatform>
+
     <!-- Page -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{DynamicResource PageBackground}" />
@@ -17,18 +99,18 @@
 
     <!-- Space around the content of a page: tighter on a phone screen than in a desktop window. -->
     <Style x:Key="PageContent" TargetType="Layout" ApplyToDerivedTypes="True">
-        <Setter Property="Padding" Value="{OnPlatform Android=16, WinUI=32}" />
+        <Setter Property="Padding" Value="{StaticResource PagePadding}" />
     </Style>
 
     <!-- The same, with room for the floating BottomBar below the content. -->
     <Style x:Key="BarPageContent" TargetType="Layout" BasedOn="{StaticResource PageContent}" ApplyToDerivedTypes="True">
-        <Setter Property="Padding" Value="{OnPlatform Android='16,16,16,96', WinUI='32,32,32,88'}" />
+        <Setter Property="Padding" Value="{StaticResource BarPagePadding}" />
     </Style>
 
     <!-- Labels -->
     <Style x:Key="BaseLabel" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansRegular" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
     </Style>
 
@@ -41,19 +123,19 @@
     </Style>
 
     <Style x:Key="CaptionLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
-        <Setter Property="FontSize" Value="{OnPlatform Android=13, WinUI=12}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="TextColor" Value="{DynamicResource SecondaryText}" />
     </Style>
 
     <!-- A message about a problem. It takes up no space while there is no text. -->
     <Style x:Key="ErrorLabel" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
-        <Setter Property="FontSize" Value="{OnPlatform Android=14, WinUI=13}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}" />
         <Setter Property="TextColor" Value="{DynamicResource Accent}" />
         <Setter Property="IsVisible"
                 Value="{Binding Text,
                                 x:DataType=Label,
                                 Source={RelativeSource Self},
-                                Converter={StaticResource StringNotEmptyToBool}}" />
+                                Converter={StaticResource IsStringNotNullOrWhiteSpace}}" />
     </Style>
 
     <!-- The label in the left column of a form, level with the text of a one-line input. -->
@@ -64,10 +146,10 @@
     <!-- Buttons: rounded and touch-sized on Android, flatter and smaller on Windows. -->
     <Style x:Key="BaseButton" TargetType="Button">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14}" />
-        <Setter Property="CornerRadius" Value="{OnPlatform Android=24, WinUI=4}" />
-        <Setter Property="MinimumHeightRequest" Value="{OnPlatform Android=48, WinUI=36}" />
-        <Setter Property="Padding" Value="20,8" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonRadius}" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource ButtonHeight}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPadding}" />
         <Setter Property="BorderWidth" Value="1" />
         <Setter Property="BorderColor" Value="{DynamicResource Border}" />
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
@@ -102,16 +184,16 @@
     </Style>
 
     <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="FontSize" Value="{OnPlatform Android=14, WinUI=13}" />
-        <Setter Property="CornerRadius" Value="{OnPlatform Android=20, WinUI=16}" />
-        <Setter Property="MinimumHeightRequest" Value="{OnPlatform Android=40, WinUI=32}" />
-        <Setter Property="Padding" Value="14,4" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ChipRadius}" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource ChipHeight}" />
+        <Setter Property="Padding" Value="{StaticResource ChipPadding}" />
     </Style>
 
     <!-- Input controls -->
     <Style TargetType="Entry">
         <Setter Property="FontFamily" Value="OpenSansRegular" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
         <Setter Property="PlaceholderColor" Value="{DynamicResource SecondaryText}" />
@@ -119,17 +201,53 @@
 
     <Style TargetType="Picker">
         <Setter Property="FontFamily" Value="OpenSansRegular" />
-        <Setter Property="FontSize" Value="{OnPlatform Android=16, WinUI=14}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
         <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
         <Setter Property="TitleColor" Value="{DynamicResource SecondaryText}" />
+    </Style>
+
+    <Style TargetType="SearchBar">
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
+        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource SecondaryText}" />
+        <Setter Property="CancelButtonColor" Value="{DynamicResource SecondaryText}" />
+    </Style>
+
+    <Style TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
+    </Style>
+
+    <Style TargetType="Switch">
+        <Setter Property="OnColor" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- Progress and pictures -->
+    <Style TargetType="ProgressBar">
+        <Setter Property="ProgressColor" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <Style TargetType="ActivityIndicator">
+        <Setter Property="Color" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <Style TargetType="Image">
+        <Setter Property="Aspect" Value="AspectFit" />
     </Style>
 
     <!-- Borders -->
     <Style x:Key="BaseBorder" TargetType="Border">
         <Setter Property="Stroke" Value="{DynamicResource Border}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="{StaticResource BorderRadius}" />
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="Border" BasedOn="{StaticResource BaseBorder}" />
@@ -138,13 +256,56 @@
     <Style x:Key="FieldBorder" TargetType="Border" BasedOn="{StaticResource BaseBorder}">
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
         <Setter Property="Stroke" Value="{DynamicResource SecondaryText}" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 6" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="{StaticResource FieldRadius}" />
+            </Setter.Value>
+        </Setter>
+        <!-- Set by the behaviors in Behaviors/ while the user types. -->
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="ValidationStates">
+                    <VisualState x:Name="Valid" />
+                    <VisualState x:Name="Invalid">
+                        <VisualState.Setters>
+                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                            <Setter Property="StrokeThickness" Value="2" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <Style x:Key="CardBorder" TargetType="Border" BasedOn="{StaticResource BaseBorder}">
         <Setter Property="BackgroundColor" Value="{DynamicResource CardBackground}" />
-        <Setter Property="StrokeShape" Value="{OnPlatform Android='RoundRectangle 16', WinUI='RoundRectangle 8'}" />
-        <Setter Property="Padding" Value="{OnIdiom Phone=16, Desktop=20, Default=16}" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="{StaticResource CardRadius}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Padding" Value="{StaticResource CardPadding}" />
+    </Style>
+
+    <!-- The parcel label. It keeps its colours in the dark theme, so it can be printed and scanned. -->
+    <Style x:Key="PaperBorder" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+        <Setter Property="BackgroundColor" Value="{StaticResource Paper}" />
+    </Style>
+
+    <Style x:Key="PaperTitle" TargetType="Label" BasedOn="{StaticResource TitleLabel}">
+        <Setter Property="TextColor" Value="{StaticResource PaperInk}" />
+    </Style>
+
+    <Style x:Key="PaperText" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+        <Setter Property="TextColor" Value="{StaticResource PaperInk}" />
+    </Style>
+
+    <!-- The frame of the scanner. AppThemeBinding picks the colour, because it is used only here. -->
+    <Style x:Key="ScanFrame" TargetType="Border" BasedOn="{StaticResource BaseBorder}">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="Stroke"
+                Value="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}" />
+        <Setter Property="StrokeThickness" Value="{StaticResource FrameThickness}" />
     </Style>
 
 </ResourceDictionary>

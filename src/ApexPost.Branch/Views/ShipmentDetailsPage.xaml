@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:views="clr-namespace:ApexPost.Branch.Views"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             x:Name="Page"
              x:DataType="vm:ShipmentDetailsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
-        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
     <Grid Style="{StaticResource PageContent}"
-          MaximumWidthRequest="900"
+          MaximumWidthRequest="{StaticResource ListPageWidth}"
           RowDefinitions="Auto,Auto,*,Auto"
-          RowSpacing="12">
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          RowSpacing="{StaticResource SpaceMedium}">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SpaceSmall}">
             <Button Text="Overview" Command="{Binding ShowOverviewCommand}">
                 <Button.Triggers>
                     <DataTrigger TargetType="Button" Binding="{Binding IsScanHistory, Mode=OneWay}" Value="False">
@@ -35,7 +39,9 @@
             </Button>
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="1" Spacing="12" IsVisible="{Binding HasError, Mode=OneWay}">
+        <HorizontalStackLayout Grid.Row="1"
+                               Spacing="{StaticResource SpaceMedium}"
+                               IsVisible="{Binding HasError, Mode=OneWay}">
             <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                    Style="{StaticResource ErrorLabel}"
                    VerticalOptions="Center" />
@@ -51,15 +57,15 @@
         <FlexLayout Grid.Row="3" Wrap="Wrap" AlignItems="Center">
             <Button Text="Receive at counter"
                     Style="{StaticResource PrimaryButton}"
-                    Margin="0,0,12,8"
+                    Margin="{StaticResource ActionMargin}"
                     Command="{Binding ReceiveCommand}" />
-            <Button Text="Label" Margin="0,0,12,8" Command="{Binding LabelCommand}" />
-            <Button Text="Edit" Margin="0,0,12,8" Command="{Binding EditCommand}" />
+            <Button Text="Label" Margin="{StaticResource ActionMargin}" Command="{Binding LabelCommand}" />
+            <Button Text="Edit" Margin="{StaticResource ActionMargin}" Command="{Binding EditCommand}" />
             <Button Text="Delete"
                     Style="{StaticResource DangerButton}"
-                    Margin="0,0,12,8"
+                    Margin="{StaticResource ActionMargin}"
                     Command="{Binding DeleteCommand}" />
-            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" />
         </FlexLayout>
     </Grid>
 </ContentPage>

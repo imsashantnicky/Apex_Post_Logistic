@@ -5,7 +5,9 @@
              x:Class="ApexPost.Branch.Views.BagSummaryPage"
              x:DataType="vm:BagSummaryViewModel"
              Title="{Binding Title, Mode=OneWay}">
-    <VerticalStackLayout Style="{StaticResource PageContent}" MaximumWidthRequest="760" Spacing="12">
+    <VerticalStackLayout Style="{StaticResource PageContent}"
+                         MaximumWidthRequest="{StaticResource FormPageWidth}"
+                         Spacing="{StaticResource SpaceMedium}">
         <Label Text="{Binding Bag.Items.Count, Mode=OneWay, StringFormat='{0} parcels'}"
                Style="{StaticResource TitleLabel}" />
         <Label Text="{Binding Bag.StartedAt, Mode=OneWay, StringFormat='Started {0:dd MMM yyyy HH:mm:ss}'}" />

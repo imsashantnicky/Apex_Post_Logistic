@@ -9,8 +9,8 @@
         <Border Style="{StaticResource CardBorder}" VerticalOptions="Start">
             <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
                   RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="12"
-                  RowSpacing="14">
+                  ColumnSpacing="{StaticResource SpaceMedium}"
+                  RowSpacing="{StaticResource SpaceLarge}">
                 <Label Text="Status" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
                 <controls:StatusBadge Grid.Column="1" Status="{Binding Shipment.Status, Mode=OneWay}" />
 
@@ -44,7 +44,8 @@
                        Grid.Column="1"
                        Text="{Binding Shipment.CreatedAtUtc,
                                       Mode=OneWay,
-                                      StringFormat='{0:dd MMM yyyy HH:mm} UTC'}" />
+                                      Converter={StaticResource UtcToLocal},
+                                      StringFormat='{0:dd MMM yyyy HH:mm}'}" />
             </Grid>
         </Border>
     </ScrollView>

@@ -6,7 +6,7 @@
              x:DataType="controls:StatCard"
              x:Name="Root">
     <Border Style="{StaticResource CardBorder}">
-        <Grid ColumnDefinitions="4,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+        <Grid ColumnDefinitions="4,*" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource SpaceMedium}">
             <BoxView Grid.RowSpan="2"
                      Color="{Binding BarColor, Source={x:Reference Root}}"
                      CornerRadius="2" />

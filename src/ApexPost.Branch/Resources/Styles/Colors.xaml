@@ -5,6 +5,7 @@
 
     <!-- Brand -->
     <Color x:Key="Brand">#C8102E</Color>
+    <Color x:Key="BrandLight">#FFC2C9</Color>
     <Color x:Key="OnBrand">#FFFFFF</Color>
 
     <!-- One colour per shipment status: the key is "Status" + the API's status name. White text is readable on all. -->
@@ -14,5 +15,15 @@
     <Color x:Key="StatusOutForDelivery">#0E7490</Color>
     <Color x:Key="StatusDelivered">#1B7F4B</Color>
     <Color x:Key="StatusFailed">#B3261E</Color>
+
+    <!-- How something went: a row of a CSV file, or the space left in a bag. White text is readable on all. -->
+    <Color x:Key="Success">#1B7F4B</Color>
+    <Color x:Key="Warning">#B45309</Color>
+    <Color x:Key="Danger">#B3261E</Color>
+    <Color x:Key="Neutral">#5B697C</Color>
+
+    <!-- The parcel label: the same in both themes. -->
+    <Color x:Key="Paper">#FFFFFF</Color>
+    <Color x:Key="PaperInk">#000000</Color>
 
 </ResourceDictionary>
