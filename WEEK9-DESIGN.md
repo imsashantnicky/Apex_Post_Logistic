@@ -85,3 +85,15 @@ place:
 | Scan with the camera | When there is a camera | No: ZXing.Net.Maui has no live scanning there. The number is typed |
 | Take a photo | When there is a camera | When a camera is connected |
 | Location | When the device has it | Yes, an estimate from the location service of Windows |
+
+## UC4: parcel label
+
+`label?trackingNumber=…` opens from the details page and shows the number, the city, the weight, a QR code and a Code 128
+barcode. It is black on white in both themes, because a scanner needs dark bars on a light background and because the
+label is meant for paper. It needs no permission and works the same on Windows.
+
+- **QR code:** drawn by `BarcodeGeneratorView` of ZXing.Net.Maui.
+- **Code 128:** drawn by `Drawing/Code128.cs` and `Views/Controls/Code128View.cs`, a `GraphicsView`. The library (0.10.4)
+  fails on Windows for this format at every size and margin tried, with "Unable to expand length of this stream
+  beyond its capacity". The encoder uses only code set B, which is enough for a tracking number.
+- **Sharp bars:** the narrowest bar covers whole pixels of the screen, and there is empty space of ten bars on each side.
