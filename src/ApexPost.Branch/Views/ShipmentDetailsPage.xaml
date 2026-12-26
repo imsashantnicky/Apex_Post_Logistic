@@ -42,10 +42,9 @@
             <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
         </HorizontalStackLayout>
 
-        <!-- Both contents are on the page; IsScanHistory decides which one is visible. -->
+        <!-- Both contents are on the page; IsOverview and IsScanHistory decide which one is visible. -->
         <Grid Grid.Row="2">
-            <views:OverviewView
-                IsVisible="{Binding IsScanHistory, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+            <views:OverviewView IsVisible="{Binding IsOverview, Mode=OneWay}" />
             <views:ScanHistoryView IsVisible="{Binding IsScanHistory, Mode=OneWay}" />
         </Grid>
 

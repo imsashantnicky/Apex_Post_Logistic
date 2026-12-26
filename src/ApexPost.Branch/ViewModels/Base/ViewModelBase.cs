@@ -9,8 +9,6 @@ public abstract partial class ViewModelBase : ObservableObject
 {
     private Func<Task>? _failedCall;
 
-    private static Page CurrentPage => Application.Current!.Windows[0].Page!;
-
     /// <summary>The title of the page.</summary>
     [ObservableProperty]
     public partial string Title { get; protected set; } = string.Empty;
@@ -101,9 +99,6 @@ public abstract partial class ViewModelBase : ObservableObject
     protected virtual void ShowFieldErrors(IReadOnlyDictionary<string, string> errors)
     {
     }
-
-    /// <summary>Opens pages on top of the current one and returns from them.</summary>
-    protected static INavigation Navigation => CurrentPage.Navigation;
 
     partial void OnIsBusyChanged(bool value) => OnBusyChanged();
 

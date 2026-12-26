@@ -28,7 +28,7 @@ public partial class BottomBar : ContentView
     {
         if (route is not null && route != ActiveRoute)
         {
-            _ = AppRoutes.GoToAsync(route);
+            _ = AppRoutes.GoToMainAsync(route);
         }
     }
 }

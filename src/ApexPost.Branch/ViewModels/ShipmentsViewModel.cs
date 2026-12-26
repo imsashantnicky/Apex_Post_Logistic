@@ -3,7 +3,6 @@ using ApexPost.Branch.Converters;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels.Base;
-using ApexPost.Branch.Views;
 using ApexPost.Client;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,16 +15,13 @@ public sealed partial class ShipmentsViewModel : ViewModelBase
     private const string TrackingNumberPrefix = "APX-";
 
     private readonly IShipmentDataService _data;
-    private readonly IDialogService _dialogs;
     private ShipmentQuery _query = new();
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
-    /// <param name="dialogs">Passed on to the details page and the form, which ask before a delete.</param>
-    public ShipmentsViewModel(IShipmentDataService data, IDialogService dialogs)
+    public ShipmentsViewModel(IShipmentDataService data)
     {
         _data = data;
-        _dialogs = dialogs;
         Title = "Shipments";
         StatusFilters =
         [
@@ -145,13 +141,11 @@ public sealed partial class ShipmentsViewModel : ViewModelBase
         SelectedShipment = null;
         if (shipment is not null)
         {
-            var viewModel = new ShipmentDetailsViewModel(_data, _dialogs, shipment);
-            await Navigation.PushAsync(new ShipmentDetailsPage(viewModel));
+            await AppRoutes.GoToAsync(AppRoutes.DetailsOf(shipment.TrackingNumber));
         }
     });
 
     // Opens the form for a new shipment.
     [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task NewAsync() => RunSafelyAsync(
-        () => Navigation.PushAsync(new ShipmentEditPage(new ShipmentEditViewModel(_data, _dialogs))));
+    private Task NewAsync() => RunSafelyAsync(() => AppRoutes.GoToAsync(AppRoutes.Create()));
 }

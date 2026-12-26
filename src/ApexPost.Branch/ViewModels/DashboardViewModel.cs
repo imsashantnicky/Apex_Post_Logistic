@@ -37,7 +37,7 @@ public sealed partial class DashboardViewModel : ViewModelBase
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task RefreshAsync() => LoadAsync();
 
-    // Opens the route in the CommandParameter.
+    // Opens the main page in the CommandParameter.
     [RelayCommand(AllowConcurrentExecutions = false)]
-    private Task GoToAsync(string route) => RunSafelyAsync(() => AppRoutes.GoToAsync(route));
+    private Task GoToAsync(string route) => RunSafelyAsync(() => AppRoutes.GoToMainAsync(route));
 }
