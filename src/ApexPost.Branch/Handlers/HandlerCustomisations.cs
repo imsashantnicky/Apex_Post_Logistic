@@ -6,7 +6,7 @@ namespace ApexPost.Branch.Handlers;
 /// <summary>
 /// Changes to the native controls that MAUI properties can't make. A handler connects a MAUI control to its native
 /// view, and its mapper runs one action per property. AppendToMapping adds an action after MAUI's own, so it runs for
-/// every Entry and Button, and again whenever that property changes (for example with the theme).
+/// every Entry, SearchBar and Button, and again whenever that property changes (for example with the theme).
 /// </summary>
 public static class HandlerCustomisations
 {
@@ -18,6 +18,7 @@ public static class HandlerCustomisations
     public static void Apply()
     {
         CustomiseEntry();
+        CustomiseSearchBar();
         CustomiseButton();
 #if WINDOWS
         CustomiseWindow();
@@ -33,6 +34,20 @@ public static class HandlerCustomisations
                 Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
 #elif WINDOWS
             // No box around the TextBox at rest; WinUI still draws its line while the field has the focus.
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.CornerRadius = new Microsoft.UI.Xaml.CornerRadius(CornerRadius);
+#endif
+        });
+
+    // The outline around a field is drawn by the style FieldBorder, so the native one would be a second line.
+    private static void CustomiseSearchBar() =>
+        SearchBarHandler.Mapper.AppendToMapping(nameof(IView.Background), (handler, _) =>
+        {
+#if ANDROID
+            // The line under the text belongs to this part of the native SearchView.
+            handler.PlatformView.FindViewById(Resource.Id.search_plate)
+                ?.SetBackgroundColor(Android.Graphics.Color.Transparent);
+#elif WINDOWS
             handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
             handler.PlatformView.CornerRadius = new Microsoft.UI.Xaml.CornerRadius(CornerRadius);
 #endif

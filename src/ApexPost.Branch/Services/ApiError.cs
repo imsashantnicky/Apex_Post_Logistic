@@ -17,6 +17,9 @@ public sealed record ApiError(ApiErrorKind Kind, string Message)
     /// </summary>
     public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = NoFieldErrors;
 
+    /// <summary>The messages of the fields on one line, or the message when no field is named.</summary>
+    public string Details => FieldErrors.Count > 0 ? string.Join(' ', FieldErrors.Values) : Message;
+
     /// <summary>An error with the standard message of its kind.</summary>
     /// <param name="kind">What went wrong.</param>
     public static ApiError Of(ApiErrorKind kind) => new(kind, kind switch

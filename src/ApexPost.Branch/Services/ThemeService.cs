@@ -6,22 +6,40 @@ namespace ApexPost.Branch.Services;
 /// Switches the app between the light and the dark theme while it runs. Styles and pages read theme colours with
 /// DynamicResource, so they follow as soon as the dictionary is replaced.
 /// </summary>
-/// <param name="app">The application whose resources hold the theme.</param>
-public sealed class ThemeService(Application app)
+public sealed class ThemeService
 {
-    /// <summary>Whether the dark theme is in use.</summary>
-    public bool IsDark { get; private set; }
+    private readonly Application _app;
 
-    /// <summary>Replaces the theme dictionary and puts the native controls in the same theme.</summary>
-    /// <param name="dark">True for the dark theme, false for the light one.</param>
-    public void Apply(bool dark)
+    /// <summary>Restores the remembered theme and listens for a change of the device theme.</summary>
+    /// <param name="app">The application whose resources hold the theme.</param>
+    public ThemeService(Application app)
     {
-        var dictionaries = app.Resources.MergedDictionaries;
-        var current = dictionaries.Single(dictionary => dictionary is LightTheme or DarkTheme);
-        dictionaries.Remove(current);
-        dictionaries.Add(dark ? new DarkTheme() : new LightTheme());
+        ArgumentNullException.ThrowIfNull(app);
+        _app = app;
+        app.RequestedThemeChanged += (_, e) => ShowTheme(e.RequestedTheme);
+        Apply(AppPreferences.Theme);
+    }
 
-        app.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
-        IsDark = dark;
+    /// <summary>Applies a theme and remembers it for the next start.</summary>
+    /// <param name="theme">Light, Dark, or Unspecified to follow the device.</param>
+    public void Apply(AppTheme theme)
+    {
+        AppPreferences.Theme = theme;
+
+        // Also puts the native controls and every AppThemeBinding in that theme.
+        _app.UserAppTheme = theme;
+        ShowTheme(_app.RequestedTheme);
+    }
+
+    private void ShowTheme(AppTheme theme)
+    {
+        var dictionaries = _app.Resources.MergedDictionaries;
+        var current = dictionaries.Single(dictionary => dictionary is LightTheme or DarkTheme);
+        var dark = theme == AppTheme.Dark;
+        if (current is DarkTheme != dark)
+        {
+            dictionaries.Remove(current);
+            dictionaries.Add(dark ? new DarkTheme() : new LightTheme());
+        }
     }
 }

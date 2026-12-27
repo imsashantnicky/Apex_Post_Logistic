@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             x:Class="ApexPost.Branch.Views.Controls.BagCountBadge"
+             x:DataType="models:OpenBag">
+    <Border BackgroundColor="{Binding Items.Count, Mode=OneWay, Converter={StaticResource BagCountToColor}}"
+            Padding="{StaticResource BadgePadding}"
+            StrokeThickness="0">
+        <Label TextColor="{StaticResource OnBrand}">
+            <Label.Text>
+                <MultiBinding StringFormat="{}{0} of {1}">
+                    <Binding Path="Items.Count" Mode="OneWay" />
+                    <Binding Path="Limit" Mode="OneTime" />
+                </MultiBinding>
+            </Label.Text>
+        </Label>
+    </Border>
+</ContentView>

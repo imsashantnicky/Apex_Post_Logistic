@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             x:Class="ApexPost.Branch.Views.DispatchBagPage"
+             x:DataType="vm:DispatchBagViewModel"
+             Title="{Binding Title, Mode=OneWay}">
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource ListPageWidth}"
+          RowDefinitions="Auto,Auto,*"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}">
+            <Button Text="Scan parcels" Style="{StaticResource PrimaryButton}" Command="{Binding ScanCommand}" />
+            <Button Text="Close bag" Command="{Binding CloseBagCommand}" />
+            <controls:BagCountBadge BindingContext="{Binding Bag, Mode=OneTime}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+        <Label Grid.Row="1" Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
+        <CollectionView Grid.Row="2" IsGrouped="True" ItemsSource="{Binding Groups, Mode=OneWay}">
+            <CollectionView.EmptyView>
+                <Label Text="The bag is empty. Scan the first parcel."
+                       Style="{StaticResource CaptionLabel}"
+                       Padding="{StaticResource EmptyViewPadding}" />
+            </CollectionView.EmptyView>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="models:BagGroup">
+                    <Label FontFamily="OpenSansSemibold" Padding="{StaticResource RowPadding}">
+                        <Label.Text>
+                            <MultiBinding StringFormat="{}{0} ({1})">
+                                <Binding Path="City" Mode="OneTime" />
+                                <Binding Path="Count" Mode="OneTime" />
+                            </MultiBinding>
+                        </Label.Text>
+                    </Label>
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:BagItem">
+                    <controls:BagItemRow />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

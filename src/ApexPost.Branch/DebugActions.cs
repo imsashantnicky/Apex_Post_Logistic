@@ -1,8 +1,9 @@
 namespace ApexPost.Branch;
 
 /// <summary>
-/// The two test actions that produce a 403 and a 401: "Sign in as test courier" and "Expire session". XAML has no
-/// #if, so the pages hide the buttons with this value; the code behind them doesn't exist in a Release build.
+/// Two test actions produce a 403 and a 401: "Sign in as test courier" and "Expire session". Two test options help to
+/// measure an intake: the original photo and High accuracy. XAML has no #if, so the pages hide them with this value. In a
+/// Release build the code of the actions doesn't exist and the options have no effect.
 /// </summary>
 public static class DebugActions
 {

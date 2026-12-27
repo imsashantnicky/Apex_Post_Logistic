@@ -25,7 +25,7 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 
 **Platform code without `#if`.** `Services/ApiSettings.cs` is a `static partial class` with the shared part
 (`BaseUri`, which the data service uses). Each platform adds its `BaseAddress` constant in its own file:
-`Platforms/Android/ApiSettings.Android.cs` (`http://10.0.2.2:5310`) and `Platforms/Windows/ApiSettings.Windows.cs`
+`Platforms/Android/ApiSettings.Android.cs` (`http://localhost:5310`, through `adb reverse`) and `Platforms/Windows/ApiSettings.Windows.cs`
 (`https://localhost:7310`). MAUI's multi-targeting compiles each `Platforms/` folder only for its own target, so the
 Android build never sees the Windows address and the other way round. The settings page shows the address with
 `{x:Static services:ApiSettings.BaseAddress}`.

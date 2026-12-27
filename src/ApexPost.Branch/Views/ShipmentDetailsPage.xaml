@@ -1,18 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:ApexPost.Branch.Views.Controls"
              xmlns:views="clr-namespace:ApexPost.Branch.Views"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.ShipmentDetailsPage"
+             x:Name="Page"
+             x:DataType="vm:ShipmentDetailsViewModel"
              Title="{Binding Title, Mode=OneWay}">
     <ContentPage.Behaviors>
-        <controls:AppearingBehavior Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding LoadCommand}" />
     </ContentPage.Behaviors>
     <Grid Style="{StaticResource PageContent}"
-          MaximumWidthRequest="900"
+          MaximumWidthRequest="{StaticResource ListPageWidth}"
           RowDefinitions="Auto,Auto,*,Auto"
-          RowSpacing="12">
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          RowSpacing="{StaticResource SpaceMedium}">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SpaceSmall}">
             <Button Text="Overview" Command="{Binding ShowOverviewCommand}">
                 <Button.Triggers>
                     <DataTrigger TargetType="Button" Binding="{Binding IsScanHistory, Mode=OneWay}" Value="False">
@@ -33,24 +39,33 @@
             </Button>
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+        <HorizontalStackLayout Grid.Row="1"
+                               Spacing="{StaticResource SpaceMedium}"
+                               IsVisible="{Binding HasError, Mode=OneWay}">
             <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                    Style="{StaticResource ErrorLabel}"
                    VerticalOptions="Center" />
             <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
         </HorizontalStackLayout>
 
-        <!-- Both contents are on the page; IsScanHistory decides which one is visible. -->
+        <!-- Both contents are on the page; IsOverview and IsScanHistory decide which one is visible. -->
         <Grid Grid.Row="2">
-            <views:OverviewView
-                IsVisible="{Binding IsScanHistory, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+            <views:OverviewView IsVisible="{Binding IsOverview, Mode=OneWay}" />
             <views:ScanHistoryView IsVisible="{Binding IsScanHistory, Mode=OneWay}" />
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="3" Spacing="12">
-            <Button Text="Edit" Style="{StaticResource PrimaryButton}" Command="{Binding EditCommand}" />
-            <Button Text="Delete" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" />
-            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" Color="{DynamicResource Accent}" />
-        </HorizontalStackLayout>
+        <FlexLayout Grid.Row="3" Wrap="Wrap" AlignItems="Center">
+            <Button Text="Receive at counter"
+                    Style="{StaticResource PrimaryButton}"
+                    Margin="{StaticResource ActionMargin}"
+                    Command="{Binding ReceiveCommand}" />
+            <Button Text="Label" Margin="{StaticResource ActionMargin}" Command="{Binding LabelCommand}" />
+            <Button Text="Edit" Margin="{StaticResource ActionMargin}" Command="{Binding EditCommand}" />
+            <Button Text="Delete"
+                    Style="{StaticResource DangerButton}"
+                    Margin="{StaticResource ActionMargin}"
+                    Command="{Binding DeleteCommand}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}" />
+        </FlexLayout>
     </Grid>
 </ContentPage>

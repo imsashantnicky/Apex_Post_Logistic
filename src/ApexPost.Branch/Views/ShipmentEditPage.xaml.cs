@@ -1,3 +1,4 @@
+using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 
 namespace ApexPost.Branch.Views;
@@ -6,10 +7,9 @@ namespace ApexPost.Branch.Views;
 public partial class ShipmentEditPage : ContentPage
 {
     /// <summary>Loads the page.</summary>
-    /// <param name="viewModel">The state and behaviour of the page.</param>
-    public ShipmentEditPage(ShipmentEditViewModel viewModel)
+    public ShipmentEditPage()
     {
         InitializeComponent();
-        BindingContext = viewModel;
+        BindingContext = new ShipmentEditViewModel(AppServices.Data, AppServices.Dialogs);
     }
 }

@@ -74,7 +74,7 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     {
         ArgumentNullException.ThrowIfNull(query);
         await EnterAsync(cancellationToken);
-        SampleValidation.Check(query);
+        ShipmentValidation.Check(query);
 
         var city = query.City?.Trim();
         var matches = _shipments.Values
@@ -120,7 +120,7 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     {
         ArgumentNullException.ThrowIfNull(request);
         await EnterAsync(cancellationToken);
-        SampleValidation.Check(request);
+        ShipmentValidation.Check(request);
         if (_shipments.ContainsKey(request.TrackingNumber))
         {
             throw Failed(ApiErrorKind.Conflict, $"Shipment {request.TrackingNumber} already exists.");
@@ -145,7 +145,7 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     {
         ArgumentNullException.ThrowIfNull(request);
         await EnterAsync(cancellationToken);
-        SampleValidation.Check(request);
+        ShipmentValidation.Check(request);
         var shipment = Find(trackingNumber);
         if (IsFinal(shipment.Status))
         {
