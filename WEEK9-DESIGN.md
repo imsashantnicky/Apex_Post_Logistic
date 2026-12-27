@@ -146,6 +146,8 @@ place:
 - **How a permanent refusal is recognised.** Android has no direct answer. `ShouldShowRationale` is false right after a
   refusal when Android won't ask again. It is also false when the user closes the very first question without choosing;
   the app then offers the settings too early, and the next attempt asks normally.
+- **Storage on Android 12 and older.** `MediaPicker` asks for it there before it takes a photo, so the manifest declares
+  `WRITE_EXTERNAL_STORAGE` up to API 32. Android 13 and later don't ask.
 - **Approximate location** counts as granted, because it is still a location.
 - **Windows capabilities.** `Package.appxmanifest` declares `webcam` and `location`, but only a packaged (MSIX) app is
   held to them. This app is unpackaged (`WindowsPackageType=None`), so Windows doesn't enforce them. The privacy settings

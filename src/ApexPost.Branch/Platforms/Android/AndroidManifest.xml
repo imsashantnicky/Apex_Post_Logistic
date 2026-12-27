@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Up to Android 12, MediaPicker takes a photo only with this permission. Later versions no longer have it. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- MediaPicker looks for a camera app; Android hides other apps from this one unless they are listed here. -->
     <queries>
         <intent>
