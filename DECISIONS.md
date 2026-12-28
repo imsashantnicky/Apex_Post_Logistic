@@ -259,10 +259,13 @@ to deny access before they understand its purpose.
 
 ### With more time I would
 
-Test first-time permission requests, denial, permanent denial,
-permission changes made in Android Settings, and returning to the app. I
-would verify that camera and GPS failures do not lose already-entered
-shipment details.
+Test three cases that were not tried:
+
+-   "Only this time": the permission ends when the app is closed for a while.
+-   A permission that is taken away in the Android settings while an intake
+    is half filled in. Android then restarts the app, and the notes could be
+    lost.
+-   An older Android version, where the questions look and behave differently.
 
 **Evidence:** the eight images in the table.
 
@@ -415,9 +418,14 @@ important.
 
 ### With more time I would
 
-Test exactly below, at, and above the limit; repeat the same barcode;
-scan an unknown code; and reopen the bag summary. I would also test
-whether retries or delayed API responses can create duplicates.
+Try three things that were not tested:
+
+-   Close the app with an open bag. The bag is only in memory, so I expect it
+    to be lost. Saving it on the device would solve that.
+-   Pack the same parcel on two devices at the same time. Each app knows only
+    its own bag, so I expect both to accept it.
+-   Count a duplicate only after the label has left the picture. On the slow
+    emulator camera one label was sometimes counted more than once.
 
 **Evidence:** the images in the table.
 
@@ -467,10 +475,12 @@ maintenance and testing effort.
 
 ### With more time I would
 
-Test each workflow on a real Windows target and document which actions
-are fully supported, simulated, or unavailable. I would add
-platform-specific implementation only where the business requirement
-justifies the added complexity.
+Try three things that were not tested:
+
+-   A PC with a webcam: the app should then offer to take the photo itself.
+-   A USB barcode scanner. Most of them type like a keyboard, so the number
+    field might work with one without any change.
+-   A PC with Windows 10, because only Windows 11 was used.
 
 **Evidence:** the images in the table.
 
