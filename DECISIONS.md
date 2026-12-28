@@ -1,7 +1,7 @@
 # Decisions -- Week 9
 
 **Project:** ApexPost Branch App\
-**Repository:** https://github.com/imsashantnicky/Apex_Post_Logistic\
+**Repository:** <https://github.com/imsashantnicky/Apex_Post_Logistic>\
 **Purpose:** Record the reasoning behind the Week 9 implementation
 choices.\
 **Measurement status:** The app was tested on Windows and on an Android
