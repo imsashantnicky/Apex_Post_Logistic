@@ -14,7 +14,10 @@ public sealed partial class CsvImportViewModel : ViewModelBase
         PickerTitle = "Choose a CSV file",
         FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
         {
-            [DevicePlatform.Android] = ["text/csv", "text/comma-separated-values"],
+            // File apps on Android often report a CSV file as plain text, or as Excel when Excel is installed. A file
+            // that is something else is refused by its first row.
+            [DevicePlatform.Android] =
+                ["text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel"],
             [DevicePlatform.WinUI] = [".csv"],
         }),
     };
@@ -38,13 +41,37 @@ public sealed partial class CsvImportViewModel : ViewModelBase
     [ObservableProperty]
     public partial IReadOnlyList<CsvRowGroup> Groups { get; private set; } = [];
 
-    /// <summary>The name of the file, or how far the import is.</summary>
+    /// <summary>The name of the file and its number of rows.</summary>
     [ObservableProperty]
     public partial string Status { get; private set; } = string.Empty;
 
-    /// <summary>The part of the valid rows that has an answer, from 0 to 1.</summary>
+    /// <summary>How many rows this import sends; 0 before it starts.</summary>
     [ObservableProperty]
-    public partial double Progress { get; private set; }
+    [NotifyPropertyChangedFor(nameof(HasProgress), nameof(Progress))]
+    public partial int RowsToImport { get; private set; }
+
+    /// <summary>How many of them the API created.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Progress))]
+    public partial int ImportedCount { get; private set; }
+
+    /// <summary>How many of them the API refused.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRefused), nameof(Progress))]
+    public partial int RefusedCount { get; private set; }
+
+    /// <summary>Whether the import was cancelled.</summary>
+    [ObservableProperty]
+    public partial bool IsCancelled { get; private set; }
+
+    /// <summary>Whether there is an import to show the counts of.</summary>
+    public bool HasProgress => RowsToImport > 0;
+
+    /// <summary>Whether the API refused a row.</summary>
+    public bool HasRefused => RefusedCount > 0;
+
+    /// <summary>The part of the rows that has an answer, from 0 to 1.</summary>
+    public double Progress => HasProgress ? (double)(ImportedCount + RefusedCount) / RowsToImport : 0;
 
     /// <summary>Whether rows are being sent; another file can't be chosen meanwhile.</summary>
     [ObservableProperty]
@@ -86,15 +113,13 @@ public sealed partial class CsvImportViewModel : ViewModelBase
         IsImporting = true;
         try
         {
-            ShowProgress(rows);
+            ResetProgress(rows.Count);
             foreach (var row in rows)
             {
                 if (cancellationToken.IsCancellationRequested || !await SendAsync(row, cancellationToken))
                 {
                     break;
                 }
-
-                ShowProgress(rows);
             }
         }
         finally
@@ -103,10 +128,7 @@ public sealed partial class CsvImportViewModel : ViewModelBase
             ImportCommand.NotifyCanExecuteChanged();
         }
 
-        if (cancellationToken.IsCancellationRequested)
-        {
-            Status = $"Cancelled. {Status}";
-        }
+        IsCancelled = cancellationToken.IsCancellationRequested;
     });
 
     // Creates one shipment. Returns false when the next row makes no sense: cancelled, or the session has ended.
@@ -117,6 +139,7 @@ public sealed partial class CsvImportViewModel : ViewModelBase
             await _data.CreateShipmentAsync(row.Request, cancellationToken);
             row.State = CsvRowState.Imported;
             row.Reason = string.Empty;
+            ImportedCount++;
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -128,6 +151,7 @@ public sealed partial class CsvImportViewModel : ViewModelBase
         {
             row.State = CsvRowState.Refused;
             row.Reason = exception.Error.Details;
+            RefusedCount++;
             return exception.Error.Kind != ApiErrorKind.Unauthorized;
         }
     }
@@ -135,7 +159,7 @@ public sealed partial class CsvImportViewModel : ViewModelBase
     private void ShowRows(IReadOnlyList<CsvRow> rows)
     {
         _rows = rows;
-        Progress = 0;
+        ResetProgress(rowsToImport: 0);
         Groups = [.. rows
             .GroupBy(row => row.State)
             .OrderBy(group => group.Key)
@@ -143,11 +167,11 @@ public sealed partial class CsvImportViewModel : ViewModelBase
         ImportCommand.NotifyCanExecuteChanged();
     }
 
-    private void ShowProgress(List<CsvRow> rows)
+    private void ResetProgress(int rowsToImport)
     {
-        var imported = rows.Count(row => row.State == CsvRowState.Imported);
-        var refused = rows.Count(row => row.State == CsvRowState.Refused);
-        Progress = (double)(imported + refused) / rows.Count;
-        Status = $"{imported} of {rows.Count} imported" + (refused > 0 ? $", {refused} refused" : string.Empty);
+        IsCancelled = false;
+        ImportedCount = 0;
+        RefusedCount = 0;
+        RowsToImport = rowsToImport;
     }
 }

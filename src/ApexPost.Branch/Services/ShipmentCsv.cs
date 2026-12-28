@@ -35,7 +35,26 @@ public static class ShipmentCsv
             throw new FormatException($"The file has more than {MaximumRows} rows. Split it into smaller files.");
         }
 
-        return [.. lines.Skip(1).Select((fields, index) => RowOf(index + 2, fields))];
+        var rows = lines.Skip(1).Select((fields, index) => RowOf(index + 2, fields)).ToList();
+        MarkRepeated(rows);
+        return rows;
+    }
+
+    // The first row with a number stays as it is; every later one is invalid, because a number exists only once.
+    private static void MarkRepeated(List<CsvRow> rows)
+    {
+        var firstRows = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            var number = row.Request.TrackingNumber;
+            if (string.IsNullOrEmpty(number) || firstRows.TryAdd(number, row.Number))
+            {
+                continue;
+            }
+
+            row.State = CsvRowState.Invalid;
+            row.Reason = $"{row.Reason} {number} is already in row {firstRows[number]} of this file.".TrimStart();
+        }
     }
 
     private static CsvRow RowOf(int number, List<string> fields)

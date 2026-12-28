@@ -234,10 +234,15 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
         }
     }
 
-    // Gives the number to the page below.
+    // Gives the number to the page below, but only when the API has the shipment. Otherwise the scanner stays open.
     private async Task ReturnAsync(string number)
     {
-        await FlashAsync(ScanFeedback.Accepted, $"{number} read.");
+        if (await LookUpAsync(number) is null)
+        {
+            return;
+        }
+
+        await FlashAsync(ScanFeedback.Accepted, $"{number} found.");
         await AppRoutes.GoToAsync(AppRoutes.Back, new ShellNavigationQueryParameters
         {
             [QueryKeys.ScannedValue] = number,

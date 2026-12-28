@@ -998,16 +998,20 @@ The AI tool was **Claude Code** (Anthropic), used in VS Code. It got the brief a
 - Built the app for Windows and Android after each step and fixed the errors and warnings.
 - Operated the Windows app with scripts (UI Automation) to test each feature. Some failures, such as a refused permission,
   were tested with a temporary code change that was removed again.
-- Took the Windows screenshots in `docs/week9`.
+- Operated the app on the Android emulator with `adb`, and took all the screenshots in `docs/week9`.
 - Wrote WEEK9-DESIGN.md, the Week 9 section of this README, the commit messages and the pull-request text.
 
 **What I reviewed and changed**
 
 - TODO: what I reviewed.
-- TODO: what I changed or asked to change, and why.
-- TODO: what I tested myself on my phone.
+- **Changes I asked for:** the progress text of the CSV import in XAML, deleting photos after 30 days, a check of the
+  scanned number with the API before an intake, refusing a number that is repeated in a CSV file, and more CSV file types
+  on Android.
+- **Phone:** not tested. No phone can be connected to the development PC, which is a virtual machine; the Android
+  emulator was used instead. The measurements that need a phone are marked open in `DECISIONS.md`.
 
-`DECISIONS.md` and the handwritten summary are my own work, written without AI.
+`DECISIONS.md` and `docs/week9/decisions-summary.txt`, which replaces the handwritten summary, were drafted by Claude Code
+from the code and the screenshots, with the permission of the trainer.
 
 ## Known limitations
 

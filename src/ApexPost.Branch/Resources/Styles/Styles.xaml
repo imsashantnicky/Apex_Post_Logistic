@@ -223,6 +223,8 @@
     </Style>
 
     <Style TargetType="RadioButton">
+        <!-- Android would draw a white box behind it, also in the dark theme. -->
+        <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
