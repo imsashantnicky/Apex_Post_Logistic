@@ -377,8 +377,12 @@ entities are not accidentally serialized or passed through UI navigation
 when a small DTO or identifier would be clearer. I would add tests for
 missing IDs and stale state where relevant.
 
-**Evidence:** the methods named above, and
-`docs/week9/android-light/uc3-summary.png` for the bag that was passed.
+**Evidence:** the methods named above.
+
+-   Tracking number: [02-details](docs/week9/flow/02-details.png). The scanner
+    passed only APX-20000001; the page loaded everything else from the API.
+-   Object: [uc3-summary](docs/week9/android-light/uc3-summary.png) shows the
+    bag that was passed.
 
 ------------------------------------------------------------------------
 
