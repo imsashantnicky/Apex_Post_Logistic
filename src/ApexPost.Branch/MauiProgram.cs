@@ -10,8 +10,6 @@ public static class MauiProgram
     /// <summary>Customises the native controls and registers the application and its fonts.</summary>
     public static MauiApp CreateMauiApp()
     {
-        HandlerCustomisations.Apply();
-
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
@@ -23,6 +21,8 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
+        // After UseMauiApp, which registers MAUI's own actions and would replace the ones of the app.
+        HandlerCustomisations.Apply();
         return builder.Build();
     }
 }

@@ -136,6 +136,8 @@ action, so it applies to every control of that type and again when the theme cha
 | --- | --- | --- | --- |
 | `Entry` | The underline of the edit text gets a transparent tint | The `TextBox` has no border and rounded corners | The app draws the same outline around every input (`FieldBorder`); the native one would be a second one. While a field has the focus, WinUI still draws its own line |
 | `Button` | The state animation, which raises the button and draws a shadow, is removed | At least 6 pixels corner radius | Flat buttons that match the inputs |
+| `Button` | The text stays on one line, also when MAUI rounds the width down by a pixel | – | Otherwise the last word or letter wraps to a second line that is hidden |
+| `RadioButton` | The circle has the colour of the text, and the brand colour when it is chosen | – | The native circle keeps the colours of the light theme and can hardly be seen on a dark page |
 | `Window` | – | The window has the brand colour behind its title bar | After sign-out the title bar keeps a gap where the menu button was; it is not visible this way |
 
 ## 6. MVVM structure

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ApexPost.Branch.Models;
@@ -26,7 +27,9 @@ public sealed class IntakeStore : IDisposable
     /// <param name="photoFile">Its name; null for no photo.</param>
     public static string? PathOf(string? photoFile) => photoFile is null ? null : Path.Combine(Folder, photoFile);
 
-    /// <summary>Adds an intake, and deletes the photos that no intake uses, such as one of a cancelled intake.</summary>
+    /// <summary>
+    /// Adds an intake. Deletes the photos that no intake uses, such as one of a cancelled intake, and the expired ones.
+    /// </summary>
     /// <param name="intake">The intake.</param>
     public async Task AddAsync(IntakeRecord intake)
     {
@@ -36,6 +39,24 @@ public sealed class IntakeStore : IDisposable
             List<IntakeRecord> intakes = [.. await ReadAsync(), intake];
             await WriteAsync(intakes);
             DeleteUnusedPhotos(intakes);
+            DeleteExpiredPhotos(intakes);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Deletes the photos older than <see cref="IntakeSettings.PhotoRetentionDays"/>. The intakes stay as they are; the
+    /// pages show the placeholder for a photo that is gone.
+    /// </summary>
+    public async Task DeleteExpiredPhotosAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            DeleteExpiredPhotos(await ReadAsync());
         }
         finally
         {
@@ -112,6 +133,28 @@ public sealed class IntakeStore : IDisposable
         foreach (var path in Directory.EnumerateFiles(Folder).Where(path => !used.Contains(Path.GetFileName(path))))
         {
             File.Delete(path);
+        }
+    }
+
+    private static void DeleteExpiredPhotos(List<IntakeRecord> intakes)
+    {
+        var oldest = DateTime.UtcNow.AddDays(-IntakeSettings.PhotoRetentionDays);
+        var expired = intakes
+            .Where(intake => intake.ReceivedAtUtc < oldest)
+            .Select(intake => PathOf(intake.PhotoFile))
+            .Where(File.Exists)
+            .OfType<string>();
+        foreach (var path in expired)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException exception)
+            {
+                // Windows keeps a photo that is on the screen; the next start tries again.
+                Trace.TraceWarning($"An expired photo was not deleted: {exception.Message}");
+            }
         }
     }
 }
