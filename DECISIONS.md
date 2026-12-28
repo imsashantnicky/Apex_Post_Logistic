@@ -21,17 +21,17 @@ screenshots, with the permission of the trainer.
 
 -   **ZXing.Net.Maui** --- made for .NET MAUI; it scans on Android and
     also draws QR codes.
--   **BarcodeScanning.Native.Maui** --- an alternative worth comparing
-    for native scanning performance and platform support.
+-   **BarcodeScanning.Native.Maui** --- another scanner library for .NET
+    MAUI. It was not tested.
 -   A platform-specific scanner implementation --- potentially offers
     more platform control, but would add platform-specific code to
     maintain.
 
 ### Measurements
 
-Use the same UC4 label, the same phone, and similar lighting. Record the
-displayed decode time for each attempt. Mark whether the barcode was
-read successfully.
+The table is for the decode time that the scanner page shows, with the same
+UC4 label on a laptop screen and on paper. It needs a phone, so every value
+is still open.
 
 | Attempt | Laptop screen (ms) | Paper label (ms) | Read OK? |
 | --- | --- | --- | --- |
@@ -65,9 +65,8 @@ The choice is not based on speed. The scan times on a phone are still open.
 ### Trade-off I accepted
 
 Using one shared MAUI scanner integration can reduce duplicated code,
-but camera and scanning support may differ by platform. If the selected
-library has weaker support on one platform, that limitation must be
-documented rather than hidden.
+but camera and scanning support may differ by platform. Here the library
+can't scan on Windows, so a PC user has to type every number.
 
 ### With more time I would
 
@@ -95,7 +94,8 @@ Windows. The times in the table are open: they need a phone.
 
 ### Measurements
 
-Use the same parcel and the same captured photo for the comparison.
+The table is for one photo of a parcel, saved in both versions. It needs the
+camera of a phone, so every value is still open.
 
 | Version | Width x height | File size (KB) |
 | --- | --- | --- |
@@ -154,15 +154,14 @@ camera of the emulator, which has much less detail than a real photo, so its
     use is preferred.
 -   **High accuracy:** a candidate when a more precise location is
     important, although it can take longer and use more battery.
--   Use the last known location as a fallback, if the app's requirements
-    and implementation permit it. A last known location can be stale, so
-    it must not be presented as a fresh fix.
+-   **Last-known location:** an answer without waiting, but it can be old
+    and belong to another place.
 
 ### Measurements
 
-Perform three attempts for each combination. Record the time to fix and
-the accuracy reported by the device. Keep the phone and test locations
-consistent where practical.
+The table is for three attempts per combination, with the time and the
+accuracy that the intake page shows. It needs the GPS of a phone, so every
+value is still open.
 
 | Place | Accuracy mode | Attempt | Time to fix (ms) | Reported accuracy (m) |
 | --- | --- | --- | --- | --- |
