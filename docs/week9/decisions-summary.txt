@@ -1,8 +1,12 @@
+Project: ApexPost Logistics - Week 9 Branch Operations Toolkit
+Name: Sashant Pratap Singh
+Date: 28 December 2026
+
 ApexPost Branch, Week 9: the decisions in one line each
 Drafted by Claude Code from the code and the screenshots, with the trainer's permission.
 It replaces the handwritten page. The reasons are in DECISIONS.md.
 
-D1 Barcode library: ZXing.Net.Maui, because one library reads the labels and draws them; on Windows the number is typed.
+D1 Barcode library: ZXing.Net.Maui scans the labels and draws the QR code; our own Code128.cs draws the barcode.
 D2 Photos: at most 1600 pixels and JPEG quality 75, only on the device, deleted after 30 days.
 D3 Location: medium accuracy, at most 10 seconds, never an old position, because only the counter matters.
 D4 Permissions: ask when the feature is opened, explain a refusal, and always offer a way without the permission.

@@ -57,7 +57,8 @@ jobs:
         run: dotnet workload install maui
 
       - name: Restore
-        run: dotnet restore ApexPost.Mobile.slnx
+        # Only a Release restore downloads the Windows runtime packs that the Release build needs.
+        run: dotnet restore ApexPost.Mobile.slnx -p:Configuration=Release
 
       - name: Build (Android and Windows)
         run: dotnet build ApexPost.Mobile.slnx -c Release --no-restore
