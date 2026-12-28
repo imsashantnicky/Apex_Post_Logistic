@@ -123,9 +123,9 @@ a phone, so that measurement is still open.
 
 ### Trade-off I accepted
 
-Smaller photos use less storage and bandwidth, but compression or
-resizing can remove detail. Full-size photos preserve more detail but
-consume more storage and take longer to upload.
+Smaller photos use less storage on the device, but making them smaller can
+remove detail, such as small print on a label. That detail is lost, because
+the original is not kept.
 
 Deleting photos after 30 days limits the storage and how long pictures of
 parcels stay on the device. After that, a photo can no longer prove the
