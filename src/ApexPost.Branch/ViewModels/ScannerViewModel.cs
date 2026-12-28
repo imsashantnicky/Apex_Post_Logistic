@@ -25,6 +25,7 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private ScanPurpose _purpose;
     private string _lastCode = string.Empty;
     private long _lastCodeSeen;
+    private string _lastNumber = string.Empty;
     private string _decodeTime = string.Empty;
     private bool _isHandling;
 
@@ -130,14 +131,15 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
         // Only the first code after the page opened has a decode time that means something.
         _decodeTime = _sinceOpened.IsRunning ? $" Read in {_sinceOpened.ElapsedMilliseconds} ms." : string.Empty;
         _sinceOpened.Stop();
-        await HandleAsync(code.Trim());
+        var number = code.Trim();
+        await HandleAsync(number, mayStillBeInView: number == _lastNumber);
     }
 
     [RelayCommand(CanExecute = nameof(HasNumber), AllowConcurrentExecutions = false)]
     private Task UseNumberAsync()
     {
         _decodeTime = string.Empty;
-        return HandleAsync(ManualNumber);
+        return HandleAsync(ManualNumber, mayStillBeInView: false);
     }
 
     // The form replaces the scanner, with the number filled in.
@@ -145,7 +147,9 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     private Task CreateShipmentAsync() =>
         RunSafelyAsync(() => AppRoutes.GoToAsync($"{AppRoutes.Back}/{AppRoutes.Create(UnknownNumber)}"));
 
-    private async Task HandleAsync(string number)
+    // The camera reports only what it reads. A label that it missed for a while looks the same as one that was taken
+    // away and shown again, so "may still be in view" means: no other parcel was read or typed since.
+    private async Task HandleAsync(string number, bool mayStillBeInView)
     {
         if (_isHandling)
         {
@@ -157,7 +161,7 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
         try
         {
             await RunSafelyAsync(() => TrackingNumber.IsValid(number)
-                ? UseAsync(number)
+                ? UseAsync(number, mayStillBeInView)
                 : FlashAsync(ScanFeedback.Rejected, $"\"{number}\" is not a tracking number."));
         }
         finally
@@ -166,12 +170,16 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
         }
     }
 
-    private Task UseAsync(string number) => _purpose switch
+    private Task UseAsync(string number, bool mayStillBeInView)
     {
-        ScanPurpose.Find => FindAsync(number),
-        ScanPurpose.Bag when Bag is not null => AddToBagAsync(Bag, number),
-        _ => ReturnAsync(number),
-    };
+        _lastNumber = number;
+        return _purpose switch
+        {
+            ScanPurpose.Find => FindAsync(number),
+            ScanPurpose.Bag when Bag is not null => AddToBagAsync(Bag, number, mayStillBeInView),
+            _ => ReturnAsync(number),
+        };
+    }
 
     private async Task FindAsync(string number)
     {
@@ -187,11 +195,16 @@ public sealed partial class ScannerViewModel : ViewModelBase, IQueryAttributable
     }
 
     // The scanner stays open for the next parcel. The API is asked last, because the other two answers need no call.
-    private async Task AddToBagAsync(OpenBag bag, string number)
+    // A duplicate is always refused, but counted only when it is certainly a new scan.
+    private async Task AddToBagAsync(OpenBag bag, string number, bool mayStillBeInView)
     {
         if (bag.Contains(number))
         {
-            bag.CountDuplicate();
+            if (!mayStillBeInView)
+            {
+                bag.CountDuplicate();
+            }
+
             await FlashAsync(ScanFeedback.Rejected, $"{number} is already in the bag.");
         }
         else if (bag.IsFull)

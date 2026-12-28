@@ -98,6 +98,15 @@ For decision D7. The limit was set to 2 for the test.
 | [d7-full-bag](decisions/d7-full-bag.png) | A third parcel is refused when 2 of 2 are in the bag |
 | [d7-limit-back-to-20](decisions/d7-limit-back-to-20.png) | The limit is 20 again |
 
+### Duplicates in the dispatch bag
+
+For decision D7, after the correction of the duplicate count.
+
+| Image | What it proves |
+| --- | --- |
+| [d7-same-label-summary](decisions/d7-same-label-summary.png) | The label of APX-20000001 was refused 3 times: once after another parcel, which counts, and twice without one, which does not. The summary shows 1 |
+| [d7-typed-duplicate-summary](decisions/d7-typed-duplicate-summary.png) | A number that is typed is a new scan each time: added once, refused twice, and both count |
+
 ### One continuous run
 
 These eight images replace the screen recording, as agreed with the trainer. They were taken on 28 December 2026 between
@@ -116,8 +125,9 @@ number was read by the camera; nothing was typed.
 | [08-bag-summary](flow/08-bag-summary.png) | The closed bag with its three parcels, the refused duplicates and the duration |
 
 - Between steps 05 and 06 a first bag was filled and closed. It is not shown, because its list was photographed too early.
-- The summary counts 2 duplicates, but only one was scanned on purpose. A label that stays in view counts as new when
-  the camera has not read it for 3 seconds, and the virtual camera is slow enough for that.
+- The summary counts 2 duplicates, but only one was scanned on purpose: the slow virtual camera missed a label that
+  stayed in view, and the app counted it again. This was corrected after the run (see
+  [Duplicates in the dispatch bag](#duplicates-in-the-dispatch-bag)).
 - The read times on the screen are those of the virtual camera. They say nothing about a phone.
 
 ### A label of the app, scanned
