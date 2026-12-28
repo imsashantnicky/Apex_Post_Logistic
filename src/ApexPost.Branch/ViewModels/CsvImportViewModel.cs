@@ -14,7 +14,10 @@ public sealed partial class CsvImportViewModel : ViewModelBase
         PickerTitle = "Choose a CSV file",
         FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
         {
-            [DevicePlatform.Android] = ["text/csv", "text/comma-separated-values"],
+            // File apps on Android often report a CSV file as plain text, or as Excel when Excel is installed. A file
+            // that is something else is refused by its first row.
+            [DevicePlatform.Android] =
+                ["text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel"],
             [DevicePlatform.WinUI] = [".csv"],
         }),
     };
