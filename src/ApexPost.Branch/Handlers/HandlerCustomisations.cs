@@ -20,6 +20,10 @@ public static class HandlerCustomisations
         CustomiseEntry();
         CustomiseSearchBar();
         CustomiseButton();
+#if ANDROID
+        KeepButtonTextOnOneLine();
+        CustomiseRadioButton();
+#endif
 #if WINDOWS
         CustomiseWindow();
 #endif
@@ -52,6 +56,29 @@ public static class HandlerCustomisations
             handler.PlatformView.CornerRadius = new Microsoft.UI.Xaml.CornerRadius(CornerRadius);
 #endif
         });
+
+#if ANDROID
+    // MAUI rounds the width of a button to whole pixels. When it is rounded down, Android would wrap the last word or
+    // letter to a second line that is hidden, for example "Impor" on the CSV page.
+    private static void KeepButtonTextOnOneLine() =>
+        ButtonHandler.Mapper.AppendToMapping(Button.LineBreakModeProperty.PropertyName, (handler, _) =>
+            handler.PlatformView.SetHorizontallyScrolling(true));
+
+    // The native circle keeps the colours of the light theme, so on a dark page it can hardly be seen. It gets the
+    // colour of the text, and the brand colour when it is chosen. Runs again when the theme changes the text colour.
+    private static void CustomiseRadioButton() =>
+        RadioButtonHandler.Mapper.AppendToMapping(nameof(ITextStyle.TextColor), (handler, radioButton) =>
+        {
+            if (handler.PlatformView is Android.Widget.RadioButton native
+                && radioButton.TextColor is { } text
+                && Application.Current?.Resources["Brand"] is Color brand)
+            {
+                native.ButtonTintList = new Android.Content.Res.ColorStateList(
+                    [[Android.Resource.Attribute.StateChecked], []],
+                    [brand.ToPlatform(), text.ToPlatform()]);
+            }
+        });
+#endif
 
     private static void CustomiseButton() =>
         ButtonHandler.Mapper.AppendToMapping(nameof(IButtonStroke.CornerRadius), (handler, button) =>
