@@ -199,8 +199,9 @@ One page, `scanner?purpose=find|intake|bag`:
 - **Permission:** the page asks for the camera when it opens, and creates the camera view only after a yes. After a
   refusal the number can still be typed.
 - **Windows:** the library has no live scanning there. The page says so and offers only the field.
-- **Same label in view:** the camera reads a label again and again. The page ignores it until it was out of view for
-  3 seconds, so one parcel is not counted as its own duplicate.
+- **Same label in view:** the camera reads a label again and again. The page ignores it until it was not read for
+  3 seconds. That does not prove that the label was taken away, because the camera can miss it that long. The dispatch
+  bag therefore has a rule of its own for counting (see UC3).
 - **Refused for an intake:** an unknown number shows "There is no shipment APX-…". Without a connection the page says that
   the number could not be checked and "Can't reach the server"; the same number can be tried again.
 - **Other codes:** a code that is not a tracking number is shown as text and refused.
@@ -248,7 +249,7 @@ after another. Every number is checked in this order:
 
 | Check | Answer |
 | --- | --- |
-| Already in the bag | Refused, and counted as a duplicate for the summary |
+| Already in the bag | Refused. Counted as a duplicate for the summary when it is certainly a new scan |
 | The bag has reached the limit of the settings | Refused. Nothing more is added until the bag is closed |
 | Unknown to the API (404) | Refused |
 | The API can't be reached | Refused, because the parcel could not be checked |
@@ -256,6 +257,12 @@ after another. Every number is checked in this order:
 
 - **Feedback:** the green or red flash and the vibration of the scanner. The count is green, orange when the bag is
   nearly full and red at the limit (`BagCountToColorConverter`).
+- **Counting duplicates:** a parcel that is already in the bag is always refused with the red flash. `ScannerViewModel`
+  counts it only when another parcel was scanned or typed since, when the number is typed, or when the scanner was opened
+  again. Otherwise the label may never have left the picture. A code that is not a tracking number does not count as
+  another parcel.
+- **Limit of this rule:** a label that is taken away and shown again straight after is refused but not counted, because
+  the camera reports only what it reads. The count can be too low, but a slow camera no longer makes it too high.
 - **List:** a `CollectionView` grouped by city, because parcels for the same city travel together, with an `EmptyView`.
 - **Close bag:** builds a `DispatchBag` and passes it with `ShellNavigationQueryParameters`. The summary replaces the bag
   page, because nothing can be added to a closed bag.
