@@ -1,6 +1,8 @@
 # Decisions -- Week 9
 
-**Project:** ApexPost Branch App\
+**Project:** ApexPost Logistics - Week 9 Branch Operations Toolkit\
+**Name:** Sashant Pratap Singh\
+**Date:** 28 December 2026\
 **Repository:** <https://github.com/imsashantnicky/Apex_Post_Logistic>\
 **Purpose:** Record the reasoning behind the Week 9 implementation
 choices.\
@@ -17,8 +19,8 @@ screenshots, with the permission of the trainer.
 
 ### Options
 
--   **ZXing.Net.Maui** --- the current scanner option to evaluate in the
-    MAUI app.
+-   **ZXing.Net.Maui** --- made for .NET MAUI; it scans on Android and
+    also draws QR codes.
 -   **BarcodeScanning.Native.Maui** --- an alternative worth comparing
     for native scanning performance and platform support.
 -   A platform-specific scanner implementation --- potentially offers
@@ -49,16 +51,16 @@ read successfully.
 
 ### Choice
 
-Keep the scanner library that is already integrated unless measurements
-or a reproducible platform issue show that changing it provides a clear
-benefit. A library change should be based on measured scan speed,
-successful reads, Android/Windows compatibility, and maintenance
-cost---not only on a theoretical performance claim.
+ZXing.Net.Maui 0.10.4 scans the labels and draws the QR code of the label
+page. It was chosen because it does both in one package and because it read
+the labels on Android. On Windows it can't scan, so the number is typed.
 
-**Choice so far:** ZXing.Net.Maui 0.10.4 stays. It reads the label on
-Android and also draws the QR code and the Code 128 barcode of the label
-page, so one library does both. The speed on a phone is still to be
-measured.
+It does not draw the Code 128 barcode. Our own code does that:
+`Drawing/Code128.cs` makes the bars and `Views/Controls/Code128View.cs` draws
+them. The reason is that the library failed on Windows for this format at
+every size and margin that was tried.
+
+The choice is not based on speed. The scan times on a phone are still open.
 
 ### Trade-off I accepted
 
@@ -110,17 +112,14 @@ Use the same parcel and the same captured photo for the comparison.
 
 ### Choice
 
-Choose a photo size and quality that keeps parcel labels and relevant
-evidence readable while avoiding unnecessarily large files. The final
-decision must be based on the two measured file sizes and a visual check
-that the important details remain legible.
+Every photo is made smaller before it is saved. The longest side is at most
+1600 pixels and the JPEG quality is 75 (`MaximumPhotoPixels` and
+`PhotoQuality` in `Services/IntakeSettings.cs`). The reason is that the photos
+stay on the device, so small files matter, while the photo must still show
+the parcel and its label.
 
-**Setting in the code:** the longest side is at most 1600 pixels and the
-JPEG quality is 75 (`MaximumPhotoPixels` and `PhotoQuality` in
-`Services/IntakeSettings.cs`).
-
-**Choice so far:** this setting stays until the two sizes are measured on a
-phone.
+These two values are an estimate. They were not compared with an original on
+a phone, so that measurement is still open.
 
 ### Trade-off I accepted
 
@@ -190,14 +189,13 @@ consistent where practical.
 
 ### Choice
 
-Use the accuracy mode that satisfies the workflow's location needs
-without imposing unnecessary wait time. Base the final choice on the
-indoor and outdoor measurements. If the app falls back to a last known
-location, clearly distinguish that from a newly acquired fix.
+The app uses medium accuracy, waits at most 10 seconds and never uses the
+last-known location. The reason is that the intake only has to show at which
+counter a parcel was received, so a quick answer is worth more than the last
+few metres. An old position could name the wrong counter.
 
-**Choice so far:** Medium accuracy, 10 seconds, no last-known location. The
-intake only has to show at which counter a parcel was received. The
-measurements on a phone must still confirm this.
+This was decided without GPS measurements. They need a phone and are still
+open.
 
 ### Trade-off I accepted
 
@@ -244,19 +242,15 @@ Run on the Android emulator (Android 16). Each image exists in light and dark.
 
 ### Choice
 
-Ask for a permission in context, when the user starts the feature that
-requires it, and explain the purpose clearly. If permission is denied,
-the app should fail gracefully instead of crashing or pretending the
-operation succeeded. If the operating system no longer displays the
-permission prompt, guide the user to the system settings where
-appropriate.
+The app asks when the feature is opened: for the camera on the scanner page
+and at Take photo, for the location at Mark received here and Find the
+nearest branch. The reason is that the user then sees why the permission is
+needed. `PermissionService` is the only place that asks.
 
-**Final choice after testing:** the app asks when the feature is opened: the
-camera on the scanner page and at Take photo, the location at Mark received
-here and Find the nearest branch. `PermissionService` is the only place that
-asks. After a refusal the feature has another way: the number can be typed,
-the intake can be saved without a photo or a location, and the branches are
-listed without distances. The test needed no change.
+After a refusal the app explains the reason and offers Try again, or Open
+settings when Android no longer asks. The work can always go on: the number
+can be typed, the intake can be saved without a photo or a location, and the
+branches are listed without distances. The test needed no change.
 
 ### Trade-off I accepted
 
@@ -298,7 +292,9 @@ live API. The counts are read from the screenshots below.
 
 ### Choice
 
-Import the valid rows and report the others.
+The valid rows are imported and the others are reported. The reason is that
+one bad row should not stop the good ones, and the user must see which rows
+were left out.
 
 -   The preview shows the valid and the invalid rows, each invalid one
     with its reason. Invalid rows are never sent.
@@ -312,9 +308,9 @@ Import the valid rows and report the others.
     On Android the picker also offers plain text and Excel types, because
     file apps report CSV files that way; the header check refuses the rest.
 
-**Final choice after testing:** the policy above. In the test 9 of the 10
-valid rows were created, and `APX-20000001` was refused because it already
-existed. The import on the Android emulator gave the same counts.
+In the test 9 of the 10 valid rows were created, and `APX-20000001` was
+refused because it already existed. The import on the Android emulator gave
+the same counts.
 
 ### Trade-off I accepted
 
@@ -349,22 +345,19 @@ without accidentally creating duplicate shipments.
 
 ### Choice
 
-Use an object within a workflow when the caller and receiver need the
-same in-memory state and the object is appropriate for that boundary.
-Use an identifier when the receiving layer should look up the
-authoritative record itself or when only identity is required. Use a DTO
-across UI/API or other boundaries when exposing the full domain object
-would couple layers unnecessarily.
+The bag is passed as an object, and a shipment is passed as its tracking
+number. The reason is where the data lives: the bag exists only on this
+device, so there is no ID that could be looked up. A shipment lives in the
+API, and loading it again shows its current state. A DTO was not needed,
+because no page needs only a part of the bag.
 
-**In the code** (`src/ApexPost.Branch`):
+In the code (`src/ApexPost.Branch`):
 
 -   Object: `CloseBagAsync` in `ViewModels/DispatchBagViewModel.cs` passes the
-    closed `DispatchBag` to the summary page. The bag exists only on this
-    device, so there is no ID that could be looked up. `ScanAsync` in the
-    same file passes the open bag to the scanner, which adds parcels to it.
+    closed `DispatchBag` to the summary page. `ScanAsync` in the same file
+    passes the open bag to the scanner, which adds parcels to it.
 -   ID: `DetailsOf`, `EditOf`, `IntakeOf` and `LabelOf` in `AppRoutes.cs` pass
-    only the tracking number. The page loads the shipment from the API, so it
-    shows the current state.
+    only the tracking number.
 -   Shell hands an object over once (`ShellNavigationQueryParameters`) and
     then forgets it.
 
@@ -404,15 +397,15 @@ the test and back to 20 afterwards.
 
 ### Choice
 
-Enforce the configured limit and reject or clearly report unknown and
-duplicate tracking numbers. The summary should reflect the actual
-accepted items, not failed scans. Confirm each behaviour on the running
-app before recording it as a verified result.
+A bag holds 20 parcels by default, and Settings can change this from 1 to
+100. The reason is that bags differ in size, but a bag without a limit could
+become too full. A new limit counts for the next bag, so an open bag never
+changes its rules.
 
-**Final choice after testing:** 20 parcels by default, changeable from 1 to
-100 in Settings. A new limit counts for the next bag. The scanner first
-checks for a duplicate, then for a full bag, and asks the API last, because
-the first two need no call.
+A duplicate, an unknown number and a parcel too many are refused with a
+message, so the summary lists only parcels that are really in the bag. The
+scanner first checks for a duplicate, then for a full bag, and asks the API
+last, because the first two need no call.
 
 ### Trade-off I accepted
 
@@ -433,6 +426,16 @@ whether retries or delayed API responses can create duplicates.
 
 ## D8 --- Windows fallback
 
+### Options
+
+-   **Hide the features** that need a camera on Windows. This is the least
+    work, but an intake or a dispatch bag could then not be done on a PC.
+-   **Keep the features and replace only the missing part:** type the number
+    and choose an image file. This needs no extra library.
+-   **Add a scanner for Windows,** with a second library or our own code. It
+    would work only on a PC with a camera and would have to be maintained
+    separately.
+
 ### Observations
 
 Run on Windows 11, on a PC without a camera and without GPS.
@@ -447,16 +450,14 @@ Run on Windows 11, on a PC without a camera and without GPS.
 
 ### Choice
 
-Keep Windows workflows usable where the platform supports them. Where a
-feature requires Android-only hardware or permissions, provide an
-explicit, understandable fallback rather than a broken camera preview or
-a misleading success state. Describe only the fallback that exists in
-the tested build.
+Every feature stays on Windows, and only the two that need a camera have a
+replacement: the tracking number is typed, and an image file is chosen when
+there is no camera. The reason is that the work can then be finished on a PC
+too, and that typing also helps on Android when a label can't be read or the
+camera is refused.
 
-**Final choice after testing:** every feature works on Windows. Only the
-scanner and the camera have a replacement, typing and choosing a file.
 `Services/DeviceCapabilities.cs` is asked first, so nothing is started that
-the device can't do.
+the device can't do, and the page says what is not available.
 
 ### Trade-off I accepted
 
