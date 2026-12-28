@@ -98,6 +98,34 @@ For decision D7. The limit was set to 2 for the test.
 | [d7-full-bag](decisions/d7-full-bag.png) | A third parcel is refused when 2 of 2 are in the bag |
 | [d7-limit-back-to-20](decisions/d7-limit-back-to-20.png) | The limit is 20 again |
 
+### One continuous run
+
+These eight images replace the screen recording, as agreed with the trainer. They were taken on 28 December 2026 between
+14:58 and 15:09 on the Android emulator, in one session of the app and in this order, as test courier CR-101. Every
+number was read by the camera; nothing was typed.
+
+| Step | What it proves |
+| --- | --- |
+| [01-scan](flow/01-scan.png) | The scanner with the label of APX-20000001 in the frame, just before it was read |
+| [02-details](flow/02-details.png) | The scan opened the details of that parcel; it has no intake yet |
+| [03-intake-photo](flow/03-intake-photo.png) | Receive at counter: the photo was taken with the camera and saved (60 KB) |
+| [04-intake-location](flow/04-intake-location.png) | Mark received here: the location with its accuracy and time |
+| [05-details-again](flow/05-details-again.png) | After saving, the details show the intake with photo, condition and location |
+| [06-bag-3-parcels](flow/06-bag-3-parcels.png) | Three scanned parcels in the dispatch bag, grouped by city |
+| [07-duplicate-rejected](flow/07-duplicate-rejected.png) | APX-20000001 is scanned again and refused; the count stays at 3 |
+| [08-bag-summary](flow/08-bag-summary.png) | The closed bag with its three parcels, the refused duplicates and the duration |
+
+- Between steps 05 and 06 a first bag was filled and closed. It is not shown, because its list was photographed too early.
+- The summary counts 2 duplicates, but only one was scanned on purpose. A label that stays in view counts as new when
+  the camera has not read it for 3 seconds, and the virtual camera is slow enough for that.
+- The read times on the screen are those of the virtual camera. They say nothing about a phone.
+
+### A label of the app, scanned
+
+[own-label-scanned](own-label-scanned.png) shows the label page of APX-20000003, scanned by the app. The text "Looking
+for APX-20000003" appears only after the camera has read the number, and the status bar shows that the camera is in use.
+This is the emulator, with a picture of the label page in its virtual room. It is not a phone in front of a laptop.
+
 ## Personal evidence
 
 The trainer agreed to these replacements.
@@ -105,6 +133,6 @@ The trainer agreed to these replacements.
 | Planned | Now |
 | --- | --- |
 | Handwritten summary of the decisions | [decisions-summary.txt](decisions-summary.txt), drafted by Claude Code |
-| Screen recording | The screenshots on this page |
+| Screen recording | [One continuous run](#one-continuous-run), eight screenshots |
 | A parcel with my handwriting, and the trainer's code | Not needed any more |
-| My own label, scanned with my phone | A label of the app, scanned by the emulator: [scan-flash-accepted](android-light/scan-flash-accepted.png) |
+| My own label, scanned with my phone | A label of the app, scanned by the emulator: [own-label-scanned](own-label-scanned.png) |
