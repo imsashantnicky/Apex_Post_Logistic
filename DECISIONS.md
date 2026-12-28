@@ -21,17 +21,17 @@ screenshots, with the permission of the trainer.
 
 -   **ZXing.Net.Maui** --- made for .NET MAUI; it scans on Android and
     also draws QR codes.
--   **BarcodeScanning.Native.Maui** --- an alternative worth comparing
-    for native scanning performance and platform support.
+-   **BarcodeScanning.Native.Maui** --- another scanner library for .NET
+    MAUI. It was not tested.
 -   A platform-specific scanner implementation --- potentially offers
     more platform control, but would add platform-specific code to
     maintain.
 
 ### Measurements
 
-Use the same UC4 label, the same phone, and similar lighting. Record the
-displayed decode time for each attempt. Mark whether the barcode was
-read successfully.
+The table is for the decode time that the scanner page shows, with the same
+UC4 label on a laptop screen and on paper. It needs a phone, so every value
+is still open.
 
 | Attempt | Laptop screen (ms) | Paper label (ms) | Read OK? |
 | --- | --- | --- | --- |
@@ -65,9 +65,8 @@ The choice is not based on speed. The scan times on a phone are still open.
 ### Trade-off I accepted
 
 Using one shared MAUI scanner integration can reduce duplicated code,
-but camera and scanning support may differ by platform. If the selected
-library has weaker support on one platform, that limitation must be
-documented rather than hidden.
+but camera and scanning support may differ by platform. Here the library
+can't scan on Windows, so a PC user has to type every number.
 
 ### With more time I would
 
@@ -95,7 +94,8 @@ Windows. The times in the table are open: they need a phone.
 
 ### Measurements
 
-Use the same parcel and the same captured photo for the comparison.
+The table is for one photo of a parcel, saved in both versions. It needs the
+camera of a phone, so every value is still open.
 
 | Version | Width x height | File size (KB) |
 | --- | --- | --- |
@@ -123,9 +123,9 @@ a phone, so that measurement is still open.
 
 ### Trade-off I accepted
 
-Smaller photos use less storage and bandwidth, but compression or
-resizing can remove detail. Full-size photos preserve more detail but
-consume more storage and take longer to upload.
+Smaller photos use less storage on the device, but making them smaller can
+remove detail, such as small print on a label. That detail is lost, because
+the original is not kept.
 
 Deleting photos after 30 days limits the storage and how long pictures of
 parcels stay on the device. After that, a photo can no longer prove the
@@ -154,15 +154,14 @@ camera of the emulator, which has much less detail than a real photo, so its
     use is preferred.
 -   **High accuracy:** a candidate when a more precise location is
     important, although it can take longer and use more battery.
--   Use the last known location as a fallback, if the app's requirements
-    and implementation permit it. A last known location can be stale, so
-    it must not be presented as a fresh fix.
+-   **Last-known location:** an answer without waiting, but it can be old
+    and belong to another place.
 
 ### Measurements
 
-Perform three attempts for each combination. Record the time to fix and
-the accuracy reported by the device. Keep the phone and test locations
-consistent where practical.
+The table is for three attempts per combination, with the time and the
+accuracy that the intake page shows. It needs the GPS of a phone, so every
+value is still open.
 
 | Place | Accuracy mode | Attempt | Time to fix (ms) | Reported accuracy (m) |
 | --- | --- | --- | --- | --- |
@@ -260,10 +259,13 @@ to deny access before they understand its purpose.
 
 ### With more time I would
 
-Test first-time permission requests, denial, permanent denial,
-permission changes made in Android Settings, and returning to the app. I
-would verify that camera and GPS failures do not lose already-entered
-shipment details.
+Test three cases that were not tried:
+
+-   "Only this time": the permission ends when the app is closed for a while.
+-   A permission that is taken away in the Android settings while an intake
+    is half filled in. Android then restarts the app, and the notes could be
+    lost.
+-   An older Android version, where the questions look and behave differently.
 
 **Evidence:** the eight images in the table.
 
@@ -375,8 +377,12 @@ entities are not accidentally serialized or passed through UI navigation
 when a small DTO or identifier would be clearer. I would add tests for
 missing IDs and stale state where relevant.
 
-**Evidence:** the methods named above, and
-`docs/week9/android-light/uc3-summary.png` for the bag that was passed.
+**Evidence:** the methods named above.
+
+-   Tracking number: [02-details](docs/week9/flow/02-details.png). The scanner
+    passed only APX-20000001; the page loaded everything else from the API.
+-   Object: [uc3-summary](docs/week9/android-light/uc3-summary.png) shows the
+    bag that was passed.
 
 ------------------------------------------------------------------------
 
@@ -416,9 +422,14 @@ important.
 
 ### With more time I would
 
-Test exactly below, at, and above the limit; repeat the same barcode;
-scan an unknown code; and reopen the bag summary. I would also test
-whether retries or delayed API responses can create duplicates.
+Try three things that were not tested:
+
+-   Close the app with an open bag. The bag is only in memory, so I expect it
+    to be lost. Saving it on the device would solve that.
+-   Pack the same parcel on two devices at the same time. Each app knows only
+    its own bag, so I expect both to accept it.
+-   Count a duplicate only after the label has left the picture. On the slow
+    emulator camera one label was sometimes counted more than once.
 
 **Evidence:** the images in the table.
 
@@ -468,10 +479,12 @@ maintenance and testing effort.
 
 ### With more time I would
 
-Test each workflow on a real Windows target and document which actions
-are fully supported, simulated, or unavailable. I would add
-platform-specific implementation only where the business requirement
-justifies the added complexity.
+Try three things that were not tested:
+
+-   A PC with a webcam: the app should then offer to take the photo itself.
+-   A USB barcode scanner. Most of them type like a keyboard, so the number
+    field might work with one without any change.
+-   A PC with Windows 10, because only Windows 11 was used.
 
 **Evidence:** the images in the table.
 
