@@ -9,6 +9,9 @@ public static class IntakeSettings
     /// <summary>The JPEG quality of a saved photo, from 0 to 100.</summary>
     public const int PhotoQuality = 75;
 
+    /// <summary>How many days the photo of a saved intake is kept; the intake itself stays.</summary>
+    public const int PhotoRetentionDays = 30;
+
     /// <summary>How exact the location must be; more exact takes longer.</summary>
     public const GeolocationAccuracy LocationAccuracy = GeolocationAccuracy.Medium;
 

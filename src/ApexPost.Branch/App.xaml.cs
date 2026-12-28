@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.Json;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
@@ -30,6 +32,13 @@ public partial class App : Application
     }
 
     /// <inheritdoc />
+    protected override void OnStart()
+    {
+        base.OnStart();
+        _ = DeleteExpiredPhotosAsync();
+    }
+
+    /// <inheritdoc />
     protected override Window CreateWindow(IActivationState? activationState) => new(CreateSignInPage())
     {
         Title = AppName,
@@ -45,6 +54,19 @@ public partial class App : Application
             ForegroundColor = (Color)Resources["OnBrand"],
         },
     };
+
+    // Nobody waits for this and nobody can act on a failure, so it is only traced; the next start tries again.
+    private static async Task DeleteExpiredPhotosAsync()
+    {
+        try
+        {
+            await AppServices.Intakes.DeleteExpiredPhotosAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Trace.TraceWarning($"Expired photos were not deleted: {exception.Message}");
+        }
+    }
 
     private SignInPage CreateSignInPage(string message = "")
     {
