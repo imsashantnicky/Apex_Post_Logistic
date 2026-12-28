@@ -193,7 +193,7 @@ One page, `scanner?purpose=find|intake|bag`:
 | Purpose | After a valid number |
 | --- | --- |
 | `find` | Asks the API. If the shipment exists, the details replace the scanner. A 404 offers **Create shipment**, with the number filled in |
-| `intake` | Returns the number to the intake page |
+| `intake` | Asks the API. If the shipment exists, the number returns to the intake page. Otherwise the scanner stays open and says why |
 | `bag` | Adds the parcel, shows the new count and stays open for the next one |
 
 - **Permission:** the page asks for the camera when it opens, and creates the camera view only after a yes. After a
@@ -201,6 +201,8 @@ One page, `scanner?purpose=find|intake|bag`:
 - **Windows:** the library has no live scanning there. The page says so and offers only the field.
 - **Same label in view:** the camera reads a label again and again. The page ignores it until it was out of view for
   3 seconds, so one parcel is not counted as its own duplicate.
+- **Refused for an intake:** an unknown number shows "There is no shipment APX-…". Without a connection the page says that
+  the number could not be checked and "Can't reach the server"; the same number can be tried again.
 - **Other codes:** a code that is not a tracking number is shown as text and refused.
 - **Feedback:** green with a tick or red with a cross for 0.6 seconds, with a short or a long vibration on Android.
 - **Decode time:** the first code after the page opens shows "Read in … ms", counted from the opening of the page.
@@ -216,9 +218,12 @@ One page, `scanner?purpose=find|intake|bag`:
   the app's data folder, and its size is shown. The camera permission is asked when the button is tapped.
 - **Location:** "Mark received here" asks for the permission, then waits for one location. The page shows the
   coordinates, the accuracy, the local time and how long it took.
-- **Settings:** the photo size, the quality, the accuracy and the timeout are all in `Services/IntakeSettings.cs`.
+- **Settings:** the photo size, the quality, the days a photo is kept, the accuracy and the timeout are all in
+  `Services/IntakeSettings.cs`.
 - **Storage:** `Services/IntakeStore.cs` keeps all intakes in `intake/intakes.json`. It writes a second file and then
   swaps the two, so a crash can't leave half a file. Saving also deletes photos that no intake uses.
+- **Old photos:** 30 days after the intake (`IntakeSettings.PhotoRetentionDays`) its photo is deleted, at the start of the
+  app and when an intake is saved. The intake stays, and the details page shows the placeholder instead.
 - **Details page:** shows the latest intake of the parcel with a thumbnail.
 - **Windows:** without a camera the user chooses an image file. The location is an estimate of Windows, which can be
   kilometres off. If there is none, a message says why and the intake can still be saved.
@@ -260,13 +265,18 @@ after another. Every number is checked in this order:
 The page has three steps: choose a file, look at the preview, import. `samples/shipments.csv` is the example. It has 14
 rows: 4 with different mistakes, and one number that already exists in the API.
 
-- **File picker:** Android filters by type (`text/csv`, `text/comma-separated-values`), Windows by the extension `.csv`.
-  Everything else is the same on both.
+- **File picker:** Android filters by type, Windows by the extension `.csv`. Everything else is the same on both. Android
+  file apps don't agree on the type of a CSV file, so `text/csv`, `text/comma-separated-values`, `text/plain` and
+  `application/vnd.ms-excel` are all accepted. Another text file or a real Excel file is refused by its first row.
 - **Reading:** `Services/ShipmentCsv.cs`, without a package. A field in quotes may contain commas. The first row must have
   the expected column names. A weight has a decimal point, whatever the language of the device.
 - **Preview:** a grouped `CollectionView` with the valid and the invalid rows and the reason of each. The rules are those
   of the API (`Services/ShipmentValidation.cs`), so most mistakes are found before anything is sent.
+- **Repeated number:** the first row with a tracking number counts. Every later one is invalid, with the row it repeats,
+  even when that first row has another mistake.
 - **Maximum:** a file with more than 200 rows (`ShipmentCsv.MaximumRows`) is refused as a whole.
+- **Progress:** the view model has only the counts. The page makes "7 of 12 imported" with a `MultiBinding` and "2 refused"
+  with a `StringFormat`, and shows "Cancelled." in front of them after a cancel.
 - **Import:** one row after the other through the typed client. A 400 or 409 is shown on its row, and the import
   continues with the next one. It stops only when the user cancels, leaves the page, or the session ends.
 - **Cancel:** the row that is being sent may already exist on the server. The page says so. Importing it again is safe,
