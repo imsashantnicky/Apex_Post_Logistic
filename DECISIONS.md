@@ -4,14 +4,12 @@
 **Repository:** https://github.com/imsashantnicky/Apex_Post_Logistic\
 **Purpose:** Record the reasoning behind the Week 9 implementation
 choices.\
-**Measurement status:** The tables below are intentionally left blank
-until the tests are performed on the Android phone. Do not submit
-estimated or invented measurements as real results.
-
-> **Before submitting:** Check every implementation-specific statement
-> against the current code and app. Fill in the measurement tables from
-> your phone, add links to the actual screenshots, and adjust any choice
-> that does not match the implementation you tested.
+**Measurement status:** The app was tested on Windows and on an Android
+emulator. No phone could be connected to the development PC, which is a
+virtual machine. What only a phone can measure is marked *open*: the scan
+times (D1), the photo sizes of a real camera (D2) and the GPS fixes (D3).\
+**Author note:** Claude Code drafted this document from the code and the
+screenshots, with the permission of the trainer.
 
 ------------------------------------------------------------------------
 
@@ -33,14 +31,21 @@ Use the same UC4 label, the same phone, and similar lighting. Record the
 displayed decode time for each attempt. Mark whether the barcode was
 read successfully.
 
-  Attempt     Laptop screen (ms)   Paper label (ms) Read OK?
-  --------- -------------------- ------------------ -----------
-  1                    *Fill in*          *Fill in* *Fill in*
-  2                    *Fill in*          *Fill in* *Fill in*
-  3                    *Fill in*          *Fill in* *Fill in*
+| Attempt | Laptop screen (ms) | Paper label (ms) | Read OK? |
+| --- | --- | --- | --- |
+| 1 | *open* | *open* | *open* |
+| 2 | *open* | *open* | *open* |
+| 3 | *open* | *open* | *open* |
 
--   Did I test `BarcodeScanning.Native.Maui`? **\[Yes/No --- explain\]**
--   Does scanning work on Windows? **\[Record the observed result\]**
+-   Did I test `BarcodeScanning.Native.Maui`? No. Only ZXing.Net.Maui was
+    built into the app, so there is no speed comparison.
+-   Does scanning work on Windows? No. The library has no camera reader
+    there. The page says so and the number is typed
+    (`docs/week9/windows-fallback-scanner.png`).
+-   Does scanning work on Android? Yes on the emulator: the virtual camera
+    read a label and the app opened the shipment
+    (`docs/week9/android-light/scan-flash-accepted.png`). Its speed is not
+    listed, because an emulator says nothing about the speed of a phone.
 
 ### Choice
 
@@ -50,8 +55,10 @@ benefit. A library change should be based on measured scan speed,
 successful reads, Android/Windows compatibility, and maintenance
 cost---not only on a theoretical performance claim.
 
-**Final choice after testing:** *\[Write the library actually retained
-and why the evidence supports it.\]*
+**Choice so far:** ZXing.Net.Maui 0.10.4 stays. It reads the label on
+Android and also draws the QR code and the Code 128 barcode of the label
+page, so one library does both. The speed on a phone is still to be
+measured.
 
 ### Trade-off I accepted
 
@@ -67,8 +74,10 @@ light, and different distances. Compare both libraries using the same
 device and test conditions before deciding whether migration is
 worthwhile.
 
-**Evidence:** `docs/week9/decisions/d1-*.png`\
-**Result summary:** *\[Add the observed results; do not guess.\]*
+**Evidence:** `docs/week9/android-light/scan-flash-accepted.png`,
+`docs/week9/windows-fallback-scanner.png`\
+**Result summary:** reading works on Android and is replaced by typing on
+Windows. The times in the table are open: they need a phone.
 
 ------------------------------------------------------------------------
 
@@ -86,10 +95,10 @@ worthwhile.
 
 Use the same parcel and the same captured photo for the comparison.
 
-  Version                             Width × height     File size (KB)
-  ----------------------------------- ---------------- ----------------
-  Full-size original                  *Fill in*               *Fill in*
-  Chosen/resized/compressed version   *Fill in*               *Fill in*
+| Version | Width x height | File size (KB) |
+| --- | --- | --- |
+| Full-size original | *open* | *open* |
+| Saved version | *open* | *open* |
 
 -   Where is the photo stored? Only on the device, in the folder `intake`
     of the app's own data folder. The API has no photo upload.
@@ -110,8 +119,8 @@ that the important details remain legible.
 JPEG quality is 75 (`MaximumPhotoPixels` and `PhotoQuality` in
 `Services/IntakeSettings.cs`).
 
-**Final size/quality selected:** *\[Confirm this setting, or change it,
-after the two sizes are measured.\]*
+**Choice so far:** this setting stays until the two sizes are measured on a
+phone.
 
 ### Trade-off I accepted
 
@@ -129,9 +138,11 @@ Test several quality levels with small printed text, barcodes, and
 low-light images. I would also ask the business whether 30 days is long
 enough for complaints, and keep the photo of a damaged parcel longer.
 
-**Evidence:** `docs/week9/decisions/d2-*.png`\
-**Result summary:** *\[Add measured dimensions, file sizes, and the
-visual-quality observation.\]*
+**Evidence:** `docs/week9/android-light/uc2-intake.png` shows the photo and its
+saved size on the intake page.\
+**Result summary:** open. The photo in that image comes from the virtual
+camera of the emulator, which has much less detail than a real photo, so its
+66 KB are not in the table.
 
 ------------------------------------------------------------------------
 
@@ -154,40 +165,28 @@ Perform three attempts for each combination. Record the time to fix and
 the accuracy reported by the device. Keep the phone and test locations
 consistent where practical.
 
-  -----------------------------------------------------------------------
-  Place       Accuracy            Attempt     Time to fix        Reported
-              mode                                   (ms)    accuracy (m)
-  ----------- ----------- --------------- --------------- ---------------
-  Indoors     Medium                    1       *Fill in*       *Fill in*
+| Place | Accuracy mode | Attempt | Time to fix (ms) | Reported accuracy (m) |
+| --- | --- | --- | --- | --- |
+| Indoors | Medium | 1 | *open* | *open* |
+| Indoors | Medium | 2 | *open* | *open* |
+| Indoors | Medium | 3 | *open* | *open* |
+| Indoors | High | 1 | *open* | *open* |
+| Indoors | High | 2 | *open* | *open* |
+| Indoors | High | 3 | *open* | *open* |
+| Outdoors | Medium | 1 | *open* | *open* |
+| Outdoors | Medium | 2 | *open* | *open* |
+| Outdoors | Medium | 3 | *open* | *open* |
+| Outdoors | High | 1 | *open* | *open* |
+| Outdoors | High | 2 | *open* | *open* |
+| Outdoors | High | 3 | *open* | *open* |
 
-  Indoors     Medium                    2       *Fill in*       *Fill in*
-
-  Indoors     Medium                    3       *Fill in*       *Fill in*
-
-  Indoors     High                      1       *Fill in*       *Fill in*
-
-  Indoors     High                      2       *Fill in*       *Fill in*
-
-  Indoors     High                      3       *Fill in*       *Fill in*
-
-  Outdoors    Medium                    1       *Fill in*       *Fill in*
-
-  Outdoors    Medium                    2       *Fill in*       *Fill in*
-
-  Outdoors    Medium                    3       *Fill in*       *Fill in*
-
-  Outdoors    High                      1       *Fill in*       *Fill in*
-
-  Outdoors    High                      2       *Fill in*       *Fill in*
-
-  Outdoors    High                      3       *Fill in*       *Fill in*
-  -----------------------------------------------------------------------
-
--   Selected accuracy mode: **\[Record actual configured/default
-    mode\]**
--   Timeout: **\[Record the actual configured timeout\]**
--   Last-known location used? **\[Yes/No; describe the observed
-    behaviour\]**
+-   Selected accuracy mode: Medium (`LocationAccuracy` in
+    `Services/IntakeSettings.cs`). The intake page has a switch "High
+    accuracy (test)" for the comparison.
+-   Timeout: 10 seconds (`LocationTimeout` in the same file).
+-   Last-known location used? No. The app always asks for a new location.
+    Without one in time it says "No location was found in time. Try again
+    near a window or outdoors.", and the intake can still be saved.
 
 ### Choice
 
@@ -196,8 +195,9 @@ without imposing unnecessary wait time. Base the final choice on the
 indoor and outdoor measurements. If the app falls back to a last known
 location, clearly distinguish that from a newly acquired fix.
 
-**Final choice after testing:** *\[State the chosen mode, timeout, and
-fallback behaviour.\]*
+**Choice so far:** Medium accuracy, 10 seconds, no last-known location. The
+intake only has to show at which counter a parcel was received. The
+measurements on a phone must still confirm this.
 
 ### Trade-off I accepted
 
@@ -213,8 +213,11 @@ network conditions. I would compare medians as well as individual
 attempts, and verify how timeout, cancellation, permission denial, and
 stale locations are handled.
 
-**Evidence:** `docs/week9/decisions/d3-*.png`\
-**Result summary:** *\[Add the actual timing and accuracy results.\]*
+**Evidence:** `docs/week9/android-light/uc2-intake-location.png` shows the
+page with accuracy and time.\
+**Result summary:** open. The app was run on an emulator, which gets a
+position that is typed in. Its time and its "5 m" are not GPS measurements,
+so they are not in the table.
 
 ------------------------------------------------------------------------
 
@@ -230,21 +233,14 @@ stale locations are handled.
 
 ### Observations
 
-  ------------------------------------------------------------------------------------------
-  Test                    Observed result         Screenshot
-  ----------------------- ----------------------- ------------------------------------------
-  Camera permission       *Record actual          `permission-camera-denied`
-  refused once            behaviour*              
+Run on the Android emulator (Android 16). Each image exists in light and dark.
 
-  Camera permission       *Record actual          `permission-camera-denied-permanently`
-  denied permanently      behaviour*              
-
-  Location permission     *Record actual          `permission-location-denied`
-  refused once            behaviour*              
-
-  Location permission     *Record actual          `permission-location-denied-permanently`
-  denied permanently      behaviour*              
-  ------------------------------------------------------------------------------------------
+| Test | Observed result | Screenshot |
+| --- | --- | --- |
+| Camera refused once | "Permission needed" explains that the camera scans labels and takes photos, with Cancel and Try again | [light](docs/week9/android-light/permission-camera-denied.png), [dark](docs/week9/android-dark/permission-camera-denied.png) |
+| Camera denied permanently | "Permission blocked" gives the same reason and offers Open settings | [light](docs/week9/android-light/permission-camera-denied-permanently.png), [dark](docs/week9/android-dark/permission-camera-denied-permanently.png) |
+| Location refused once | "Permission needed" explains that the location records where a parcel is received and finds the nearest branch, with Cancel and Try again | [light](docs/week9/android-light/permission-location-denied.png), [dark](docs/week9/android-dark/permission-location-denied.png) |
+| Location denied permanently | "Permission blocked" gives the same reason and offers Open settings; the list of branches stays usable | [light](docs/week9/android-light/permission-location-denied-permanently.png), [dark](docs/week9/android-dark/permission-location-denied-permanently.png) |
 
 ### Choice
 
@@ -255,8 +251,12 @@ operation succeeded. If the operating system no longer displays the
 permission prompt, guide the user to the system settings where
 appropriate.
 
-**Final choice after testing:** *\[Describe what the app actually does
-and any change made.\]*
+**Final choice after testing:** the app asks when the feature is opened: the
+camera on the scanner page and at Take photo, the location at Mark received
+here and Find the nearest branch. `PermissionService` is the only place that
+asks. After a refusal the feature has another way: the number can be typed,
+the intake can be saved without a photo or a location, and the branches are
+listed without distances. The test needed no change.
 
 ### Trade-off I accepted
 
@@ -271,7 +271,7 @@ permission changes made in Android Settings, and returning to the app. I
 would verify that camera and GPS failures do not lose already-entered
 shipment details.
 
-**Evidence:** `docs/week9/decisions/permission-*.png`
+**Evidence:** the eight images in the table.
 
 ------------------------------------------------------------------------
 
@@ -289,12 +289,12 @@ shipment details.
 `samples/shipments.csv` (14 rows), imported with the Windows app into the
 live API. The counts are read from the screenshots below.
 
-  Result                     Count
-  -------------------- -----------
-  Valid rows                    10
-  Invalid rows                   4
-  Created shipments              9
-  HTTP 409 conflicts             1
+| Result | Count |
+| --- | --- |
+| Valid rows | 10 |
+| Invalid rows | 4 |
+| Created shipments | 9 |
+| HTTP 409 conflicts | 1 |
 
 ### Choice
 
@@ -314,7 +314,7 @@ Import the valid rows and report the others.
 
 **Final choice after testing:** the policy above. In the test 9 of the 10
 valid rows were created, and `APX-20000001` was refused because it already
-existed.
+existed. The import on the Android emulator gave the same counts.
 
 ### Trade-off I accepted
 
@@ -331,7 +331,8 @@ a 409 is already visible in the preview. I would ensure the result can be reconc
 without accidentally creating duplicate shipments.
 
 **Evidence:** `docs/week9/windows-light/uc5-preview-invalid.png`,
-`docs/week9/windows-light/uc5-result-errors.png`
+`docs/week9/windows-light/uc5-result-errors.png`,
+`docs/week9/android-light/uc5-result-errors.png`
 
 ------------------------------------------------------------------------
 
@@ -355,9 +356,17 @@ authoritative record itself or when only identity is required. Use a DTO
 across UI/API or other boundaries when exposing the full domain object
 would couple layers unnecessarily.
 
-**Repository verification:** *\[Record the exact method or file where a
-`DispatchBag` object is passed, and the exact method or file where only
-a tracking number/ID is passed.\]*
+**In the code** (`src/ApexPost.Branch`):
+
+-   Object: `CloseBagAsync` in `ViewModels/DispatchBagViewModel.cs` passes the
+    closed `DispatchBag` to the summary page. The bag exists only on this
+    device, so there is no ID that could be looked up. `ScanAsync` in the
+    same file passes the open bag to the scanner, which adds parcels to it.
+-   ID: `DetailsOf`, `EditOf`, `IntakeOf` and `LabelOf` in `AppRoutes.cs` pass
+    only the tracking number. The page loads the shipment from the API, so it
+    shows the current state.
+-   Shell hands an object over once (`ShellNavigationQueryParameters`) and
+    then forgets it.
 
 ### Trade-off I accepted
 
@@ -373,8 +382,8 @@ entities are not accidentally serialized or passed through UI navigation
 when a small DTO or identifier would be clearer. I would add tests for
 missing IDs and stale state where relevant.
 
-**Evidence:** *\[Add source file paths, method names, or screenshots
-from the actual code review.\]*
+**Evidence:** the methods named above, and
+`docs/week9/android-light/uc3-summary.png` for the bag that was passed.
 
 ------------------------------------------------------------------------
 
@@ -382,32 +391,16 @@ from the actual code review.\]*
 
 ### Measurements and observations
 
--   Default bag limit shown in Settings: **\[Record actual value\]**
--   Behaviour when scanning at the limit: **\[Record actual result\]**
--   Behaviour for an unknown tracking number: **\[Record actual
-    result\]**
--   Behaviour for a duplicate tracking number: **\[Record actual
-    result\]**
+Tested on the Android emulator with typed numbers. The limit was set to 2 for
+the test and back to 20 afterwards.
 
-  -----------------------------------------------------------------------
-  Scenario                Expected safety         Actual result
-                          property                
-  ----------------------- ----------------------- -----------------------
-  Scan a valid shipment   Shipment is added once  *Record result*
-  below the limit                                 
-
-  Scan when the bag is at The limit is enforced;  *Record result*
-  its limit               no extra item is added  
-
-  Scan an unknown         The app gives a clear   *Record result*
-  tracking number         error and does not add  
-                          an invalid item         
-
-  Scan a duplicate        Duplicate is rejected   *Record result*
-  tracking number         or clearly identified;  
-                          count is not increased  
-                          twice                   
-  -----------------------------------------------------------------------
+| Scenario | Expected | Actual result | Screenshot |
+| --- | --- | --- | --- |
+| Default limit | A sensible limit without any setting | 20 | [Settings](docs/week9/decisions/d7-default-limit.png) |
+| Unknown number | A clear message, nothing added | "There is no shipment APX-20009999."; the count stayed at 1 of 2 | [image](docs/week9/decisions/d7-unknown-number.png) |
+| Bag at its limit | The limit is kept | "The bag is full. APX-20000004 was not added. Close the bag first."; 2 of 2 in red | [image](docs/week9/decisions/d7-full-bag.png) |
+| Same parcel again | Refused, counted once | "APX-20000001 is already in the bag."; the count stayed at 3, and the summary shows 1 refused duplicate | [image](docs/week9/android-light/uc3-duplicate-rejected.png), [summary](docs/week9/android-light/uc3-summary.png) |
+| Limit back to 20 | The setting is saved | 20 | [Settings](docs/week9/decisions/d7-limit-back-to-20.png) |
 
 ### Choice
 
@@ -416,8 +409,10 @@ duplicate tracking numbers. The summary should reflect the actual
 accepted items, not failed scans. Confirm each behaviour on the running
 app before recording it as a verified result.
 
-**Final choice after testing:** *\[State the actual default limit and
-observed rules.\]*
+**Final choice after testing:** 20 parcels by default, changeable from 1 to
+100 in Settings. A new limit counts for the next bag. The scanner first
+checks for a duplicate, then for a full bag, and asks the API last, because
+the first two need no call.
 
 ### Trade-off I accepted
 
@@ -432,7 +427,7 @@ Test exactly below, at, and above the limit; repeat the same barcode;
 scan an unknown code; and reopen the bag summary. I would also test
 whether retries or delayed API responses can create duplicates.
 
-**Evidence:** `docs/week9/decisions/d7-*.png`
+**Evidence:** the images in the table.
 
 ------------------------------------------------------------------------
 
@@ -440,27 +435,15 @@ whether retries or delayed API responses can create duplicates.
 
 ### Observations
 
-Record what each feature actually does when the app is run on Windows.
-Do not assume that an Android hardware feature is supported just because
-the page opens.
+Run on Windows 11, on a PC without a camera and without GPS.
 
-  -----------------------------------------------------------------------
-  Feature                 Observed Windows        Evidence
-                          behaviour               
-  ----------------------- ----------------------- -----------------------
-  Barcode scanner / UC1   *Record actual          Existing Windows
-                          behaviour*              screenshot or path
-
-  Photo intake / UC2      *Record actual          Existing Windows
-                          behaviour*              screenshot or path
-
-  Dispatch bag / UC3      *Record actual          Existing Windows
-                          behaviour*              screenshot or path
-
-  Label /                 *Record actual          Existing Windows
-  camera-dependent flow   behaviour*              screenshot or path
-  (UC4)                                           
-  -----------------------------------------------------------------------
+| Feature | Observed behaviour on Windows | Evidence |
+| --- | --- | --- |
+| Scanner (UC1) | "Camera scanning isn't available on this device." The number is typed and used in the same way | [image](docs/week9/windows-fallback-scanner.png) |
+| Photo of the intake (UC2) | An image file is chosen instead of taking a photo; it is saved with the intake | [image](docs/week9/windows-fallback-camera.png) |
+| Dispatch bag (UC3) | Works completely, with typed numbers | [image](docs/week9/windows-light/uc3-bag-items.png) |
+| Label (UC4) | The QR code and the barcode are drawn as on Android | [image](docs/week9/windows-light/uc4-label.png) |
+| Location (UC2, UC6) | Windows gives an estimate. When it is not allowed, the page says so and lists the branches without distances | [image](docs/week9/windows-fallback-gps.png) |
 
 ### Choice
 
@@ -470,8 +453,10 @@ explicit, understandable fallback rather than a broken camera preview or
 a misleading success state. Describe only the fallback that exists in
 the tested build.
 
-**Final choice after testing:** *\[Summarise the actual Windows
-behaviour for all four features.\]*
+**Final choice after testing:** every feature works on Windows. Only the
+scanner and the camera have a replacement, typing and choosing a file.
+`Services/DeviceCapabilities.cs` is asked first, so nothing is started that
+the device can't do.
 
 ### Trade-off I accepted
 
@@ -487,35 +472,24 @@ are fully supported, simulated, or unavailable. I would add
 platform-specific implementation only where the business requirement
 justifies the added complexity.
 
-**Evidence:** Existing Windows screenshots; add the exact paths after
-checking `docs/week9/`.
+**Evidence:** the images in the table.
 
 ------------------------------------------------------------------------
 
-## Final verification checklist
+## Checklist
 
--   [ ] All D1 measurements were taken on the phone using the same label
-    and documented test conditions.
--   [ ] D2 records dimensions, file sizes, storage location, and
-    deletion/retention behaviour from the actual app.
--   [ ] D3 contains all 12 GPS attempts, plus the configured mode,
-    timeout, and last-known-location behaviour.
--   [ ] D4 contains screenshots for one-time and permanent denial of
-    both permissions.
--   [ ] D5 contains the actual CSV import counts.
--   [ ] D6 names the actual source files and methods inspected.
--   [ ] D7 records the real configured bag limit and the results of
-    limit, unknown-number, and duplicate tests.
--   [ ] D8 describes the four Windows behaviours observed in the running
-    app.
--   [ ] Screenshot paths point to files that actually exist.
--   [ ] I reviewed the document and can explain each decision in my own
-    words.
+-   [ ] D1: six scan times on a phone. Open.
+-   [ ] D2: a photo of a real camera, original and saved size. Open.
+-   [x] D2: storage place and retention.
+-   [ ] D3: twelve GPS fixes on a phone. Open.
+-   [x] D3: mode, timeout and last-known location.
+-   [x] D4: refusal and permanent refusal of both permissions.
+-   [x] D5: the counts of the CSV import.
+-   [x] D6: files and methods.
+-   [x] D7: default limit, full bag, unknown number and duplicate.
+-   [x] D8: the behaviour on Windows.
+-   [x] Every linked screenshot exists.
 
-## One-line handwritten summary
-
-Write one short line for each decision in your own handwriting, then
-sign and date it. Photograph the handwritten page through the app's UC2
-intake camera and save the evidence as
-`docs/week9/decisions-handwritten.jpg`, as required by the assignment
-kit.
+The one-line summary of each decision is in
+[decisions-summary.txt](docs/week9/decisions-summary.txt). It replaces the
+handwritten page, as agreed with the trainer.
