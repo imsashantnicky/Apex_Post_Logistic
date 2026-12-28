@@ -31,7 +31,23 @@
                     Margin="{StaticResource ActionMargin}"
                     Command="{Binding ImportCancelCommand}" />
         </FlexLayout>
-        <Label Grid.Row="1" Text="{Binding Status, Mode=OneWay}" />
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpaceTiny}">
+            <Label Text="{Binding Status, Mode=OneWay}" />
+            <HorizontalStackLayout IsVisible="{Binding HasProgress, Mode=OneWay}"
+                                   Spacing="{StaticResource SpaceSmall}">
+                <Label Text="Cancelled." IsVisible="{Binding IsCancelled, Mode=OneWay}" />
+                <Label>
+                    <Label.Text>
+                        <MultiBinding StringFormat="{}{0} of {1} imported">
+                            <Binding Path="ImportedCount" Mode="OneWay" />
+                            <Binding Path="RowsToImport" Mode="OneWay" />
+                        </MultiBinding>
+                    </Label.Text>
+                </Label>
+                <Label Text="{Binding RefusedCount, Mode=OneWay, StringFormat='{0} refused'}"
+                       IsVisible="{Binding HasRefused, Mode=OneWay}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
         <ProgressBar Grid.Row="2"
                      Progress="{Binding Progress, Mode=OneWay}"
                      SemanticProperties.Description="Progress of the import" />
