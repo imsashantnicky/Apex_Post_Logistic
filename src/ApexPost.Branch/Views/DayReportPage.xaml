@@ -13,6 +13,14 @@
             BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
             EventName="Appearing"
             Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding StartWatchingCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Disappearing"
+            Command="{Binding StopWatchingCommand}" />
     </ContentPage.Behaviors>
     <Grid Style="{StaticResource PageContent}"
           MaximumWidthRequest="{StaticResource FormPageWidth}"

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace ApexPost.Branch.Models;
 
-/// <summary>One parcel received at the counter. It exists only on this device; the API has no intakes.</summary>
+/// <summary>One parcel received at the counter. The API gets everything except the photo, which stays here.</summary>
 public sealed record IntakeRecord
 {
     /// <summary>The parcel.</summary>

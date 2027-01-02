@@ -27,6 +27,16 @@ public abstract partial class ViewModelBase : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(RetryCommand))]
     public partial bool CanRetry { get; private set; }
 
+    /// <summary>When the shown data came from the API or was saved; empty when nothing is shown.</summary>
+    public string UpdatedText => UpdatedAtUtc is { } time
+        ? $"Last updated {time.ToLocalTime():dd MMM yyyy HH:mm}"
+        : string.Empty;
+
+    /// <summary>The time in <see cref="UpdatedText"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdatedText))]
+    protected partial DateTime? UpdatedAtUtc { get; set; }
+
     /// <summary>Whether there is a message to show.</summary>
     public bool HasError => ErrorMessage.Length > 0;
 

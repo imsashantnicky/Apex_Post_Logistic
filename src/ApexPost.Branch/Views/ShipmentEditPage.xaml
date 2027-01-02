@@ -45,6 +45,7 @@
                     <VerticalStackLayout Grid.Row="1" Grid.Column="1">
                         <Border Style="{StaticResource FieldBorder}">
                             <Entry Text="{Binding RecipientName, Mode=TwoWay}"
+                                   IsEnabled="{Binding CanEditDetails, Mode=OneWay}"
                                    Placeholder="Recipient"
                                    Keyboard="Text"
                                    ReturnType="Next" />
@@ -56,6 +57,7 @@
                     <VerticalStackLayout Grid.Row="2" Grid.Column="1">
                         <Border Style="{StaticResource FieldBorder}">
                             <Entry Text="{Binding RecipientPhone, Mode=TwoWay}"
+                                   IsEnabled="{Binding CanEditDetails, Mode=OneWay}"
                                    Placeholder="+44 20 7946 0101"
                                    Keyboard="Telephone"
                                    ReturnType="Next" />
@@ -67,6 +69,7 @@
                     <VerticalStackLayout Grid.Row="3" Grid.Column="1">
                         <Border Style="{StaticResource FieldBorder}">
                             <Entry Text="{Binding RecipientAddress, Mode=TwoWay}"
+                                   IsEnabled="{Binding CanEditDetails, Mode=OneWay}"
                                    Placeholder="Street and number"
                                    Keyboard="Text"
                                    ReturnType="Next" />
@@ -79,6 +82,7 @@
                     <VerticalStackLayout Grid.Row="4" Grid.Column="1">
                         <Border Style="{StaticResource FieldBorder}">
                             <Entry Text="{Binding RecipientCity, Mode=TwoWay}"
+                                   IsEnabled="{Binding CanEditDetails, Mode=OneWay}"
                                    Placeholder="City"
                                    Keyboard="Text"
                                    ReturnType="Next" />
@@ -90,6 +94,7 @@
                     <VerticalStackLayout Grid.Row="5" Grid.Column="1">
                         <Border Style="{StaticResource FieldBorder}">
                             <Entry Text="{Binding WeightKg, Mode=TwoWay}"
+                                   IsEnabled="{Binding CanEditDetails, Mode=OneWay}"
                                    Placeholder="0.1 to 30"
                                    Keyboard="Numeric"
                                    ReturnType="Done">
@@ -123,6 +128,9 @@
                 </Grid>
             </Border>
 
+            <Label Text="Only the status can be changed without a connection, or while another change waits to be sent."
+                   IsVisible="{Binding IsStatusOnly, Mode=OneWay}"
+                   Style="{StaticResource CaptionLabel}" />
             <Label Text="{Binding ErrorMessage, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
             <Button Text="Retry"
                     IsVisible="{Binding CanRetry, Mode=OneWay}"

@@ -34,7 +34,7 @@ public static class PhotoService
             return null;
         }
 
-        Directory.CreateDirectory(IntakeStore.Folder);
+        Directory.CreateDirectory(IntakeService.Folder);
         var name = Guid.NewGuid().ToString("N");
         if (!keepOriginal)
         {
@@ -69,5 +69,5 @@ public static class PhotoService
         return target.Length;
     }
 
-    private static string PathOf(string fileName) => Path.Combine(IntakeStore.Folder, fileName);
+    private static string PathOf(string fileName) => Path.Combine(IntakeService.Folder, fileName);
 }

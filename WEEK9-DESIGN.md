@@ -221,7 +221,8 @@ One page, `scanner?purpose=find|intake|bag`:
   coordinates, the accuracy, the local time and how long it took.
 - **Settings:** the photo size, the quality, the days a photo is kept, the accuracy and the timeout are all in
   `Services/IntakeSettings.cs`.
-- **Storage:** `Services/IntakeStore.cs` keeps all intakes in `intake/intakes.json`. It writes a second file and then
+- **Storage** (until Week 9; Week 10 moved the intakes to Couchbase Lite, see MAUI-DESIGN.md section 6):
+  `Services/IntakeStore.cs` keeps all intakes in `intake/intakes.json`. It writes a second file and then
   swaps the two, so a crash can't leave half a file. Saving also deletes photos that no intake uses.
 - **Old photos:** 30 days after the intake (`IntakeSettings.PhotoRetentionDays`) its photo is deleted, at the start of the
   app and when an intake is saved. The intake stays, and the details page shows the placeholder instead.

@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text.Json;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
@@ -8,30 +8,39 @@ using ApexPost.Branch.Views;
 namespace ApexPost.Branch;
 
 /// <summary>
-/// The branch staff application. It creates the services once, keeps them in AppServices and decides whether the
+/// The branch staff application. It hands the services to AppServices and decides whether the
 /// sign-in page or the main pages are shown.
 /// </summary>
 public partial class App : Application
 {
     private const string AppName = "ApexPost Branch";
 
-    private readonly SessionContext _session = new();
-    private readonly TokenStorageService _tokens = new(SecureStorage.Default, Preferences.Default);
-    private readonly DeviceIdService _device = new(SecureStorage.Default);
+    private readonly IServiceProvider _services;
+    private readonly SessionContext _session;
+    private readonly TokenStorageService _tokens;
+    private readonly DeviceIdService _device;
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
+    private readonly SyncService _sync;
 
-    /// <summary>Loads the resources, restores the theme and creates the one data service of the app.</summary>
-    public App()
+    /// <summary>Loads the resources and restores the theme.</summary>
+    /// <param name="services">The services of MauiProgram.</param>
+    public App(IServiceProvider services)
     {
         InitializeComponent();
         _theme = new ThemeService(this);
+        _services = services;
+        _session = services.GetRequiredService<SessionContext>();
+        _tokens = services.GetRequiredService<TokenStorageService>();
+        _device = services.GetRequiredService<DeviceIdService>();
+        _data = services.GetRequiredService<IShipmentDataService>();
+        AppServices.Set(services);
+        _sync = services.GetRequiredService<SyncService>();
+        _sync.Start();
 
-        // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new ApiShipmentDataService(_session, _tokens);
-        _data = data;
-        AppServices.Set(_data, new DialogService(), _session);
-        _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
+        // The sync can find out on a background thread that the session has ended.
+        _data.SessionExpired += (_, _) => MainThread.BeginInvokeOnMainThread(
+            () => ShowSignIn("Session expired. Please sign in again."));
     }
 
     /// <inheritdoc />
@@ -39,6 +48,13 @@ public partial class App : Application
     {
         base.OnStart();
         _ = DeleteExpiredPhotosAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnResume()
+    {
+        base.OnResume();
+        _ = _sync.SendAsync(isForced: true);
     }
 
     /// <inheritdoc />
@@ -59,6 +75,9 @@ public partial class App : Application
                 ForegroundColor = (Color)Resources["OnBrand"],
             },
         };
+
+        // MAUI doesn't dispose its container when the app ends, so the database is closed with the window.
+        window.Destroying += (_, _) => _services.GetRequiredService<CouchbaseDatabase>().Close();
         _ = ShowFirstPageAsync(window);
         return window;
     }
@@ -81,9 +100,9 @@ public partial class App : Application
         {
             await AppServices.Intakes.DeleteExpiredPhotosAsync();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception)
         {
-            Trace.TraceWarning($"Expired photos were not deleted: {exception.Message}");
+            Trace.TraceWarning($"Expired photos were not deleted: {exception.GetType().Name}");
         }
     }
 
@@ -120,10 +139,12 @@ public partial class App : Application
 
     private void ShowSignIn(string message) => Windows[0].Page = CreateSignInPage(message);
 
+    // Somebody is signed in from here on, so what waits can be sent.
     private AppShell CreateShell()
     {
         var settings = new SettingsViewModel(_data, _session, _theme, _device, _tokens);
         settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
+        _ = _sync.SendAsync(isForced: true);
         return new AppShell(settings);
     }
 }

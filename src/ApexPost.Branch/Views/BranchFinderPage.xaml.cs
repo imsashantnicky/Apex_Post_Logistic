@@ -10,6 +10,6 @@ public partial class BranchFinderPage : ContentPage
     public BranchFinderPage()
     {
         InitializeComponent();
-        BindingContext = new BranchFinderViewModel(AppServices.Permissions);
+        BindingContext = new BranchFinderViewModel(AppServices.Permissions, AppServices.Branches);
     }
 }

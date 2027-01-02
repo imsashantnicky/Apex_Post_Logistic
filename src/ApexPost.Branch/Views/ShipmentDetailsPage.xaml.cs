@@ -12,6 +12,7 @@ public partial class ShipmentDetailsPage : ContentPage
         InitializeComponent();
         BindingContext = new ShipmentDetailsViewModel(
             AppServices.Data,
+            AppServices.SavedShipments,
             AppServices.Dialogs,
             AppServices.Intakes);
     }

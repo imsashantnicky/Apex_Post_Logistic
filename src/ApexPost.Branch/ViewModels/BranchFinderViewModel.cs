@@ -8,7 +8,9 @@ namespace ApexPost.Branch.ViewModels;
 
 /// <summary>Lists the branches, the nearest first once the location of the device is known.</summary>
 /// <param name="permissions">Asks for the location.</param>
-public sealed partial class BranchFinderViewModel(PermissionService permissions) : ViewModelBase
+/// <param name="branches">The branches saved on this device.</param>
+public sealed partial class BranchFinderViewModel(PermissionService permissions, BranchService branches)
+    : ViewModelBase
 {
     private const double MetresPerKilometre = 1000;
 
@@ -46,7 +48,9 @@ public sealed partial class BranchFinderViewModel(PermissionService permissions)
     {
         if (_offices.Count == 0)
         {
-            _offices = await BranchDirectory.LoadAsync();
+            var saved = await branches.LoadAsync();
+            _offices = saved.Offices;
+            UpdatedAtUtc = saved.UpdatedAtUtc;
             ShowUnsorted(string.Empty);
         }
     });

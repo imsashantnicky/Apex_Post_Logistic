@@ -47,6 +47,9 @@ public static class AppRoutes
     /// <summary>The report of the day.</summary>
     public const string DayReport = "day-report";
 
+    /// <summary>The changes that the API did not accept.</summary>
+    public const string Conflicts = "conflicts";
+
     /// <summary>Goes back to the previous page.</summary>
     public const string Back = "..";
 

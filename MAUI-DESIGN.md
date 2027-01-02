@@ -10,12 +10,14 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 
 | Folder or file | Content |
 | --- | --- |
-| `App.xaml`, `App.xaml.cs` | Loads the resources, creates the services once, and shows the sign-in page or the Shell |
+| `App.xaml`, `App.xaml.cs` | Loads the resources and shows the sign-in page or the Shell |
 | `AppShell.xaml`, `AppRoutes.cs` | The flyout with the four main pages, and their route names |
 | `Views/` | The pages, and the two contents of the details page (`OverviewView`, `ScanHistoryView`) |
 | `Views/Controls/` | `StatusBadge`, `StatCard`, `BottomBar`, and `AppearingBehavior`, which loads a page when it appears |
 | `ViewModels/`, `ViewModels/Base/` | One view model per page; `ObservableObject`, the relay commands and `ViewModelBase` |
 | `Services/` | `IShipmentDataService` with its two versions, the session, the theme and the error mapping |
+| `Data/` | Week 10: `CouchbaseDatabase`, and one repository per collection (section 6) |
+| `ServiceRegistration.cs` | Week 10: registers the database, the repositories and the services |
 | `Models/` | `ShipmentQuery`, `DashboardSummary`, `UserSession`; shipments and scans use the DTOs of the typed client |
 | `Converters/`, `MarkupExtensions/` | Value converters and the `StatusColor` extension |
 | `Handlers/` | `HandlerCustomisations`, the changes to native controls |
@@ -30,8 +32,10 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 Android build never sees the Windows address and the other way round. The settings page shows the address with
 `{x:Static services:ApiSettings.BaseAddress}`.
 
-`App.xaml.cs` creates the objects with `new` and passes them on through constructors. There is no container: the app has
-four services (data, session, theme and dialogs), and all of them live as long as the app.
+Until Week 9 `App.xaml.cs` created the services with `new`. Since Week 10 `MauiProgram` registers them as singletons in
+MAUI's container (`ServiceRegistration.cs`), because the database has to exist once and be shared. View models still get
+their services through the constructor. Shell creates the pages without parameters, so a page takes them from
+`AppServices`.
 
 ## 2. What a handler is
 
@@ -160,6 +164,8 @@ flowchart TD
   keeps the failed call for Retry. `AsyncRelayCommand` ignores a second tap while it is running.
 - **IShipmentDataService:** everything the app asks of the back end. Week 7 used sample data in memory. The switch to
   the API in Week 8 was one line in `App.xaml.cs`; it changed no view and no view model.
+- **CachingShipmentDataService:** the `IShipmentDataService` the pages get since Week 10. It calls the API service and
+  keeps every answer on the device.
 - **SessionContext:** who is signed in, for the pages. It doesn't have the tokens.
 - **TokenStorageService:** the access and the refresh token, in SecureStorage only (Android Keystore, DPAPI on Windows).
   Until Week 9 the token was in memory and closing the app signed out; now the app opens on the dashboard again for up
@@ -170,6 +176,83 @@ flowchart TD
   sends the request again, once. Only if the API refuses the refresh token too, the session ends.
 - **DeviceIdService:** a random GUID made at the first start and kept in SecureStorage. Settings shows its last six
   characters. It survives a sign-out.
+
+### Data on the device (Week 10)
+
+View model → service → repository interface → `CouchbaseDatabase` (Couchbase Lite 4.1.3). View models never use a
+Couchbase type.
+
+| Collection | Content | Index |
+| --- | --- | --- |
+| `shipments` | Copies of shipments the API sent; the document id is the tracking number | `trackingNumber`, `status` |
+| `intakes` | The intakes made on this device; photos stay files in `AppDataDirectory/intake` | `trackingNumber` |
+| `outbox` | Changes that wait to be sent | `status` |
+| `notifications` | Received push messages; nothing writes it yet | – |
+| `meta` | The list of branches | – |
+
+- **One database:** a singleton that opens at the first use. MAUI doesn't dispose its container, so `App` closes the
+  database when the window is destroyed.
+- **Saved copy first:** the shipments list and the details show what is on the device, then the answer of the API.
+  Without a connection the copy stays, with "Last updated" and Retry. Only shipments that were opened or listed are
+  there; the dashboard counts are not saved.
+- **What is saved of a shipment the API sent** (a default, to be confirmed): tracking number, status, city, weight, version and the
+  initials of the recipient. The phone number, the address and the full name are never written, because the database is
+  not encrypted. Signing out doesn't delete the copies.
+- **Branch finder:** the API has no list of branches. They come from `branches.json` in the app, are saved in `meta`, and
+  are saved again when the app has a new version. "Last updated" is that moment.
+- **Live updates:** the shipments list, the details, the day report and the "Waiting to send" count on the dashboard
+  follow the database through change listeners (`LiveViewModelBase`). They start when a page appears and are removed when
+  it disappears.
+- **Intakes of Week 9:** the first use moves `intakes.json` into the collection in one transaction and then deletes the
+  file. A file that can't be read stays, and so do its photos.
+- **A shown status can be newer than the API's:** `status` is what the pages show, `serverStatus` is the last answer. They
+  differ while a change of status waits, so an answer of the API never hides it.
+- **SQL++:** values are always parameters. Reserved words such as `$from` and `$limit` are refused as parameter names.
+
+### Offline changes and the sync (Week 10)
+
+Creating a shipment, changing a status and saving an intake never depend on the connection. `OutboxService` saves the
+change and an outbox entry in one transaction; `SyncService` sends the entry.
+
+| Field of an entry | Meaning |
+| --- | --- |
+| Document id | A new GUID, also the `Idempotency-Key` of the request |
+| `operation`, `trackingNumber`, `payload` | What to send; the payload is the JSON of the request |
+| `createdAtUtc`, `userName` | The order, and who made the change |
+| `attempts`, `lastError`, `nextAttemptAtUtc` | How sending went and when it is tried again |
+| `status` | `Waiting`, `Failed` or `Conflict`; an accepted entry is deleted |
+| `serverShipment` | At a conflict, the version of the server with the same fields as a saved copy |
+
+- **When it sends:** the connection returns, the app is resumed or started, somebody signs in, a change was saved, the
+  next attempt is due, or the user taps Send now.
+- **Order:** the oldest first, one at a time; a semaphore makes a second trigger wait. A change waits for the earlier
+  ones of the same shipment, and an intake for the creation of its shipment. Other shipments go on.
+- **Exactly once:** the entry is deleted after the answer. When the answer is lost or the app stops in between, the same
+  key is sent again and the API repeats its first answer.
+- **Versions:** a change of status has the version the user saw. After each accepted change, the next ones of that shipment
+  get the version of the answer, because they were made on top of it.
+
+| Answer | What happens |
+| --- | --- |
+| No answer, 408, 429, 5xx | It stays `Waiting`; the next attempt is after 2, 4, 8 seconds and so on, up to 5 minutes |
+| 401 | Nothing is counted; sending pauses until the next sign-in |
+| 409 | `Conflict`, with the version of the server |
+| 400 and any other | `Failed` with the reason; it is not sent again by itself |
+
+- **With a connection** the form still shows the answer of the API, as in Week 9: a refused change is taken back and the
+  messages are on the form. After five seconds the form closes and the sending goes on.
+- **Conflicts page:** opened from the dashboard when there is something to decide. "Keep server" gives up the change.
+  "Send mine again" sends it with the version of the server and a new key, because the API would repeat its first
+  answer to the old one. Refused changes are there too, with Remove and Send again.
+- **Only the status offline:** the recipient and the weight can't be edited without a connection, because this device
+  doesn't keep the full recipient. Deleting and the CSV import need a connection as well.
+- **Personal data:** until a new shipment is sent, its entry has the name, the phone number and the address of the
+  recipient, because the API needs them. They are deleted with the entry. This is the one exception to the list above.
+- **Several users:** a key belongs to one user of the API, so each user sends only the own changes. Changes of somebody
+  who signed out wait for that person and are not counted for others.
+- **Intakes:** only those saved since this version are sent; those of Week 9 are not. The photo stays on the device. An
+  intake whose time is more than two minutes ahead of the server is refused, so the clock of the device must be right.
+- **In the background** nothing is sent: Android can stop the app, and the changes go when it is opened again.
 
 **Dialogs** go through `IDialogService` (`Services/IDialogService.cs`). `DialogService` shows the question with
 `DisplayAlertAsync` on the page that is shown now. `App` creates it once and passes it through constructors:
@@ -220,8 +303,9 @@ wrong. Please try again."). The last column lists the other errors.
 | Dashboard | `GET /api/v2/shipments`: once per status with `pageSize=1`, and all pages for "today" | – |
 | Shipments | `GET /api/v2/shipments` with `page`, `pageSize`, `status`, `city`; `GET /api/v2/shipments/{trackingNumber}` for a number | 404 |
 | Shipment details | `GET /api/v2/shipments/{trackingNumber}` and `…/scans`; `DELETE /api/v2/shipments/{trackingNumber}` | 403, 404, 409 |
-| New shipment | `POST /api/v2/shipments` | 400 per field, 403, 409 |
-| Edit shipment | `PUT /api/v2/shipments/{trackingNumber}` if the details changed, then `PATCH …/status` if the status changed; `DELETE` | 400 per field, 403, 404, 409 |
+| New shipment | `POST /api/v2/shipments`, through the outbox | 400 per field, 403, 409 |
+| Receive at counter | `POST /api/v2/intakes`, through the outbox | On the Conflicts page |
+| Edit shipment | `PUT /api/v2/shipments/{trackingNumber}` if the details changed, then `PATCH …/status` through the outbox if the status changed; `DELETE` | 400 per field, 403, 404, 409 |
 | Settings | `POST /dev/refresh-token/revoke` on sign-out | – (the device signs out in any case) |
 
 ### How errors are shown

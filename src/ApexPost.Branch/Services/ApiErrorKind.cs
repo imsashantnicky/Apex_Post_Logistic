@@ -3,7 +3,7 @@ namespace ApexPost.Branch.Services;
 /// <summary>The ways a call to the API can fail, as far as the app treats them differently.</summary>
 public enum ApiErrorKind
 {
-    /// <summary>Any other answer, such as a 500.</summary>
+    /// <summary>Any other answer.</summary>
     Unknown,
 
     /// <summary>400: one or more fields are not valid.</summary>
@@ -26,4 +26,7 @@ public enum ApiErrorKind
 
     /// <summary>The API did not answer.</summary>
     Network,
+
+    /// <summary>5xx: an error inside the API; the same request can succeed later.</summary>
+    Server,
 }
