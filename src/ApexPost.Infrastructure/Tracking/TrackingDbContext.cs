@@ -22,6 +22,8 @@ public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> option
 
     public DbSet<IdempotencyKeyRecord> IdempotencyKeys => Set<IdempotencyKeyRecord>();
 
+    public DbSet<RefreshTokenRecord> RefreshTokens => Set<RefreshTokenRecord>();
+
     /// <summary>Every DateTime is a datetime2 holding UTC, and comes back marked as UTC.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -38,5 +40,6 @@ public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> option
         modelBuilder.ApplyConfiguration(new TrackingScanConfiguration());
         modelBuilder.ApplyConfiguration(new ParcelIntakeConfiguration());
         modelBuilder.ApplyConfiguration(new IdempotencyKeyConfiguration());
+        modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
     }
 }
