@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using ApexPost.Branch.Models;
@@ -9,6 +10,7 @@ namespace ApexPost.Branch.Services;
 public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
 {
     private const string SignInRoute = "dev/admin-token";
+    private const string RevokeRoute = "dev/refresh-token/revoke";
 #if DEBUG
     private const string CourierSignInRoute = "dev/token";
     private const string TestCourierId = "CR-101";
@@ -17,15 +19,18 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     private readonly SessionContext _session;
+    private readonly TokenStorageService _tokens;
     private readonly HttpClient _http;
     private readonly ApexPostApiClient _client;
 
     /// <summary>Creates the one HttpClient of the app and the typed client on top of it.</summary>
-    /// <param name="session">Holds the signed-in user and the token.</param>
-    public ApiShipmentDataService(SessionContext session)
+    /// <param name="session">Holds the signed-in user.</param>
+    /// <param name="tokens">Keeps the tokens.</param>
+    public ApiShipmentDataService(SessionContext session, TokenStorageService tokens)
     {
         _session = session;
-        _http = new HttpClient(new AuthHeaderHandler(session))
+        _tokens = tokens;
+        _http = new HttpClient(new AuthTokenHandler(tokens, new HttpClientHandler()))
         {
             BaseAddress = ApiSettings.BaseUri,
             Timeout = Timeout,
@@ -44,7 +49,7 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         string userName,
         string password,
         CancellationToken cancellationToken = default) =>
-        PostSignInAsync(SignInRoute, new SignInRequest(userName, password), userName, cancellationToken);
+        PostSignInAsync(SignInRoute, new SignInRequest(userName, password, IncludeRefreshToken: true), userName, cancellationToken);
 
 #if DEBUG
     /// <inheritdoc />
@@ -58,7 +63,7 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
 #endif
 
     /// <inheritdoc />
-    public void SignOut() => _session.Clear();
+    public void SignOut() => _ = SignOutAsync();
 
     /// <inheritdoc />
     public Task<DashboardSummary> GetDashboardAsync(CancellationToken cancellationToken = default) =>
@@ -156,11 +161,43 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
                 : ApiError.Of(ApiErrorMapper.KindOf(response.StatusCode)));
         }
 
-        var token = await response.Content.ReadFromJsonAsync<SignInResponse>(cancellationToken)
+        var answer = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken)
             ?? throw new ApexApiException(ApiError.Of(ApiErrorKind.Unknown));
-        var user = new UserSession(userName, token.ExpiresAtUtc);
-        _session.Start(user, token.AccessToken);
+        var tokens = answer.ToTokens(userName);
+
+        // A failed save removes the damaged entry, so the second attempt usually works.
+        if (!await _tokens.SaveAsync(tokens) && !await _tokens.SaveAsync(tokens))
+        {
+            throw new ApexApiException(
+                new ApiError(ApiErrorKind.Unknown, "This device can't keep the sign-in safely. Restart it and try again."));
+        }
+
+        var user = new UserSession(userName, tokens.EndsAtUtc);
+        _session.Start(user);
         return user;
+    }
+
+    // The device forgets the tokens first. Telling the API is a bonus that nobody waits for: without a connection the
+    // refresh token stays valid there until it expires.
+    private async Task SignOutAsync()
+    {
+        _session.Clear();
+        var refreshToken = (await _tokens.GetAsync())?.RefreshToken;
+        _tokens.Clear();
+        if (refreshToken is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var response = await _http.PostAsJsonAsync(RevokeRoute, new { refreshToken });
+        }
+        catch (Exception exception) when (exception is HttpRequestException or WebException
+            or OperationCanceledException or ObjectDisposedException)
+        {
+            Trace.TraceWarning($"The API was not told about the sign-out: {exception.GetType().Name}");
+        }
     }
 
     private async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
@@ -186,15 +223,14 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         if (_session.User is not null)
         {
             _session.Clear();
+            _tokens.Clear();
             SessionExpired?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private sealed record SignInRequest(string Username, string Password);
+    private sealed record SignInRequest(string Username, string Password, bool IncludeRefreshToken);
 
 #if DEBUG
     private sealed record CourierSignInRequest(string CourierId);
-
 #endif
-    private sealed record SignInResponse(string AccessToken, DateTime ExpiresAtUtc);
 }

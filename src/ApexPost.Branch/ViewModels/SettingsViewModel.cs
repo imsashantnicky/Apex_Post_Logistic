@@ -6,26 +6,39 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ApexPost.Branch.ViewModels;
 
-/// <summary>The settings: the theme, the bag limit, who is signed in, and sign-out.</summary>
+/// <summary>The settings: the theme, the bag limit, who is signed in, the device id, and sign-out.</summary>
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly IShipmentDataService _data;
-    private readonly SessionContext _session;
     private readonly ThemeService _theme;
+#if DEBUG
+    private readonly TokenStorageService _tokens;
+#endif
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
     /// <param name="session">Who is signed in.</param>
     /// <param name="theme">Switches the theme.</param>
-    public SettingsViewModel(IShipmentDataService data, SessionContext session, ThemeService theme)
+    /// <param name="device">The id of this installation.</param>
+    /// <param name="tokens">Used by the test actions of a Debug build only.</param>
+    public SettingsViewModel(
+        IShipmentDataService data,
+        SessionContext session,
+        ThemeService theme,
+        DeviceIdService device,
+        TokenStorageService tokens)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(theme);
+        ArgumentNullException.ThrowIfNull(device);
         _data = data;
-        _session = session;
         _theme = theme;
+#if DEBUG
+        _tokens = tokens;
+#endif
         Title = "Settings";
         UserName = session.User?.UserName;
+        DeviceId = device.ShortId;
         Theme = AppPreferences.Theme;
         BagLimit = AppPreferences.BagLimit.ToString(CultureInfo.CurrentCulture);
     }
@@ -35,6 +48,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     /// <summary>The signed-in user.</summary>
     public string? UserName { get; }
+
+    /// <summary>The last characters of the device id.</summary>
+    public string DeviceId { get; }
 
     /// <summary>The chosen theme; Unspecified follows the device. A change applies it and saves it.</summary>
     [ObservableProperty]
@@ -50,7 +66,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
 #if !DEBUG
     /// <summary>Null in a Release build; it exists because the compiled binding of the page needs it.</summary>
-    public IRelayCommand? ExpireSessionCommand { get; }
+    public IAsyncRelayCommand? ExpireSessionCommand { get; }
+
+    /// <summary>Null in a Release build, like <see cref="ExpireSessionCommand"/>.</summary>
+    public IAsyncRelayCommand? ExpireAccessTokenCommand { get; }
 
 #endif
     partial void OnThemeChanged(AppTheme value) => _theme.Apply(value);
@@ -70,7 +89,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             : $"Enter a whole number from {AppPreferences.MinimumBagLimit} to {AppPreferences.MaximumBagLimit}.";
     }
 
-    // Forgets the token and leaves the main pages.
+    // Forgets the tokens and leaves the main pages.
     [RelayCommand]
     private void SignOut()
     {
@@ -79,8 +98,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
 #if DEBUG
-    // Drops the token, so the next call to the API ends the session.
+    // Makes both tokens invalid, so the next call to the API ends the session.
     [RelayCommand]
-    private void ExpireSession() => _session.ExpireToken();
+    private Task ExpireSessionAsync() => _tokens.ExpireAsync(refreshTokenToo: true);
+
+    // Makes only the access token invalid, so the next call to the API renews it without the user noticing.
+    [RelayCommand]
+    private Task ExpireAccessTokenAsync() => _tokens.ExpireAsync(refreshTokenToo: false);
 #endif
 }

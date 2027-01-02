@@ -16,7 +16,7 @@
                              Spacing="{StaticResource SpaceLarge}">
             <Border Style="{StaticResource CardBorder}">
                 <Grid ColumnDefinitions="{OnIdiom Phone='110,*', Desktop='180,*', Default='110,*'}"
-                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{StaticResource SpaceMedium}"
                       RowSpacing="{StaticResource SpaceLarge}">
                     <Label Text="Signed in as" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
@@ -61,6 +61,12 @@
                         </Border>
                         <Label Text="{Binding BagLimitError, Mode=OneWay}" Style="{StaticResource ErrorLabel}" />
                     </VerticalStackLayout>
+
+                    <Label Grid.Row="4"
+                           Text="Device ID"
+                           Style="{StaticResource CaptionLabel}"
+                           VerticalOptions="Center" />
+                    <Label Grid.Row="4" Grid.Column="1" Text="{Binding DeviceId, Mode=OneWay, StringFormat='… {0}'}" />
                 </Grid>
             </Border>
             <Button Text="Sign out"
@@ -71,6 +77,10 @@
                     IsVisible="{x:Static app:DebugActions.AreVisible}"
                     HorizontalOptions="Start"
                     Command="{Binding ExpireSessionCommand}" />
+            <Button Text="Expire access token (test)"
+                    IsVisible="{x:Static app:DebugActions.AreVisible}"
+                    HorizontalOptions="Start"
+                    Command="{Binding ExpireAccessTokenCommand}" />
         </VerticalStackLayout>
         <controls:BottomBar ActiveRoute="{x:Static app:AppRoutes.Settings}" />
     </Grid>
