@@ -10,6 +10,6 @@ public partial class ShipmentsPage : ContentPage
     public ShipmentsPage()
     {
         InitializeComponent();
-        BindingContext = new ShipmentsViewModel(AppServices.Data);
+        BindingContext = new ShipmentsViewModel(AppServices.Data, AppServices.SavedShipments);
     }
 }
