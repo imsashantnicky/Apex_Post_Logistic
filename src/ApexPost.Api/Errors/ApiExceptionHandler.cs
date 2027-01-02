@@ -1,3 +1,4 @@
+using ApexPost.Api.Contracts.V2;
 using ApexPost.Application.Exceptions;
 using ApexPost.Application.Tracking;
 using ApexPost.Domain.Common;
@@ -22,6 +23,12 @@ public sealed partial class ApiExceptionHandler(
 
     /// <summary>The ProblemDetails extension with the full exception, written in Development only.</summary>
     public const string StackTraceKey = "stackTrace";
+
+    /// <summary>The ProblemDetails extension with the version the server has, only on a version conflict.</summary>
+    public const string CurrentVersionKey = "currentVersion";
+
+    /// <summary>The ProblemDetails extension with the v2 shipment the server has, only on a version conflict.</summary>
+    public const string CurrentShipmentKey = "currentShipment";
 
     /// <summary>The detail of a 500, which never shows the exception message.</summary>
     public const string UnexpectedDetail = "An unexpected error occurred. Quote the trace id when reporting it.";
@@ -52,6 +59,12 @@ public sealed partial class ApiExceptionHandler(
         problem.Title = title;
         problem.Detail = status == StatusCodes.Status500InternalServerError ? UnexpectedDetail : exception.Message;
         problem.Instance = httpContext.Request.Path;
+        if (exception is ShipmentVersionConflictException { Current: { } current })
+        {
+            problem.Extensions[CurrentVersionKey] = current.Version;
+            problem.Extensions[CurrentShipmentKey] = current.ToResponse();
+        }
+
         if (environment.IsDevelopment())
         {
             problem.Extensions[StackTraceKey] = exception.ToString();

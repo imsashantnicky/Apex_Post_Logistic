@@ -528,7 +528,7 @@
           "Shipments"
         ],
         "summary": "Replace a shipment",
-        "description": "Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409).",
+        "description": "Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409). With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.",
         "operationId": "ReplaceShipment",
         "parameters": [
           {
@@ -725,7 +725,7 @@
           "Shipments"
         ],
         "summary": "Change the status of a shipment",
-        "description": "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409.",
+        "description": "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.",
         "operationId": "ChangeShipmentStatus",
         "parameters": [
           {
@@ -1573,6 +1573,22 @@
             ],
             "description": "The weight in kilograms, 0.1 to 30.",
             "format": "double"
+          },
+          "version": {
+            "examples": [
+              1,
+              1
+            ],
+            "maximum": 2147483647,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The version of the shipment this change is based on. When the server has another version, the answer is 409\nwith the current shipment. Without it the change is made on whatever version the server has.",
+            "format": "int32"
           }
         },
         "description": "The body of PUT /api/v2/shipments/{trackingNumber}: the new recipient and weight. The tracking number comes from\nthe route and cannot change."
@@ -1597,6 +1613,22 @@
               }
             ],
             "description": "The new status: Created, PickedUp, InTransit, OutForDelivery, Delivered or Failed. Only forward moves pass."
+          },
+          "version": {
+            "examples": [
+              1,
+              1
+            ],
+            "maximum": 2147483647,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The version of the shipment this change is based on. When the server has another version, the answer is 409\nwith the current shipment. Without it the change is made on whatever version the server has.",
+            "format": "int32"
           }
         },
         "description": "The body of PATCH /api/v2/shipments/{trackingNumber}/status: the status to move to, by name."

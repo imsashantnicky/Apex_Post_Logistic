@@ -111,7 +111,7 @@ namespace ApexPost.Client
         /// Replace a shipment
         /// </summary>
         /// <remarks>
-        /// Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409).
+        /// Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409). With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The new nested recipient and weight.</param>
@@ -136,7 +136,7 @@ namespace ApexPost.Client
         /// Change the status of a shipment
         /// </summary>
         /// <remarks>
-        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409.
+        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The status to move to, by name.</param>
@@ -945,7 +945,7 @@ namespace ApexPost.Client
         /// Replace a shipment
         /// </summary>
         /// <remarks>
-        /// Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409).
+        /// Replaces the recipient and weight of a shipment. The tracking number and status do not change; a Delivered or Failed shipment cannot be changed (409). With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The new nested recipient and weight.</param>
@@ -1231,7 +1231,7 @@ namespace ApexPost.Client
         /// Change the status of a shipment
         /// </summary>
         /// <remarks>
-        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409.
+        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The status to move to, by name.</param>
@@ -2145,6 +2145,13 @@ namespace ApexPost.Client
         [System.Text.Json.Serialization.JsonPropertyName("weightKg")]
         public double? WeightKg { get; set; } = default!;
 
+        /// <summary>
+        /// The version of the shipment this change is based on. When the server has another version, the answer is 409
+        /// <br/>with the current shipment. Without it the change is made on whatever version the server has.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public int? Version { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -2168,6 +2175,13 @@ namespace ApexPost.Client
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         public ShipmentStatus? Status { get; set; } = default!;
+
+        /// <summary>
+        /// The version of the shipment this change is based on. When the server has another version, the answer is 409
+        /// <br/>with the current shipment. Without it the change is made on whatever version the server has.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public int? Version { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

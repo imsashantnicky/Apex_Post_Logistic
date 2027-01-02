@@ -126,7 +126,8 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Replace a shipment")]
     [EndpointDescription(
         "Replaces the recipient and weight of a shipment. The tracking number and status do not change; a " +
-        "Delivered or Failed shipment cannot be changed (409).")]
+        "Delivered or Failed shipment cannot be changed (409). With a version in the body, a shipment that changed " +
+        "since then is answered with 409 and its current state in currentVersion and currentShipment.")]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
@@ -142,7 +143,11 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var shipment = await tracking.ReplaceAsync(trackingNumber, request.ToCommand(), cancellationToken);
+        var shipment = await tracking.ReplaceAsync(
+            trackingNumber,
+            request.ToCommand(),
+            request.Version,
+            cancellationToken);
         return Ok(shipment.ToResponse());
     }
 
@@ -163,7 +168,9 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Change the status of a shipment")]
     [EndpointDescription(
         "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move " +
-        "backwards, to the same status or out of Delivered/Failed is answered with 409.")]
+        "backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the " +
+        "body, a shipment that changed since then is answered with 409 and its current state in currentVersion " +
+        "and currentShipment.")]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
@@ -182,6 +189,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
         var shipment = await tracking.ChangeStatusAsync(
             trackingNumber,
             request.Status.GetValueOrDefault(),
+            request.Version,
             cancellationToken);
         return Ok(shipment.ToResponse());
     }

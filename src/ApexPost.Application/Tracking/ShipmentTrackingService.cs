@@ -60,13 +60,20 @@ public sealed class ShipmentTrackingService(
         return await GetAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
     }
 
+    public Task<ShipmentView> ReplaceAsync(
+        string trackingNumber,
+        ShipmentCommand command,
+        CancellationToken cancellationToken) =>
+        ReplaceAsync(trackingNumber, command, expectedVersion: null, cancellationToken);
+
     public async Task<ShipmentView> ReplaceAsync(
         string trackingNumber,
         ShipmentCommand command,
+        int? expectedVersion,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var shipment = await LoadAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
+        var shipment = await LoadAsync(trackingNumber, expectedVersion, cancellationToken).ConfigureAwait(false);
         if (shipment.IsFinal)
         {
             throw new ShipmentLockedException(
@@ -74,13 +81,20 @@ public sealed class ShipmentTrackingService(
         }
 
         shipment.Replace(RecipientOf(command), command.WeightKg);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await SaveChangeAsync(trackingNumber, expectedVersion, cancellationToken).ConfigureAwait(false);
         return await GetAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
     }
+
+    public Task<ShipmentView> ChangeStatusAsync(
+        string trackingNumber,
+        ShipmentStatus status,
+        CancellationToken cancellationToken) =>
+        ChangeStatusAsync(trackingNumber, status, expectedVersion: null, cancellationToken);
 
     public async Task<ShipmentView> ChangeStatusAsync(
         string trackingNumber,
         ShipmentStatus status,
+        int? expectedVersion,
         CancellationToken cancellationToken)
     {
         if (!Enum.IsDefined(status))
@@ -88,14 +102,14 @@ public sealed class ShipmentTrackingService(
             throw new ValidationFailedException("status", $"Status '{status}' is not valid.");
         }
 
-        var shipment = await LoadAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
+        var shipment = await LoadAsync(trackingNumber, expectedVersion, cancellationToken).ConfigureAwait(false);
         if (!ShipmentStatusRules.CanMove(shipment.Status, status))
         {
             throw new InvalidStatusTransitionException(trackingNumber, shipment.Status, status);
         }
 
         shipment.MoveTo(status);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await SaveChangeAsync(trackingNumber, expectedVersion, cancellationToken).ConfigureAwait(false);
         return await GetAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
     }
 
@@ -300,6 +314,44 @@ public sealed class ShipmentTrackingService(
     private async Task<TrackedShipment> LoadAsync(string trackingNumber, CancellationToken cancellationToken) =>
         await shipments.FindAsync(trackingNumber, cancellationToken).ConfigureAwait(false)
         ?? throw NotFound(trackingNumber);
+
+    /// <summary>Loads the shipment and checks that the caller changes the version the server has.</summary>
+    private async Task<TrackedShipment> LoadAsync(
+        string trackingNumber,
+        int? expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        var shipment = await LoadAsync(trackingNumber, cancellationToken).ConfigureAwait(false);
+        return expectedVersion is { } expected && expected != shipment.Version
+            ? throw await ConflictAsync(trackingNumber, expected, cancellationToken).ConfigureAwait(false)
+            : shipment;
+    }
+
+    /// <summary>
+    /// Commits. Somebody can still change the shipment between loading and saving; a caller who sent a version then
+    /// gets the same conflict, with the current shipment, as when the version was old from the start.
+    /// </summary>
+    private async Task SaveChangeAsync(
+        string trackingNumber,
+        int? expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConcurrencyConflictException) when (expectedVersion is not null)
+        {
+            unitOfWork.DiscardChanges();
+            throw await ConflictAsync(trackingNumber, expectedVersion.Value, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<ShipmentVersionConflictException> ConflictAsync(
+        string trackingNumber,
+        int expectedVersion,
+        CancellationToken cancellationToken) =>
+        new(await GetAsync(trackingNumber, cancellationToken).ConfigureAwait(false), expectedVersion);
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 

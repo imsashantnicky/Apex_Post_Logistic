@@ -36,10 +36,30 @@ public interface IShipmentTrackingService
         ShipmentCommand command,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replaces recipient and weight, but only when the shipment still has <paramref name="expectedVersion"/>;
+    /// otherwise throws <see cref="ShipmentVersionConflictException"/> (409). Null skips the check.
+    /// </summary>
+    Task<ShipmentView> ReplaceAsync(
+        string trackingNumber,
+        ShipmentCommand command,
+        int? expectedVersion,
+        CancellationToken cancellationToken);
+
     /// <summary>Moves the status forward; any other move throws InvalidStatusTransitionException.</summary>
     Task<ShipmentView> ChangeStatusAsync(
         string trackingNumber,
         ShipmentStatus status,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Moves the status forward, but only when the shipment still has <paramref name="expectedVersion"/>; otherwise
+    /// throws <see cref="ShipmentVersionConflictException"/> (409). Null skips the check.
+    /// </summary>
+    Task<ShipmentView> ChangeStatusAsync(
+        string trackingNumber,
+        ShipmentStatus status,
+        int? expectedVersion,
         CancellationToken cancellationToken);
 
     /// <summary>Deletes a shipment that is still Created.</summary>

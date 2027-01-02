@@ -28,9 +28,21 @@ public sealed class FailingTrackingService : IShipmentTrackingService
         ShipmentCommand command,
         CancellationToken cancellationToken) => throw Fault();
 
+    public Task<ShipmentView> ReplaceAsync(
+        string trackingNumber,
+        ShipmentCommand command,
+        int? expectedVersion,
+        CancellationToken cancellationToken) => throw Fault();
+
     public Task<ShipmentView> ChangeStatusAsync(
         string trackingNumber,
         ShipmentStatus status,
+        CancellationToken cancellationToken) => throw Fault();
+
+    public Task<ShipmentView> ChangeStatusAsync(
+        string trackingNumber,
+        ShipmentStatus status,
+        int? expectedVersion,
         CancellationToken cancellationToken) => throw Fault();
 
     public Task DeleteAsync(string trackingNumber, CancellationToken cancellationToken) => throw Fault();
