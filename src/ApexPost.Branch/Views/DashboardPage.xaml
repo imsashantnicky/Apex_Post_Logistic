@@ -15,6 +15,14 @@
             BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
             EventName="Appearing"
             Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding StartWatchingCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Disappearing"
+            Command="{Binding StopWatchingCommand}" />
     </ContentPage.Behaviors>
     <Grid>
         <ScrollView>
@@ -22,6 +30,8 @@
                                  MaximumWidthRequest="{StaticResource WidePageWidth}"
                                  Spacing="{StaticResource SpaceLarge}">
                 <Label Text="{Binding Welcome, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
+                <Label Text="{Binding WaitingToSend, Mode=OneWay, StringFormat='Waiting to send ({0})'}"
+                       IsVisible="{Binding HasWaiting, Mode=OneWay}" />
 
                 <!-- Four cards in a row when the page is at least 900 wide, two by two when it is narrower. Each card
                      starts from a fixed share of the row (20 % or 40 %) and grows to fill it; with the margins, a
