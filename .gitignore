@@ -62,3 +62,8 @@ TestResults/
 
 # Local evidence drop folder (copied into docs/, never committed itself)
 week6-evidence/
+
+# Week 10: the Firebase configuration and service-account keys. Only google-services.sample.json is committed.
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json
