@@ -10,12 +10,14 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 
 | Folder or file | Content |
 | --- | --- |
-| `App.xaml`, `App.xaml.cs` | Loads the resources, creates the services once, and shows the sign-in page or the Shell |
+| `App.xaml`, `App.xaml.cs` | Loads the resources and shows the sign-in page or the Shell |
 | `AppShell.xaml`, `AppRoutes.cs` | The flyout with the four main pages, and their route names |
 | `Views/` | The pages, and the two contents of the details page (`OverviewView`, `ScanHistoryView`) |
 | `Views/Controls/` | `StatusBadge`, `StatCard`, `BottomBar`, and `AppearingBehavior`, which loads a page when it appears |
 | `ViewModels/`, `ViewModels/Base/` | One view model per page; `ObservableObject`, the relay commands and `ViewModelBase` |
 | `Services/` | `IShipmentDataService` with its two versions, the session, the theme and the error mapping |
+| `Data/` | Week 10: `CouchbaseDatabase`, and one repository per collection (section 6) |
+| `ServiceRegistration.cs` | Week 10: registers the database, the repositories and the services |
 | `Models/` | `ShipmentQuery`, `DashboardSummary`, `UserSession`; shipments and scans use the DTOs of the typed client |
 | `Converters/`, `MarkupExtensions/` | Value converters and the `StatusColor` extension |
 | `Handlers/` | `HandlerCustomisations`, the changes to native controls |
@@ -30,8 +32,10 @@ One project builds both apps. `ApexPost.Client`, the typed client of Week 4, is 
 Android build never sees the Windows address and the other way round. The settings page shows the address with
 `{x:Static services:ApiSettings.BaseAddress}`.
 
-`App.xaml.cs` creates the objects with `new` and passes them on through constructors. There is no container: the app has
-four services (data, session, theme and dialogs), and all of them live as long as the app.
+Until Week 9 `App.xaml.cs` created the services with `new`. Since Week 10 `MauiProgram` registers them as singletons in
+MAUI's container (`ServiceRegistration.cs`), because the database has to exist once and be shared. View models still get
+their services through the constructor. Shell creates the pages without parameters, so a page takes them from
+`AppServices`.
 
 ## 2. What a handler is
 
@@ -160,6 +164,8 @@ flowchart TD
   keeps the failed call for Retry. `AsyncRelayCommand` ignores a second tap while it is running.
 - **IShipmentDataService:** everything the app asks of the back end. Week 7 used sample data in memory. The switch to
   the API in Week 8 was one line in `App.xaml.cs`; it changed no view and no view model.
+- **CachingShipmentDataService:** the `IShipmentDataService` the pages get since Week 10. It calls the API service and
+  keeps every answer on the device.
 - **SessionContext:** who is signed in, for the pages. It doesn't have the tokens.
 - **TokenStorageService:** the access and the refresh token, in SecureStorage only (Android Keystore, DPAPI on Windows).
   Until Week 9 the token was in memory and closing the app signed out; now the app opens on the dashboard again for up
@@ -170,6 +176,36 @@ flowchart TD
   sends the request again, once. Only if the API refuses the refresh token too, the session ends.
 - **DeviceIdService:** a random GUID made at the first start and kept in SecureStorage. Settings shows its last six
   characters. It survives a sign-out.
+
+### Data on the device (Week 10)
+
+View model → service → repository interface → `CouchbaseDatabase` (Couchbase Lite 4.1.3). View models never use a
+Couchbase type.
+
+| Collection | Content | Index |
+| --- | --- | --- |
+| `shipments` | Copies of shipments the API sent; the document id is the tracking number | `trackingNumber`, `status` |
+| `intakes` | The intakes made on this device; photos stay files in `AppDataDirectory/intake` | `trackingNumber` |
+| `outbox` | Changes that wait to be sent | `status` |
+| `notifications` | Received push messages; nothing writes it yet | – |
+| `meta` | The list of branches | – |
+
+- **One database:** a singleton that opens at the first use. MAUI doesn't dispose its container, so `App` closes the
+  database when the window is destroyed.
+- **Saved copy first:** the shipments list and the details show what is on the device, then the answer of the API.
+  Without a connection the copy stays, with "Last updated" and Retry. Only shipments that were opened or listed are
+  there; the dashboard counts are not saved.
+- **What is saved of a shipment** (a default, to be confirmed): tracking number, status, city, weight, version and the
+  initials of the recipient. The phone number, the address and the full name are never written, because the database is
+  not encrypted. Signing out doesn't delete the copies.
+- **Branch finder:** the API has no list of branches. They come from `branches.json` in the app, are saved in `meta`, and
+  are saved again when the app has a new version. "Last updated" is that moment.
+- **Live updates:** the shipments list, the details, the day report and the "Waiting to send" count on the dashboard
+  follow the database through change listeners (`LiveViewModelBase`). They start when a page appears and are removed when
+  it disappears.
+- **Intakes of Week 9:** the first use moves `intakes.json` into the collection in one transaction and then deletes the
+  file. A file that can't be read stays, and so do its photos.
+- **SQL++:** values are always parameters. Reserved words such as `$from` and `$limit` are refused as parameter names.
 
 **Dialogs** go through `IDialogService` (`Services/IDialogService.cs`). `DialogService` shows the question with
 `DisplayAlertAsync` on the page that is shown now. `App` creates it once and passes it through constructors:
