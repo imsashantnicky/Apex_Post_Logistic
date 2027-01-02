@@ -16,7 +16,7 @@
           "Intakes"
         ],
         "summary": "Record an intake",
-        "description": "Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.",
+        "description": "Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.",
         "operationId": "CreateIntake",
         "requestBody": {
           "description": "The parcel, its condition, the optional location and the device.",
@@ -57,6 +57,16 @@
           },
           "415": {
             "description": "The body is not application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was already used for another method or path.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -174,7 +184,7 @@
           "Scans"
         ],
         "summary": "Upload scans of a shipment",
-        "description": "Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored.",
+        "description": "Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.",
         "operationId": "UploadScans",
         "parameters": [
           {
@@ -238,6 +248,16 @@
           },
           "415": {
             "description": "The body is not application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was already used for another method or path.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -455,7 +475,7 @@
           "Shipments"
         ],
         "summary": "Create a shipment",
-        "description": "Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}.",
+        "description": "Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.",
         "operationId": "CreateShipment",
         "requestBody": {
           "description": "The tracking number, nested recipient and weight.",
@@ -506,6 +526,16 @@
           },
           "415": {
             "description": "The body is not application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was already used for another method or path.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -813,7 +843,7 @@
           "Shipments"
         ],
         "summary": "Change the status of a shipment",
-        "description": "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.",
+        "description": "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.",
         "operationId": "ChangeShipmentStatus",
         "parameters": [
           {
@@ -887,6 +917,16 @@
           },
           "415": {
             "description": "The body is not application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was already used for another method or path.",
             "content": {
               "application/problem+json": {
                 "schema": {

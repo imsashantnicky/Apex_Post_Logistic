@@ -22,6 +22,7 @@ public sealed class IntakesController(IIntakeService intakes) : ControllerBase
     /// <response code="201">The stored intake.</response>
     /// <response code="400">A field is missing or invalid, or the shipment does not exist.</response>
     /// <response code="415">The body is not application/json.</response>
+    /// <response code="422">The Idempotency-Key was already used for another method or path.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
     /// <response code="403">The token has neither the Courier nor the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
@@ -29,11 +30,12 @@ public sealed class IntakesController(IIntakeService intakes) : ControllerBase
     [EndpointSummary("Record an intake")]
     [EndpointDescription(
         "Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The " +
-        "same request is also accepted on /api/intakes.")]
+        "same request is also accepted on /api/intakes." + ApiRoutes.IdempotencyNote)]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<IntakeResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, ApiRoutes.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, ApiRoutes.ProblemJson)]

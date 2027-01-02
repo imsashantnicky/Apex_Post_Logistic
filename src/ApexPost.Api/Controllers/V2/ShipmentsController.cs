@@ -82,6 +82,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     /// <response code="400">A field is missing or invalid.</response>
     /// <response code="409">A shipment with this tracking number already exists.</response>
     /// <response code="415">The body is not application/json.</response>
+    /// <response code="422">The Idempotency-Key was already used for another method or path.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
     /// <response code="403">The token does not have the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
@@ -90,12 +91,13 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Create a shipment")]
     [EndpointDescription(
         "Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header " +
-        "pointing to GET /api/v2/shipments/{trackingNumber}.")]
+        "pointing to GET /api/v2/shipments/{trackingNumber}." + ApiRoutes.IdempotencyNote)]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, ApiRoutes.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, ApiRoutes.ProblemJson)]
@@ -160,6 +162,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     /// <response code="404">No shipment has this tracking number.</response>
     /// <response code="409">The move is not forward, or the shipment was changed by someone else.</response>
     /// <response code="415">The body is not application/json.</response>
+    /// <response code="422">The Idempotency-Key was already used for another method or path.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
     /// <response code="403">The token has neither the Courier nor the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
@@ -170,13 +173,14 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
         "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move " +
         "backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the " +
         "body, a shipment that changed since then is answered with 409 and its current state in currentVersion " +
-        "and currentShipment.")]
+        "and currentShipment." + ApiRoutes.IdempotencyNote)]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, ApiRoutes.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, ApiRoutes.ProblemJson)]

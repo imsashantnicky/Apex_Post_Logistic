@@ -57,6 +57,11 @@ public static class ApiRoutes
     /// <summary>The media type of every error answer (RFC 9457 ProblemDetails).</summary>
     public const string ProblemJson = "application/problem+json";
 
+    /// <summary>The sentence about repeats in the description of every POST and PATCH of v2.</summary>
+    public const string IdempotencyNote =
+        " Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first " +
+        "answer again, and the same key on another path is answered with 422.";
+
     /// <summary>The OpenAPI tag of the shipment endpoints.</summary>
     public const string ShipmentsTag = "Shipments";
 

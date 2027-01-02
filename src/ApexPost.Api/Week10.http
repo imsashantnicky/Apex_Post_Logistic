@@ -1,0 +1,219 @@
+# ApexPost Week 10 - intakes, idempotent repeats and version conflicts.
+# Start the API first: dotnet run --project src/ApexPost.Api --launch-profile http
+# Run the requests from top to bottom; later ones use the shipment that "createShipment" makes. Each run uses new
+# keys and a new tracking number, so the file can be run again. All data is fictional.
+#
+# Create the Admin token once and paste it below. Never commit it; it is a local development token:
+#   dotnet user-jwts create --project src/ApexPost.Api --role Admin --output token
+
+@baseUrl = http://localhost:5310
+@v2 = {{baseUrl}}/api/v2
+@json = application/json
+@adminToken = paste-the-output-of-dotnet-user-jwts-create-role-Admin
+@deviceId = 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+
+@trackingNumber = {{createShipment.response.body.$.trackingNumber}}
+
+###############################################################################
+# Intakes
+###############################################################################
+
+### 201 - record an intake with a location
+POST {{v2}}/intakes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+X-Device-Id: {{deviceId}}
+
+{
+  "trackingNumber": "APX-20000001",
+  "condition": "Damaged",
+  "notes": "One corner is dented.",
+  "latitude": 51.5072,
+  "longitude": -0.1276,
+  "accuracyMetres": 12.5,
+  "capturedAtUtc": "{{$datetime iso8601 -30 m}}",
+  "deviceId": "{{deviceId}}"
+}
+
+### 201 - the unversioned route takes the same body; notes and location are optional
+POST {{baseUrl}}/api/intakes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "trackingNumber": "APX-20000001",
+  "condition": "Good",
+  "capturedAtUtc": "{{$datetime iso8601 -5 m}}",
+  "deviceId": "{{deviceId}}"
+}
+
+### 400 - three wrong fields, each named under "errors"
+POST {{v2}}/intakes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "trackingNumber": "APX-1",
+  "condition": "Good",
+  "latitude": 95,
+  "longitude": 10,
+  "capturedAtUtc": "2099-01-01T00:00:00Z",
+  "deviceId": "{{deviceId}}"
+}
+
+### 400 - the shipment does not exist
+POST {{v2}}/intakes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "trackingNumber": "APX-29999999",
+  "condition": "Good",
+  "capturedAtUtc": "{{$datetime iso8601 -5 m}}",
+  "deviceId": "{{deviceId}}"
+}
+
+### 401 - no token
+POST {{v2}}/intakes
+Content-Type: {{json}}
+
+{}
+
+###############################################################################
+# Idempotency: the same key runs the action once
+###############################################################################
+
+### 201 - first request with this key
+# @name createShipment
+POST {{v2}}/shipments
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+X-Device-Id: {{deviceId}}
+
+{
+  "trackingNumber": "APX-7{{$randomInt 1000000 9999999}}",
+  "recipient": {
+    "name": "Lee Example",
+    "phone": "+44 20 7946 0198",
+    "address": "9 Example Road",
+    "city": "Westfield"
+  },
+  "weightKg": 1
+}
+
+### 201 - the repeat: the same key gives the same body and Location. Without the key this would be a 409
+POST {{v2}}/shipments
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{createShipment.request.headers.Idempotency-Key}}
+X-Device-Id: {{deviceId}}
+
+{
+  "trackingNumber": "{{trackingNumber}}",
+  "recipient": {
+    "name": "Lee Example",
+    "phone": "+44 20 7946 0198",
+    "address": "9 Example Road",
+    "city": "Westfield"
+  },
+  "weightKg": 1
+}
+
+### 409 - the same shipment with a new key is a duplicate
+POST {{v2}}/shipments
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+
+{
+  "trackingNumber": "{{trackingNumber}}",
+  "recipient": {
+    "name": "Lee Example",
+    "phone": "+44 20 7946 0198",
+    "address": "9 Example Road",
+    "city": "Westfield"
+  },
+  "weightKg": 1
+}
+
+### 422 - the key of "createShipment" on another path
+POST {{v2}}/intakes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{createShipment.request.headers.Idempotency-Key}}
+
+{
+  "trackingNumber": "{{trackingNumber}}",
+  "condition": "Good",
+  "capturedAtUtc": "{{$datetime iso8601 -5 m}}",
+  "deviceId": "{{deviceId}}"
+}
+
+###############################################################################
+# Version conflicts
+###############################################################################
+
+### 200 - the shipment still has version 1, so the change is made and it gets version 2
+# @name pickUp
+PATCH {{v2}}/shipments/{{trackingNumber}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+X-Device-Id: {{deviceId}}
+
+{
+  "status": "PickedUp",
+  "version": 1
+}
+
+### 200 - the repeat of "pickUp": the same answer, still version 2
+PATCH {{v2}}/shipments/{{trackingNumber}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{pickUp.request.headers.Idempotency-Key}}
+X-Device-Id: {{deviceId}}
+
+{
+  "status": "PickedUp",
+  "version": 1
+}
+
+### 409 - version 1 is old: the answer has currentVersion 2 and the currentShipment
+PATCH {{v2}}/shipments/{{trackingNumber}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+
+{
+  "status": "InTransit",
+  "version": 1
+}
+
+### 409 - PUT checks the version as well
+PUT {{v2}}/shipments/{{trackingNumber}}
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "recipient": {
+    "name": "Lee Example",
+    "phone": "+44 20 7946 0198",
+    "address": "10 Example Road",
+    "city": "Westfield"
+  },
+  "weightKg": 1,
+  "version": 1
+}
+
+### 200 - "send mine again": the new version and a new key
+PATCH {{v2}}/shipments/{{trackingNumber}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+Idempotency-Key: {{$guid}}
+
+{
+  "status": "InTransit",
+  "version": 2
+}

@@ -35,7 +35,7 @@ namespace ApexPost.Client
         /// Record an intake
         /// </summary>
         /// <remarks>
-        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.
+        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="body">The parcel, its condition, the optional location and the device.</param>
         /// <returns>The stored intake.</returns>
@@ -59,7 +59,7 @@ namespace ApexPost.Client
         /// Upload scans of a shipment
         /// </summary>
         /// <remarks>
-        /// Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored.
+        /// Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">1 to 100 scans.</param>
@@ -99,7 +99,7 @@ namespace ApexPost.Client
         /// Create a shipment
         /// </summary>
         /// <remarks>
-        /// Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}.
+        /// Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="body">The tracking number, nested recipient and weight.</param>
         /// <returns>The new shipment; the Location header points to it.</returns>
@@ -148,7 +148,7 @@ namespace ApexPost.Client
         /// Change the status of a shipment
         /// </summary>
         /// <remarks>
-        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
+        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The status to move to, by name.</param>
@@ -195,7 +195,7 @@ namespace ApexPost.Client
         /// Record an intake
         /// </summary>
         /// <remarks>
-        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.
+        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="body">The parcel, its condition, the optional location and the device.</param>
         /// <returns>The stored intake.</returns>
@@ -294,6 +294,16 @@ namespace ApexPost.Client
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("The body is not application/json.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 422)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The Idempotency-Key was already used for another method or path.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -442,7 +452,7 @@ namespace ApexPost.Client
         /// Upload scans of a shipment
         /// </summary>
         /// <remarks>
-        /// Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored.
+        /// Stores a batch of 1 to 100 courier scans. The scanId (scan::{GUID}) is the idempotency key: a scan that is already stored, or repeated in the batch, is counted once under duplicatesSkipped, so the same batch can be sent again safely. A scan of another shipment or one that would move the status backwards is listed under rejected with a reason; the valid scans are still stored. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">1 to 100 scans.</param>
@@ -557,6 +567,16 @@ namespace ApexPost.Client
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("The body is not application/json.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 422)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The Idempotency-Key was already used for another method or path.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -835,7 +855,7 @@ namespace ApexPost.Client
         /// Create a shipment
         /// </summary>
         /// <remarks>
-        /// Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}.
+        /// Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header pointing to GET /api/v2/shipments/{trackingNumber}. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="body">The tracking number, nested recipient and weight.</param>
         /// <returns>The new shipment; the Location header points to it.</returns>
@@ -944,6 +964,16 @@ namespace ApexPost.Client
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("The body is not application/json.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 422)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The Idempotency-Key was already used for another method or path.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -1378,7 +1408,7 @@ namespace ApexPost.Client
         /// Change the status of a shipment
         /// </summary>
         /// <remarks>
-        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment.
+        /// Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the body, a shipment that changed since then is answered with 409 and its current state in currentVersion and currentShipment. Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first answer again, and the same key on another path is answered with 422.
         /// </remarks>
         /// <param name="trackingNumber">APX- followed by 8 digits.</param>
         /// <param name="body">The status to move to, by name.</param>
@@ -1503,6 +1533,16 @@ namespace ApexPost.Client
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("The body is not application/json.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 422)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The Idempotency-Key was already used for another method or path.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
