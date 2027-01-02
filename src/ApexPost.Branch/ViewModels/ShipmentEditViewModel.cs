@@ -11,16 +11,26 @@ namespace ApexPost.Branch.ViewModels;
 public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
+    private readonly ShipmentCacheService _saved;
+    private readonly OutboxService _outbox;
     private readonly IDialogService _dialogs;
     private ShipmentResponse? _shipment;
     private bool _isOnTop;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="saved">The shipments on this device.</param>
+    /// <param name="outbox">Saves and sends a new shipment and a new status.</param>
     /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
-    public ShipmentEditViewModel(IShipmentDataService data, IDialogService dialogs)
+    public ShipmentEditViewModel(
+        IShipmentDataService data,
+        ShipmentCacheService saved,
+        OutboxService outbox,
+        IDialogService dialogs)
     {
         _data = data;
+        _saved = saved;
+        _outbox = outbox;
         _dialogs = dialogs;
         Title = "New shipment";
     }
@@ -29,6 +39,18 @@ public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttribu
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial bool IsNew { get; private set; } = true;
+
+    /// <summary>
+    /// Whether the recipient and the weight can be changed. Not without a connection, because this device doesn't keep
+    /// them, and not while another change of the shipment waits, because that would be in conflict with it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStatusOnly))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool CanEditDetails { get; private set; } = true;
+
+    /// <summary>Whether only the status can be changed.</summary>
+    public bool IsStatusOnly => !CanEditDetails;
 
     /// <summary>All statuses. The API decides which change is allowed and answers the others with 409.</summary>
     public IReadOnlyList<ShipmentStatus> Statuses { get; } = Enum.GetValues<ShipmentStatus>();
@@ -103,8 +125,9 @@ public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttribu
     private bool CanSave =>
         !IsBusy
         && (IsNew || _shipment is not null)
-        && new[] { TrackingNumber, RecipientName, RecipientPhone, RecipientAddress, RecipientCity, WeightKg }
-            .All(value => !string.IsNullOrWhiteSpace(value));
+        && (IsStatusOnly
+            || new[] { TrackingNumber, RecipientName, RecipientPhone, RecipientAddress, RecipientCity, WeightKg }
+                .All(value => !string.IsNullOrWhiteSpace(value)));
 
     // Not while a save runs, because that closes the form itself.
     private bool CanCancel => !IsBusy;
@@ -150,19 +173,45 @@ public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttribu
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => IsNew || _shipment is not null ? Task.CompletedTask : RunApiAsync(async () =>
     {
-        _shipment = await _data.GetShipmentAsync(TrackingNumber);
+        _shipment = await FindAsync();
         RecipientName = _shipment.Recipient.Name;
-        RecipientPhone = _shipment.Recipient.Phone;
-        RecipientAddress = _shipment.Recipient.Address;
+        RecipientPhone = _shipment.Recipient.Phone ?? string.Empty;
+        RecipientAddress = _shipment.Recipient.Address ?? string.Empty;
         RecipientCity = _shipment.Recipient.City;
         WeightKg = _shipment.WeightKg.ToString(CultureInfo.CurrentCulture);
         Status = _shipment.Status;
     });
 
+    // Without a connection the copy on this device is enough to change the status.
+    private async Task<ShipmentResponse> FindAsync()
+    {
+        try
+        {
+            CanEditDetails = !await _outbox.HasChangesAsync(TrackingNumber);
+            return await _data.GetShipmentAsync(TrackingNumber);
+        }
+        catch (ApexApiException exception) when (exception.Error.Kind == ApiErrorKind.Network)
+        {
+            if (await _saved.GetAsync(TrackingNumber) is not { } saved)
+            {
+                throw;
+            }
+
+            CanEditDetails = false;
+            return saved.ToResponse();
+        }
+    }
+
     // Closing the page belongs to the call, so that a retry closes it as well.
     [RelayCommand(CanExecute = nameof(CanSave), AllowConcurrentExecutions = false)]
     private Task SaveAsync() => RunApiAsync(async () =>
     {
+        if (IsStatusOnly)
+        {
+            await SaveStatusAsync(_shipment!);
+            return;
+        }
+
         if (!double.TryParse(WeightKg, NumberStyles.Float, CultureInfo.CurrentCulture, out var weightKg))
         {
             WeightKgError = "Enter the weight as a number, for example 2.5.";
@@ -171,21 +220,15 @@ public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttribu
 
         if (_shipment is null)
         {
-            var created = await CreateAsync(weightKg);
-            await ShowCreatedAsync(created.TrackingNumber);
+            var number = TrackingNumber.Trim();
+            await _outbox.CreateShipmentAsync(
+                new CreateShipmentRequest { TrackingNumber = number, Recipient = Recipient(), WeightKg = weightKg });
+            await ShowCreatedAsync(number);
         }
         else
         {
             await UpdateAsync(_shipment, weightKg);
-            await AppRoutes.GoToAsync(AppRoutes.Back);
         }
-    });
-
-    private Task<ShipmentResponse> CreateAsync(double weightKg) => _data.CreateShipmentAsync(new CreateShipmentRequest
-    {
-        TrackingNumber = TrackingNumber.Trim(),
-        Recipient = Recipient(),
-        WeightKg = weightKg,
     });
 
     // The API has one call for the details and one for the status, so only what changed is sent. The details go first:
@@ -194,15 +237,19 @@ public sealed partial class ShipmentEditViewModel : ViewModelBase, IQueryAttribu
     {
         if (HasNewDetails(shipment, weightKg))
         {
-            _shipment = await _data.UpdateShipmentAsync(
+            shipment = _shipment = await _data.UpdateShipmentAsync(
                 shipment.TrackingNumber,
                 new UpdateShipmentRequest { Recipient = Recipient(), WeightKg = weightKg });
         }
 
-        if (Status != shipment.Status)
-        {
-            _shipment = await _data.ChangeStatusAsync(shipment.TrackingNumber, Status);
-        }
+        await SaveStatusAsync(shipment);
+    }
+
+    // Goes back, or to the conflict when someone else changed the shipment in the meantime.
+    private async Task SaveStatusAsync(ShipmentResponse shipment)
+    {
+        var isSaved = Status == shipment.Status || await _outbox.ChangeStatusAsync(shipment, Status);
+        await AppRoutes.GoToAsync(isSaved ? AppRoutes.Back : $"{AppRoutes.Back}/{AppRoutes.Conflicts}");
     }
 
     // Leaves the form without saving. The form in the menu has no page below it, so it shows the list.

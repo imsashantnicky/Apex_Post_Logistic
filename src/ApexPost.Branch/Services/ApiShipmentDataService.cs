@@ -7,7 +7,7 @@ using ApexPost.Client;
 namespace ApexPost.Branch.Services;
 
 /// <summary>The live ApexPost API. Every shipment and scan call goes through the Week 4 typed client.</summary>
-public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
+public sealed class ApiShipmentDataService : IShipmentDataService, IOutboxApi, IDisposable
 {
     private const string SignInRoute = "dev/admin-token";
     private const string RevokeRoute = "dev/refresh-token/revoke";
@@ -16,25 +16,29 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
     private const string TestCourierId = "CR-101";
 #endif
 
+    private const string IdempotencyKeyHeader = "Idempotency-Key";
+    private const string DeviceIdHeader = "X-Device-Id";
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     private readonly SessionContext _session;
     private readonly TokenStorageService _tokens;
+    private readonly DeviceIdService _device;
+    private readonly AuthTokenHandler _handler;
     private readonly HttpClient _http;
     private readonly ApexPostApiClient _client;
 
     /// <summary>Creates the one HttpClient of the app and the typed client on top of it.</summary>
     /// <param name="session">Holds the signed-in user.</param>
     /// <param name="tokens">Keeps the tokens.</param>
-    public ApiShipmentDataService(SessionContext session, TokenStorageService tokens)
+    /// <param name="device">The id that goes with the changes of the outbox.</param>
+    public ApiShipmentDataService(SessionContext session, TokenStorageService tokens, DeviceIdService device)
     {
         _session = session;
         _tokens = tokens;
-        _http = new HttpClient(new AuthTokenHandler(tokens, new HttpClientHandler()))
-        {
-            BaseAddress = ApiSettings.BaseUri,
-            Timeout = Timeout,
-        };
+        _device = device;
+        _handler = new AuthTokenHandler(tokens, new HttpClientHandler());
+        _http = CreateHttpClient();
         _client = new ApexPostApiClient(_http);
     }
 
@@ -49,7 +53,11 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         string userName,
         string password,
         CancellationToken cancellationToken = default) =>
-        PostSignInAsync(SignInRoute, new SignInRequest(userName, password, IncludeRefreshToken: true), userName, cancellationToken);
+        PostSignInAsync(
+            SignInRoute,
+            new SignInRequest(userName, password, IncludeRefreshToken: true),
+            userName,
+            cancellationToken);
 
 #if DEBUG
     /// <inheritdoc />
@@ -107,18 +115,6 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         CallAsync(() => _client.ReplaceShipmentAsync(trackingNumber, request, cancellationToken), cancellationToken);
 
     /// <inheritdoc />
-    public Task<ShipmentResponse> ChangeStatusAsync(
-        string trackingNumber,
-        ShipmentStatus status,
-        CancellationToken cancellationToken = default)
-    {
-        var request = new UpdateStatusRequest { Status = status };
-        return CallAsync(
-            () => _client.ChangeShipmentStatusAsync(trackingNumber, request, cancellationToken),
-            cancellationToken);
-    }
-
-    /// <inheritdoc />
     public Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default) =>
         CallAsync(
             async () =>
@@ -128,8 +124,56 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
             },
             cancellationToken);
 
-    /// <summary>Releases the HttpClient.</summary>
-    public void Dispose() => _http.Dispose();
+    /// <inheritdoc />
+    /// <remarks>
+    /// The typed client has no parameters for headers, so each change gets a client of its own. They share the handler
+    /// and with it the connections and the token refresh.
+    /// </remarks>
+    public async Task<ShipmentResponse?> SendAsync(OutboxEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        using var http = CreateHttpClient();
+        http.DefaultRequestHeaders.Add(IdempotencyKeyHeader, entry.Id.ToString());
+        http.DefaultRequestHeaders.Add(DeviceIdHeader, _device.Id.ToString());
+        var client = new ApexPostApiClient(http);
+        try
+        {
+            return await CallAsync(() => SendAsync(client, entry, cancellationToken), cancellationToken);
+        }
+        catch (ApexApiException exception) when (exception.Error is { Kind: ApiErrorKind.Conflict, Current: null })
+        {
+            // Not a version conflict but, for example, a number that exists: the answer doesn't have the shipment.
+            var current = await TryGetShipmentAsync(entry.TrackingNumber, cancellationToken);
+            throw new ApexApiException(exception.Error with { Current = current }, exception);
+        }
+    }
+
+    /// <summary>Releases the HttpClient and its handler.</summary>
+    public void Dispose()
+    {
+        _http.Dispose();
+        _handler.Dispose();
+    }
+
+    private static async Task<ShipmentResponse?> SendAsync(
+        ApexPostApiClient client,
+        OutboxEntry entry,
+        CancellationToken cancellationToken)
+    {
+        switch (entry.Operation)
+        {
+            case OutboxOperation.CreateShipment:
+                return await client.CreateShipmentAsync(entry.Read<CreateShipmentRequest>(), cancellationToken);
+            case OutboxOperation.ChangeStatus:
+                return await client.ChangeShipmentStatusAsync(
+                    entry.TrackingNumber,
+                    entry.Read<UpdateStatusRequest>(),
+                    cancellationToken);
+            default:
+                await client.CreateIntakeAsync(entry.Read<CreateIntakeRequest>(), cancellationToken);
+                return null;
+        }
+    }
 
     // A request that never got an answer: no connection, or no answer in time. A cancelled call is not an error.
     private static async Task<T> ReachAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
@@ -138,10 +182,30 @@ public sealed class ApiShipmentDataService : IShipmentDataService, IDisposable
         {
             return await call();
         }
-        catch (Exception exception) when (exception is HttpRequestException or WebException
+        catch (Exception exception) when (exception is HttpRequestException or WebException or IOException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new ApexApiException(ApiError.Of(ApiErrorKind.Network), exception);
+        }
+    }
+
+    private HttpClient CreateHttpClient() => new(_handler, disposeHandler: false)
+    {
+        BaseAddress = ApiSettings.BaseUri,
+        Timeout = Timeout,
+    };
+
+    private async Task<ShipmentResponse?> TryGetShipmentAsync(
+        string trackingNumber,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetShipmentAsync(trackingNumber, cancellationToken);
+        }
+        catch (ApexApiException)
+        {
+            return null;
         }
     }
 

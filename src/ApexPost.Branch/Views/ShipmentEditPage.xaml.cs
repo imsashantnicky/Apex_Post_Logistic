@@ -10,6 +10,10 @@ public partial class ShipmentEditPage : ContentPage
     public ShipmentEditPage()
     {
         InitializeComponent();
-        BindingContext = new ShipmentEditViewModel(AppServices.Data, AppServices.Dialogs);
+        BindingContext = new ShipmentEditViewModel(
+            AppServices.Data,
+            AppServices.SavedShipments,
+            AppServices.Outbox,
+            AppServices.Dialogs);
     }
 }

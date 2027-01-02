@@ -30,8 +30,23 @@
                                  MaximumWidthRequest="{StaticResource WidePageWidth}"
                                  Spacing="{StaticResource SpaceLarge}">
                 <Label Text="{Binding Welcome, Mode=OneWay}" Style="{StaticResource TitleLabel}" />
-                <Label Text="{Binding WaitingToSend, Mode=OneWay, StringFormat='Waiting to send ({0})'}"
-                       IsVisible="{Binding HasWaiting, Mode=OneWay}" />
+                <Border Style="{StaticResource CardBorder}" IsVisible="{Binding HasWaiting, Mode=OneWay}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceMedium}">
+                        <VerticalStackLayout VerticalOptions="Center">
+                            <Label Text="{Binding Outbox.Waiting, Mode=OneWay, StringFormat='Waiting to send ({0})'}"
+                                   FontFamily="OpenSansSemibold" />
+                            <Label Text="{Binding WaitingReason, Mode=OneWay}"
+                                   IsVisible="{Binding WaitingReason,
+                                                       Mode=OneWay,
+                                                       Converter={StaticResource IsStringNotNullOrWhiteSpace}}"
+                                   Style="{StaticResource CaptionLabel}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="Send now"
+                                VerticalOptions="Center"
+                                Command="{Binding SendNowCommand}" />
+                    </Grid>
+                </Border>
 
                 <!-- Four cards in a row when the page is at least 900 wide, two by two when it is narrower. Each card
                      starts from a fixed share of the row (20 % or 40 %) and grows to fill it; with the margins, a

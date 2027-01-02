@@ -12,6 +12,9 @@ public static class IntakeSettings
     /// <summary>How many days the photo of a saved intake is kept; the intake itself stays.</summary>
     public const int PhotoRetentionDays = 30;
 
+    /// <summary>The longest notes that the API accepts.</summary>
+    public const int NotesLength = 500;
+
     /// <summary>How exact the location must be; more exact takes longer.</summary>
     public const GeolocationAccuracy LocationAccuracy = GeolocationAccuracy.Medium;
 

@@ -11,7 +11,8 @@ namespace ApexPost.Branch.Services;
 /// so a database that fails never stops a call to the API; the copy is missing then.
 /// </summary>
 /// <param name="shipments">The saved shipments.</param>
-public sealed class ShipmentCacheService(IShipmentRepository shipments)
+/// <param name="outbox">The changes that wait to be sent.</param>
+public sealed class ShipmentCacheService(IShipmentRepository shipments, IOutboxRepository outbox)
 {
     /// <summary>The saved shipments of a page, or null when there are none.</summary>
     /// <param name="query">The page and its filters.</param>
@@ -45,6 +46,17 @@ public sealed class ShipmentCacheService(IShipmentRepository shipments)
             query,
             [.. page.Items.Select(shipment => CachedShipment.From(shipment, now))],
             isLastPage: !page.HasNext);
+    });
+
+    /// <summary>Puts the statuses that wait to be sent into an answer of the API.</summary>
+    /// <param name="answer">The shipments of the answer.</param>
+    public Task ShowPendingAsync(IEnumerable<ShipmentResponse> answer) => TryAsync(async () =>
+    {
+        var pending = await outbox.GetPendingStatusesAsync();
+        foreach (var shipment in answer)
+        {
+            shipment.Status = pending.GetValueOrDefault(shipment.TrackingNumber, shipment.Status);
+        }
     });
 
     /// <summary>Forgets a shipment that the API no longer has.</summary>

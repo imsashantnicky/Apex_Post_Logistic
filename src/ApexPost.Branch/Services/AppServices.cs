@@ -26,8 +26,11 @@ public static class AppServices
     /// <summary>The branches.</summary>
     public static BranchService Branches => Get<BranchService>();
 
-    /// <summary>The changes that wait to be sent.</summary>
+    /// <summary>The changes that the API doesn't have yet.</summary>
     public static OutboxService Outbox => Get<OutboxService>();
+
+    /// <summary>Sends those changes.</summary>
+    public static SyncService Sync => Get<SyncService>();
 
     /// <summary>Who is signed in.</summary>
     public static SessionContext Session => Get<SessionContext>();

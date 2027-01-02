@@ -10,6 +10,10 @@ public partial class DashboardPage : ContentPage
     public DashboardPage()
     {
         InitializeComponent();
-        BindingContext = new DashboardViewModel(AppServices.Data, AppServices.Session, AppServices.Outbox);
+        BindingContext = new DashboardViewModel(
+            AppServices.Data,
+            AppServices.Session,
+            AppServices.Outbox,
+            AppServices.Sync);
     }
 }

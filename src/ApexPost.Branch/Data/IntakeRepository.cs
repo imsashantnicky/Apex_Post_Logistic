@@ -77,7 +77,7 @@ public sealed class IntakeRepository(CouchbaseDatabase database) : IIntakeReposi
     private static double? ReadNumber(Document document, string key) =>
         document.GetValue(key) is null ? null : document.GetDouble(key);
 
-    private static MutableDocument Write(string id, IntakeRecord intake) => new(id, new Dictionary<string, object?>
+    internal static MutableDocument Write(string id, IntakeRecord intake) => new(id, new Dictionary<string, object?>
     {
         [TrackingNumber] = intake.TrackingNumber,
         [ReceivedAtUtc] = DocumentTime.ToText(intake.ReceivedAtUtc),

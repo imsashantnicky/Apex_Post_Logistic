@@ -21,8 +21,14 @@ internal static class ServiceRegistration
         services.AddSingleton<ShipmentCacheService>();
         services.AddSingleton<BranchService>();
         services.AddSingleton<OutboxService>();
+        services.AddSingleton<SyncService>();
+        services.AddSingleton<IOutboxApi>(provider => provider.GetRequiredService<ApiShipmentDataService>());
+        services.AddSingleton(Connectivity.Current);
         services.AddSingleton(provider =>
-            new IntakeService(provider.GetRequiredService<IIntakeRepository>(), IntakeService.Folder));
+            new IntakeService(
+                provider.GetRequiredService<IIntakeRepository>(),
+                provider.GetRequiredService<OutboxService>(),
+                IntakeService.Folder));
 
         services.AddSingleton(SecureStorage.Default);
         services.AddSingleton(Preferences.Default);

@@ -21,6 +21,7 @@ public partial class App : Application
     private readonly DeviceIdService _device;
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
+    private readonly SyncService _sync;
 
     /// <summary>Loads the resources and restores the theme.</summary>
     /// <param name="services">The services of MauiProgram.</param>
@@ -34,7 +35,12 @@ public partial class App : Application
         _device = services.GetRequiredService<DeviceIdService>();
         _data = services.GetRequiredService<IShipmentDataService>();
         AppServices.Set(services);
-        _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
+        _sync = services.GetRequiredService<SyncService>();
+        _sync.Start();
+
+        // The sync can find out on a background thread that the session has ended.
+        _data.SessionExpired += (_, _) => MainThread.BeginInvokeOnMainThread(
+            () => ShowSignIn("Session expired. Please sign in again."));
     }
 
     /// <inheritdoc />
@@ -42,6 +48,13 @@ public partial class App : Application
     {
         base.OnStart();
         _ = DeleteExpiredPhotosAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnResume()
+    {
+        base.OnResume();
+        _ = _sync.SendAsync(isForced: true);
     }
 
     /// <inheritdoc />
@@ -126,10 +139,12 @@ public partial class App : Application
 
     private void ShowSignIn(string message) => Windows[0].Page = CreateSignInPage(message);
 
+    // Somebody is signed in from here on, so what waits can be sent.
     private AppShell CreateShell()
     {
         var settings = new SettingsViewModel(_data, _session, _theme, _device, _tokens);
         settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
+        _ = _sync.SendAsync(isForced: true);
         return new AppShell(settings);
     }
 }

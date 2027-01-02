@@ -50,12 +50,6 @@ public interface IShipmentDataService
         UpdateShipmentRequest request,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Moves a shipment forward to another status.</summary>
-    Task<ShipmentResponse> ChangeStatusAsync(
-        string trackingNumber,
-        ShipmentStatus status,
-        CancellationToken cancellationToken = default);
-
     /// <summary>Deletes a shipment that is still Created.</summary>
     Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default);
 }

@@ -31,6 +31,14 @@ public sealed class CouchbaseDatabase(string folder) : IDisposable
         opened.Database.InBatch(() => work(opened));
     });
 
+    /// <summary>One transaction over several collections.</summary>
+    /// <param name="work">What to do; it gets the collections by their <see cref="CollectionNames"/>.</param>
+    public Task RunInTransactionAsync(Action<IReadOnlyDictionary<string, Collection>> work) => Task.Run(() =>
+    {
+        var collections = CollectionNames.All.ToDictionary(name => name, Open);
+        collections[CollectionNames.Outbox].Database.InBatch(() => work(collections));
+    });
+
     /// <summary>Calls back on the current thread, normally the UI thread, after documents changed.</summary>
     /// <param name="collection">One of <see cref="CollectionNames"/>.</param>
     /// <param name="changed">Receives the ids of the changed documents.</param>

@@ -5,7 +5,8 @@ namespace ApexPost.Branch.Services;
 
 /// <summary>
 /// The data service of the app: it asks the API and keeps every answer, so each page that loads or changes a shipment
-/// also updates the copy on this device. The dashboard only counts, so its shipments are not kept.
+/// also updates the copy on this device. A change that waits in the outbox is shown on top of an answer, and a shipment
+/// that was not sent yet comes from this device. The dashboard only counts, so its shipments are not kept.
 /// </summary>
 /// <param name="api">Calls the API.</param>
 /// <param name="cache">Keeps the answers.</param>
@@ -45,6 +46,7 @@ public sealed class CachingShipmentDataService(IShipmentDataService api, Shipmen
     {
         var page = await api.ListShipmentsAsync(query, cancellationToken);
         await cache.KeepPageAsync(query, page);
+        await cache.ShowPendingAsync(page.Items);
         return page;
     }
 
@@ -53,6 +55,11 @@ public sealed class CachingShipmentDataService(IShipmentDataService api, Shipmen
         string trackingNumber,
         CancellationToken cancellationToken = default)
     {
+        if (await cache.GetAsync(trackingNumber) is { IsOnlyHere: true } notSent)
+        {
+            return notSent.ToResponse();
+        }
+
         try
         {
             return await KeepAsync(api.GetShipmentAsync(trackingNumber, cancellationToken));
@@ -65,9 +72,12 @@ public sealed class CachingShipmentDataService(IShipmentDataService api, Shipmen
     }
 
     /// <inheritdoc />
-    public Task<ICollection<ScanResponse>> GetScansAsync(
+    public async Task<ICollection<ScanResponse>> GetScansAsync(
         string trackingNumber,
-        CancellationToken cancellationToken = default) => api.GetScansAsync(trackingNumber, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        await cache.GetAsync(trackingNumber) is { IsOnlyHere: true }
+            ? []
+            : await api.GetScansAsync(trackingNumber, cancellationToken);
 
     /// <inheritdoc />
     public Task<ShipmentResponse> CreateShipmentAsync(
@@ -83,15 +93,14 @@ public sealed class CachingShipmentDataService(IShipmentDataService api, Shipmen
         KeepAsync(api.UpdateShipmentAsync(trackingNumber, request, cancellationToken));
 
     /// <inheritdoc />
-    public Task<ShipmentResponse> ChangeStatusAsync(
-        string trackingNumber,
-        ShipmentStatus status,
-        CancellationToken cancellationToken = default) =>
-        KeepAsync(api.ChangeStatusAsync(trackingNumber, status, cancellationToken));
-
-    /// <inheritdoc />
     public async Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default)
     {
+        if (await cache.GetAsync(trackingNumber) is { IsOnlyHere: true })
+        {
+            throw new ApexApiException(
+                new ApiError(ApiErrorKind.Conflict, "This shipment was not sent yet, so it can't be deleted."));
+        }
+
         await api.DeleteShipmentAsync(trackingNumber, cancellationToken);
         await cache.ForgetAsync(trackingNumber);
     }
@@ -100,6 +109,7 @@ public sealed class CachingShipmentDataService(IShipmentDataService api, Shipmen
     {
         var shipment = await call;
         await cache.KeepAsync(shipment);
+        await cache.ShowPendingAsync([shipment]);
         return shipment;
     }
 }

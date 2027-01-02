@@ -10,8 +10,11 @@ namespace ApexPost.Branch.Data;
 public sealed class ShipmentRepository(CouchbaseDatabase database) : IShipmentRepository
 {
     internal const string TrackingNumber = "trackingNumber";
+
+    /// <summary>The status to show, which can be one that still waits to be sent.</summary>
     internal const string Status = "status";
 
+    private const string ServerStatus = "serverStatus";
     private const string City = "city";
     private const string WeightKg = "weightKg";
     private const string Version = "version";
@@ -41,32 +44,40 @@ public sealed class ShipmentRepository(CouchbaseDatabase database) : IShipmentRe
     }
 
     /// <inheritdoc />
-    public Task SaveAsync(CachedShipment shipment) => database.RunInTransactionAsync(
-        CollectionNames.Shipments,
-        shipments => shipments.Save(Write(shipment)));
+    public Task SaveAsync(CachedShipment shipment) => database.RunInTransactionAsync(collections =>
+        Save(collections, [shipment]));
 
     /// <inheritdoc />
     public Task SavePageAsync(ShipmentQuery query, IReadOnlyList<CachedShipment> shipments, bool isLastPage)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return database.RunInTransactionAsync(CollectionNames.Shipments, saved =>
+        return database.RunInTransactionAsync(collections =>
         {
-            DeleteMissing(saved, query, shipments, isLastPage);
-            foreach (var shipment in shipments)
-            {
-                saved.Save(Write(shipment));
-            }
+            DeleteMissing(collections[CollectionNames.Shipments], query, shipments, isLastPage);
+            Save(collections, shipments);
         });
     }
 
     /// <inheritdoc />
     public Task DeleteAsync(string trackingNumber) => database.RunInTransactionAsync(
         CollectionNames.Shipments,
-        shipments => Delete(shipments, trackingNumber));
+        shipments => DeleteCopy(shipments, trackingNumber));
 
     /// <inheritdoc />
     public IDisposable Watch(Action<IReadOnlyList<string>> changed) =>
         database.Watch(CollectionNames.Shipments, changed);
+
+    // An answer of the API must not hide a status that still waits to be sent.
+    private static void Save(
+        IReadOnlyDictionary<string, Collection> collections,
+        IReadOnlyList<CachedShipment> shipments)
+    {
+        var pending = OutboxRepository.PendingStatusesOf(collections[CollectionNames.Outbox]);
+        foreach (var shipment in shipments)
+        {
+            collections[CollectionNames.Shipments].Save(Write(shipment.WithPending(pending)));
+        }
+    }
 
     private static void DeleteMissing(
         Collection saved,
@@ -88,13 +99,14 @@ public sealed class ShipmentRepository(CouchbaseDatabase database) : IShipmentRe
         var received = shipments.Select(shipment => shipment.TrackingNumber).ToHashSet();
         foreach (var id in IdsOf(range).Where(id => !received.Contains(id)))
         {
-            Delete(saved, id);
+            DeleteCopy(saved, id);
         }
     }
 
-    private static void Delete(Collection shipments, string trackingNumber)
+    // A shipment that the API doesn't have yet is no copy; it goes when its outbox entry goes.
+    private static void DeleteCopy(Collection shipments, string trackingNumber)
     {
-        if (shipments.GetDocument(trackingNumber) is { } document)
+        if (shipments.GetDocument(trackingNumber) is { } document && !Read(document).IsOnlyHere)
         {
             shipments.Delete(document);
         }
@@ -128,21 +140,30 @@ public sealed class ShipmentRepository(CouchbaseDatabase database) : IShipmentRe
     private static List<CachedShipment> ReadAll(Collection shipments, IQuery ids) =>
         [.. IdsOf(ids).Select(shipments.GetDocument).OfType<Document>().Select(Read)];
 
-    private static CachedShipment Read(Document document) => new(
-        document.Id,
-        Enum.Parse<ShipmentStatus>(document.GetString(Status) ?? string.Empty),
-        document.GetString(City) ?? string.Empty,
-        document.GetDouble(WeightKg),
-        document.GetInt(Version),
-        document.GetString(RecipientInitials) ?? string.Empty,
-        DocumentTime.Parse(document.GetString(SavedAtUtc)));
+    internal static CachedShipment Read(Document document)
+    {
+        var shown = Enum.Parse<ShipmentStatus>(document.GetString(Status) ?? string.Empty);
+        var server = document.GetString(ServerStatus) is { } text ? Enum.Parse<ShipmentStatus>(text) : shown;
+        return new CachedShipment(
+            document.Id,
+            server,
+            document.GetString(City) ?? string.Empty,
+            document.GetDouble(WeightKg),
+            document.GetInt(Version),
+            document.GetString(RecipientInitials) ?? string.Empty,
+            DocumentTime.Parse(document.GetString(SavedAtUtc)))
+        {
+            PendingStatus = shown == server ? null : shown,
+        };
+    }
 
-    private static MutableDocument Write(CachedShipment shipment) => new(
+    internal static MutableDocument Write(CachedShipment shipment) => new(
         shipment.TrackingNumber,
         new Dictionary<string, object?>
         {
             [TrackingNumber] = shipment.TrackingNumber,
-            [Status] = shipment.Status.ToString(),
+            [Status] = shipment.ShownStatus.ToString(),
+            [ServerStatus] = shipment.Status.ToString(),
             [City] = shipment.City,
             [WeightKg] = shipment.WeightKg,
             [Version] = shipment.Version,

@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:app="clr-namespace:ApexPost.Branch"
+             xmlns:services="clr-namespace:ApexPost.Branch.Services"
              xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="ApexPost.Branch.Views.IntakePage"
@@ -57,7 +58,9 @@
                     SemanticProperties.Description="Condition" />
             <Label Text="Notes (optional)" />
             <Border Style="{StaticResource FieldBorder}">
-                <Entry Text="{Binding Notes, Mode=TwoWay}" Placeholder="For example: tape is loose" />
+                <Entry Text="{Binding Notes, Mode=TwoWay}"
+                       MaxLength="{x:Static services:IntakeSettings.NotesLength}"
+                       Placeholder="For example: tape is loose" />
             </Border>
 
             <Border Style="{StaticResource CardBorder}">

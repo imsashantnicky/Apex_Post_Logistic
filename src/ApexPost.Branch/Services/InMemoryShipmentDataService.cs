@@ -158,25 +158,6 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
     }
 
     /// <inheritdoc />
-    public async Task<ShipmentResponse> ChangeStatusAsync(
-        string trackingNumber,
-        ShipmentStatus status,
-        CancellationToken cancellationToken = default)
-    {
-        await EnterAsync(cancellationToken);
-        var shipment = Find(trackingNumber);
-        if (IsFinal(shipment.Status) || status <= shipment.Status)
-        {
-            throw Failed(
-                ApiErrorKind.Conflict,
-                $"Shipment {trackingNumber} cannot move from {shipment.Status} to {status}; " +
-                "a shipment only moves forward.");
-        }
-
-        return Replace(shipment, shipment.Recipient, shipment.WeightKg, status);
-    }
-
-    /// <inheritdoc />
     public async Task DeleteShipmentAsync(string trackingNumber, CancellationToken cancellationToken = default)
     {
         await EnterAsync(cancellationToken);

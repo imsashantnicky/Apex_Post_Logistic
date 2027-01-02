@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
+using ApexPost.Client;
 
 namespace ApexPost.Branch.Services;
 
@@ -16,6 +18,13 @@ public sealed record ApiError(ApiErrorKind Kind, string Message)
     /// "WeightKg" or "Recipient.City". Empty for every other kind.
     /// </summary>
     public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = NoFieldErrors;
+
+    /// <summary>
+    /// For <see cref="ApiErrorKind.Conflict"/>: the shipment as the server has it, when that is known. It has all
+    /// fields of the recipient, so it is never written to this device.
+    /// </summary>
+    [JsonIgnore]
+    public ShipmentResponse? Current { get; init; }
 
     /// <summary>The messages of the fields on one line, or the message when no field is named.</summary>
     public string Details => FieldErrors.Count > 0 ? string.Join(' ', FieldErrors.Values) : Message;

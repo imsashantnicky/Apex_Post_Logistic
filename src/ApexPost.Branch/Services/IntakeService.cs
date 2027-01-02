@@ -8,8 +8,9 @@ namespace ApexPost.Branch.Services;
 
 /// <summary>Saves the intakes in the database and looks after their photos, which are files.</summary>
 /// <param name="intakes">The saved intakes.</param>
+/// <param name="outbox">Saves a new intake and sends it.</param>
 /// <param name="folder">The folder of the photos.</param>
-public sealed class IntakeService(IIntakeRepository intakes, string folder) : IDisposable
+public sealed class IntakeService(IIntakeRepository intakes, OutboxService outbox, string folder) : IDisposable
 {
     private const string OldFileName = "intakes.json";
 
@@ -37,7 +38,7 @@ public sealed class IntakeService(IIntakeRepository intakes, string folder) : ID
     public async Task AddAsync(IntakeRecord intake)
     {
         await MoveOldFileAsync();
-        await intakes.SaveAsync(new Dictionary<string, IntakeRecord> { [Guid.NewGuid().ToString()] = intake });
+        await outbox.AddIntakeAsync(intake);
         var all = await intakes.GetAllAsync();
         DeleteUnusedPhotos(all);
         DeleteExpiredPhotos(all);
