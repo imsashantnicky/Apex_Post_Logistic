@@ -45,17 +45,31 @@ public static class ApiRoutes
     /// <summary>The scans of one shipment on the v1 alias.</summary>
     public const string ShipmentScans = Shipment + "/scans";
 
+    /// <summary>The intakes, versioned: /api/v2/intakes.</summary>
+    public const string VersionedIntakes = "api/v{" + VersionRouteValue + ":apiVersion}/intakes";
+
+    /// <summary>The unversioned route of the intakes, with the v2 contract.</summary>
+    public const string Intakes = "api/intakes";
+
     /// <summary>The only media type the endpoints read and write.</summary>
     public const string Json = "application/json";
 
     /// <summary>The media type of every error answer (RFC 9457 ProblemDetails).</summary>
     public const string ProblemJson = "application/problem+json";
 
+    /// <summary>The sentence about repeats in the description of every POST and PATCH of v2.</summary>
+    public const string IdempotencyNote =
+        " Send an Idempotency-Key header (up to 64 characters) to make a repeat safe: the same key gets the first " +
+        "answer again, and the same key on another path is answered with 422.";
+
     /// <summary>The OpenAPI tag of the shipment endpoints.</summary>
     public const string ShipmentsTag = "Shipments";
 
     /// <summary>The OpenAPI tag of the scan endpoints.</summary>
     public const string ScansTag = "Scans";
+
+    /// <summary>The OpenAPI tag of the intake endpoint.</summary>
+    public const string IntakesTag = "Intakes";
 
     /// <summary>The OpenAPI tag of the read-only partner endpoint.</summary>
     public const string PartnerTag = "Partner";
@@ -115,6 +129,9 @@ public static class ApiRoutes
 
     /// <summary>Route name of GET /api/v2/shipments/{trackingNumber}/scans.</summary>
     public const string GetScans = "GetScans";
+
+    /// <summary>Route name of POST /api/v2/intakes.</summary>
+    public const string CreateIntake = "CreateIntake";
 
     /// <summary>Route name of GET /api/v2/partner/shipments/{trackingNumber}.</summary>
     public const string GetPartnerShipment = "GetPartnerShipment";

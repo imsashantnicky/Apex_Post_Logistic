@@ -41,11 +41,27 @@ public sealed class InstrumentedShipmentTrackingService(IShipmentTrackingService
         inner.ReplaceAsync(trackingNumber, command, cancellationToken);
 
     /// <inheritdoc />
+    public Task<ShipmentView> ReplaceAsync(
+        string trackingNumber,
+        ShipmentCommand command,
+        int? expectedVersion,
+        CancellationToken cancellationToken) =>
+        inner.ReplaceAsync(trackingNumber, command, expectedVersion, cancellationToken);
+
+    /// <inheritdoc />
     public Task<ShipmentView> ChangeStatusAsync(
         string trackingNumber,
         ShipmentStatus status,
         CancellationToken cancellationToken) =>
         inner.ChangeStatusAsync(trackingNumber, status, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ShipmentView> ChangeStatusAsync(
+        string trackingNumber,
+        ShipmentStatus status,
+        int? expectedVersion,
+        CancellationToken cancellationToken) =>
+        inner.ChangeStatusAsync(trackingNumber, status, expectedVersion, cancellationToken);
 
     /// <inheritdoc />
     public Task DeleteAsync(string trackingNumber, CancellationToken cancellationToken) =>

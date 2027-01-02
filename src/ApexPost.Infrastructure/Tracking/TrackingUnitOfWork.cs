@@ -33,14 +33,15 @@ public sealed class TrackingUnitOfWork(TrackingDbContext database) : ITrackingUn
         {
             throw new ConcurrencyConflictException("The shipment was changed by someone else.", exception);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException
-        {
-            Number: UniqueIndexViolation or UniqueConstraintViolation,
-        })
+        catch (DbUpdateException exception) when (IsDuplicateKey(exception))
         {
             throw new DuplicateKeyException("A shipment or scan with the same key already exists.", exception);
         }
     }
 
     public void DiscardChanges() => database.ChangeTracker.Clear();
+
+    /// <summary>True when the database refused a save because a unique index already has the value.</summary>
+    internal static bool IsDuplicateKey(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
 }

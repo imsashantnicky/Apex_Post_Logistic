@@ -1,4 +1,5 @@
 using ApexPost.Api.Security;
+using ApexPost.Application.Tracking;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,9 +9,10 @@ namespace ApexPost.Api.Controllers;
 
 /// <summary>
 /// POST /dev/admin-token: the Admin panel's sign-in in Development. It checks the one admin account from
-/// user-secrets and answers a 30-minute Admin token signed with the same key as /dev/token. Outside Development
-/// this controller is not registered at all (<see cref="DevelopmentOnlyControllers"/>), so the route answers 404.
-/// It is rate-limited per client address and left out of the OpenAPI documents.
+/// user-secrets and answers a 30-minute Admin token signed with the same key as /dev/token, and on request a refresh
+/// token for <see cref="RefreshTokenController"/>. Outside Development this controller is not registered at all
+/// (<see cref="DevelopmentOnlyControllers"/>), so the route answers 404. It is rate-limited per client address and
+/// left out of the OpenAPI documents.
 /// </summary>
 [ApiController]
 [ApiVersionNeutral]
@@ -19,7 +21,7 @@ namespace ApexPost.Api.Controllers;
 [Route(Route)]
 [ProducesJson]
 [EnableRateLimiting(RateLimitPolicy)]
-public sealed class AdminTokenController(DevAdminSignIn signIn) : ControllerBase
+public sealed class AdminTokenController(DevAdminSignIn signIn, IRefreshTokenStore refreshTokens) : ControllerBase
 {
     /// <summary>The route of the endpoint.</summary>
     public const string Route = "dev/admin-token";
@@ -40,15 +42,20 @@ public sealed class AdminTokenController(DevAdminSignIn signIn) : ControllerBase
     /// 429 after too many attempts; 500 when the account or the signing key is not configured.
     /// </summary>
     /// <param name="request">The admin user name and password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     [HttpPost]
     [Consumes(ApiRoutes.Json)]
-    public ActionResult<AdminTokenResponse> Issue(AdminTokenRequest request)
+    public async Task<ActionResult<AdminTokenResponse>> Issue(
+        AdminTokenRequest request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return signIn.TrySignIn(request.Username ?? string.Empty, request.Password ?? string.Empty, out var token)
             switch
             {
-                AdminSignInOutcome.SignedIn => Ok(token),
+                AdminSignInOutcome.SignedIn => Ok(request.IncludeRefreshToken
+                    ? await WithRefreshTokenAsync(token!, cancellationToken)
+                    : token),
                 AdminSignInOutcome.InvalidCredentials => Problem(
                     statusCode: StatusCodes.Status401Unauthorized,
                     title: "Unauthorized",
@@ -58,5 +65,13 @@ public sealed class AdminTokenController(DevAdminSignIn signIn) : ControllerBase
                     title: "Server error",
                     detail: NotConfiguredDetail),
             };
+    }
+
+    private async Task<AdminTokenResponse> WithRefreshTokenAsync(
+        AdminTokenResponse token,
+        CancellationToken cancellationToken)
+    {
+        var refresh = await refreshTokens.CreateAsync(token.Username, cancellationToken);
+        return token with { RefreshToken = refresh.Value, RefreshTokenExpiresAtUtc = refresh.ExpiresAtUtc };
     }
 }

@@ -160,8 +160,16 @@ flowchart TD
   keeps the failed call for Retry. `AsyncRelayCommand` ignores a second tap while it is running.
 - **IShipmentDataService:** everything the app asks of the back end. Week 7 used sample data in memory. The switch to
   the API in Week 8 was one line in `App.xaml.cs`; it changed no view and no view model.
-- **SessionContext:** the user and the token, in memory only. Nothing is written to the device, so closing the app
-  signs out.
+- **SessionContext:** who is signed in, for the pages. It doesn't have the tokens.
+- **TokenStorageService:** the access and the refresh token, in SecureStorage only (Android Keystore, DPAPI on Windows).
+  Until Week 9 the token was in memory and closing the app signed out; now the app opens on the dashboard again for up
+  to seven days. If SecureStorage fails or has nothing, the tokens are removed and the sign-in page opens.
+  At start-up it also moves a token from Preferences and deletes it there. Weeks 7–9 never wrote one, so this is a
+  safeguard.
+- **AuthTokenHandler:** adds the access token to every request. On a 401 it gets a new one with the refresh token and
+  sends the request again, once. Only if the API refuses the refresh token too, the session ends.
+- **DeviceIdService:** a random GUID made at the first start and kept in SecureStorage. Settings shows its last six
+  characters. It survives a sign-out.
 
 **Dialogs** go through `IDialogService` (`Services/IDialogService.cs`). `DialogService` shows the question with
 `DisplayAlertAsync` on the page that is shown now. `App` creates it once and passes it through constructors:
@@ -208,12 +216,13 @@ wrong. Please try again."). The last column lists the other errors.
 | Screen | Endpoints | Errors it handles |
 | --- | --- | --- |
 | Sign-in | `POST /dev/admin-token`; in Debug also `POST /dev/token` | 401 as wrong password, 429 |
+| Any screen, after a 401 | `POST /dev/refresh-token`, then the same call again | 401 as expired session |
 | Dashboard | `GET /api/v2/shipments`: once per status with `pageSize=1`, and all pages for "today" | – |
 | Shipments | `GET /api/v2/shipments` with `page`, `pageSize`, `status`, `city`; `GET /api/v2/shipments/{trackingNumber}` for a number | 404 |
 | Shipment details | `GET /api/v2/shipments/{trackingNumber}` and `…/scans`; `DELETE /api/v2/shipments/{trackingNumber}` | 403, 404, 409 |
 | New shipment | `POST /api/v2/shipments` | 400 per field, 403, 409 |
 | Edit shipment | `PUT /api/v2/shipments/{trackingNumber}` if the details changed, then `PATCH …/status` if the status changed; `DELETE` | 400 per field, 403, 404, 409 |
-| Settings | None | – |
+| Settings | `POST /dev/refresh-token/revoke` on sign-out | – (the device signs out in any case) |
 
 ### How errors are shown
 
@@ -236,25 +245,27 @@ the API and a second tap sends nothing. The API still checks every field.
 
 ### Test actions in Debug builds
 
-The branch account is an Admin and may do everything, and its token lasts 30 minutes, so a 403 and an expired session
-do not occur by themselves. Two buttons produce them:
+The branch account is an Admin and may do everything, and its sign-in lasts seven days, so a 403 and an expired
+session do not occur by themselves. Three buttons produce them and a token refresh:
 
 - **Sign in as test courier (CR-101)** on the sign-in page. `SignInAsTestCourierAsync` in the service layer asks
   `POST /dev/token` for a Courier token. A courier may read shipments and change their status, but not create, edit or
   delete them; the 403 comes from the API, not from the app.
-- **Expire session (test)** on the settings page. It drops the token but keeps the user, so the next call goes out
-  without a token and the API answers 401, as it does for an expired one.
+- **Expire session (test)** on the settings page. It makes both stored tokens invalid, so the API refuses the next call
+  and the refresh, as it does after seven days.
+- **Expire access token (test)** on the settings page. It makes only the access token invalid. The next call renews it,
+  and the user notices nothing.
 
-The code of both is inside `#if DEBUG` and is not part of a Release build. XAML has no `#if`, so the pages hide the
+The code of all three is inside `#if DEBUG` and is not part of a Release build. XAML has no `#if`, so the pages hide the
 buttons there with `DebugActions.AreVisible`. The API has `/dev/token` in Development only.
 
 ## 9. What the API doesn't support
 
-The back end was not changed for this app. These gaps are visible in it:
+The back end was not changed for this app in Weeks 7–9. Week 10 added refresh tokens, among other things. These gaps are visible in it:
 
 | Gap | What the app does |
 | --- | --- |
-| Sign-in is not in the typed client. `/dev/admin-token` exists in Development only, so the API's contract leaves it out | `ApiShipmentDataService` sends this one request itself; the app can only sign in to a Development API |
+| Sign-in is not in the typed client. `/dev/admin-token` exists in Development only, so the API's contract leaves it out | `ApiShipmentDataService` and `AuthTokenHandler` send these requests themselves; the app can only sign in to a Development API |
 | A shipment has no branch | The branch picker on the form shows the ApexPost branches, but the choice is not saved, and the form says so |
 | No call that lists the allowed next statuses | The status picker on the edit form shows every status, with the caption "The API decides which status changes are allowed."; a change the API refuses shows its 409 `detail` |
 | No date filter, and so no "today" | The app reads all shipments, 50 at a time, and counts those created today. This gets slower as the number of shipments grows |

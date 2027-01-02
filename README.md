@@ -705,7 +705,8 @@ controller is not registered, so the route answers 404. `ApexPost.Api.http` star
 
 **Admin sign-in for the Admin panel (Development only).** `POST /dev/admin-token` with
 `{ "username": "…", "password": "…" }` returns a 30-minute Admin token
-(`{ accessToken, tokenType, expiresAtUtc, username }`), signed with the same key. Wrong credentials get one generic
+(`{ accessToken, tokenType, expiresAtUtc, username }`), signed with the same key. With `"includeRefreshToken": true`
+the answer also has a refresh token for `POST /dev/refresh-token` ([SECURITY.md](SECURITY.md), section 1). Wrong credentials get one generic
 401, and more than 5 attempts a minute from one address get 429 with `Retry-After`. The account lives only in the
 API's user-secrets (`Admin:Username`, `Admin:PasswordHash`). Set it once from the repository root:
 

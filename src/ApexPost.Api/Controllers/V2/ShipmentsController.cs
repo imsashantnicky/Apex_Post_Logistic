@@ -82,6 +82,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     /// <response code="400">A field is missing or invalid.</response>
     /// <response code="409">A shipment with this tracking number already exists.</response>
     /// <response code="415">The body is not application/json.</response>
+    /// <response code="422">The Idempotency-Key was already used for another method or path.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
     /// <response code="403">The token does not have the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
@@ -90,12 +91,13 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Create a shipment")]
     [EndpointDescription(
         "Registers a new shipment, which starts as Created. Answers 201 with the shipment and a Location header " +
-        "pointing to GET /api/v2/shipments/{trackingNumber}.")]
+        "pointing to GET /api/v2/shipments/{trackingNumber}." + ApiRoutes.IdempotencyNote)]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, ApiRoutes.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, ApiRoutes.ProblemJson)]
@@ -126,7 +128,8 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Replace a shipment")]
     [EndpointDescription(
         "Replaces the recipient and weight of a shipment. The tracking number and status do not change; a " +
-        "Delivered or Failed shipment cannot be changed (409).")]
+        "Delivered or Failed shipment cannot be changed (409). With a version in the body, a shipment that changed " +
+        "since then is answered with 409 and its current state in currentVersion and currentShipment.")]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
@@ -142,7 +145,11 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var shipment = await tracking.ReplaceAsync(trackingNumber, request.ToCommand(), cancellationToken);
+        var shipment = await tracking.ReplaceAsync(
+            trackingNumber,
+            request.ToCommand(),
+            request.Version,
+            cancellationToken);
         return Ok(shipment.ToResponse());
     }
 
@@ -155,6 +162,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     /// <response code="404">No shipment has this tracking number.</response>
     /// <response code="409">The move is not forward, or the shipment was changed by someone else.</response>
     /// <response code="415">The body is not application/json.</response>
+    /// <response code="422">The Idempotency-Key was already used for another method or path.</response>
     /// <response code="401">No valid bearer token: missing, expired or not signed with the API's key.</response>
     /// <response code="403">The token has neither the Courier nor the Admin role.</response>
     /// <response code="500">An unexpected server error.</response>
@@ -163,13 +171,16 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
     [EndpointSummary("Change the status of a shipment")]
     [EndpointDescription(
         "Moves a shipment forward: Created → PickedUp → InTransit → OutForDelivery → Delivered | Failed. A move " +
-        "backwards, to the same status or out of Delivered/Failed is answered with 409.")]
+        "backwards, to the same status or out of Delivered/Failed is answered with 409. With a version in the " +
+        "body, a shipment that changed since then is answered with 409 and its current state in currentVersion " +
+        "and currentShipment." + ApiRoutes.IdempotencyNote)]
     [Consumes(ApiRoutes.Json)]
     [ProducesResponseType<ShipmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, ApiRoutes.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ApiRoutes.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, ApiRoutes.ProblemJson)]
@@ -182,6 +193,7 @@ public sealed class ShipmentsController(IShipmentTrackingService tracking) : Con
         var shipment = await tracking.ChangeStatusAsync(
             trackingNumber,
             request.Status.GetValueOrDefault(),
+            request.Version,
             cancellationToken);
         return Ok(shipment.ToResponse());
     }

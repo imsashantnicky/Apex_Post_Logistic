@@ -49,7 +49,7 @@ public sealed class InMemoryShipmentDataService : IShipmentDataService
         }
 
         var user = new UserSession(userName, DateTime.UtcNow + SessionLength);
-        _session.Start(user, accessToken: "sample-token");
+        _session.Start(user);
         return user;
     }
 

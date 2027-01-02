@@ -17,6 +17,9 @@ public sealed class AdminTokenRequest
     [StringLength(MaxLength)]
     public string? Password { get; init; }
 
+    /// <summary>True for an app that stays signed in: the answer then also has a refresh token.</summary>
+    public bool IncludeRefreshToken { get; init; }
+
     /// <summary>Longer input is refused before any hashing work is done.</summary>
     public const int MaxLength = 128;
 }

@@ -1,4 +1,5 @@
 using ApexPost.Api.Composition;
+using ApexPost.Api.Idempotency;
 using ApexPost.Api.OpenApi;
 using ApexPost.Api.Security;
 using ApexPost.Infrastructure;
@@ -90,6 +91,11 @@ try
     // Who is calling (bearer token), then whether the action allows it; 401 and 403 are written as ProblemDetails.
     app.UseAuthentication();
     app.UseAuthorization();
+
+    // A POST or PATCH with an Idempotency-Key runs once and its answer is kept. The second exception handler sits
+    // inside, so a 404 or 409 thrown by the action is already an answer that can be kept with the key.
+    app.UseMiddleware<IdempotencyMiddleware>();
+    app.UseExceptionHandler();
 
     app.MapControllers();
 

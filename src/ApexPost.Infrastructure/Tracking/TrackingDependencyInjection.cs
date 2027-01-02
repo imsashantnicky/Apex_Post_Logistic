@@ -16,7 +16,8 @@ public static class TrackingDependencyInjection
     public const string ConnectionName = DependencyInjection.SqlConnectionName;
 
     /// <summary>
-    /// Registers <see cref="TrackingDbContext"/>, its repository, queries and unit of work (all scoped),
+    /// Registers <see cref="TrackingDbContext"/>, its repositories, queries and unit of work (all scoped),
+    /// <see cref="IIntakeService"/>, <see cref="IIdempotencyStore"/>, <see cref="IRefreshTokenStore"/>,
     /// <see cref="IShipmentTrackingService"/> as <see cref="InstrumentedShipmentTrackingService"/> around the real
     /// service (span and counter of <see cref="ScanTelemetry"/>) and the singleton <see cref="ScanAgePolicy"/> (its
     /// <see cref="TrackingOptions"/> keep their defaults unless the host binds them). The connection string is read
@@ -33,6 +34,10 @@ public static class TrackingDependencyInjection
         services.AddScoped<ITrackedShipmentRepository, TrackedShipmentRepository>();
         services.AddScoped<ITrackingQueries, SqlTrackingQueries>();
         services.AddScoped<ITrackingUnitOfWork, TrackingUnitOfWork>();
+        services.AddScoped<IIntakeRepository, IntakeRepository>();
+        services.AddScoped<IIntakeService, IntakeService>();
+        services.AddScoped<IIdempotencyStore, SqlIdempotencyStore>();
+        services.AddScoped<IRefreshTokenStore, SqlRefreshTokenStore>();
         services.AddMetrics();
         services.TryAddSingleton<ScanTelemetry>();
         services.AddScoped<ShipmentTrackingService>();

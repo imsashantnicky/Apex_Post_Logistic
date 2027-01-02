@@ -390,8 +390,9 @@ missing IDs and stale state where relevant.
 
 ### Measurements and observations
 
-Tested on the Android emulator with typed numbers. The limit was set to 2 for
-the test and back to 20 afterwards.
+Tested on the Android emulator with typed numbers; the test "Same label again"
+used the virtual camera. The limit was set to 2 for the test and back to 20
+afterwards.
 
 | Scenario | Expected | Actual result | Screenshot |
 | --- | --- | --- | --- |
@@ -399,6 +400,8 @@ the test and back to 20 afterwards.
 | Unknown number | A clear message, nothing added | "There is no shipment APX-20009999."; the count stayed at 1 of 2 | [image](docs/week9/decisions/d7-unknown-number.png) |
 | Bag at its limit | The limit is kept | "The bag is full. APX-20000004 was not added. Close the bag first."; 2 of 2 in red | [image](docs/week9/decisions/d7-full-bag.png) |
 | Same parcel again | Refused, counted once | "APX-20000001 is already in the bag."; the count stayed at 3, and the summary shows 1 refused duplicate | [image](docs/week9/android-light/uc3-duplicate-rejected.png), [summary](docs/week9/android-light/uc3-summary.png) |
+| Same label again, no other parcel in between | Refused, not counted | Refused 3 times in all, once of them after another parcel; the summary shows 1 | [summary](docs/week9/decisions/d7-same-label-summary.png) |
+| Same number typed three times | Added once, then refused and counted twice | Refused 2 times; the summary shows 2 | [summary](docs/week9/decisions/d7-typed-duplicate-summary.png) |
 | Limit back to 20 | The setting is saved | 20 | [Settings](docs/week9/decisions/d7-limit-back-to-20.png) |
 
 ### Choice
@@ -413,6 +416,12 @@ message, so the summary lists only parcels that are really in the bag. The
 scanner first checks for a duplicate, then for a full bag, and asks the API
 last, because the first two need no call.
 
+Every duplicate is refused, but it is counted only when it is certainly a new
+scan: after another parcel, when it is typed, or when the scanner was opened
+again. The reason is that the camera can miss a label that stays in view. The
+app used to count that as a new scan, so one label could raise the count
+several times.
+
 ### Trade-off I accepted
 
 Strict validation prevents overfilled bags and duplicate dispatch
@@ -420,16 +429,18 @@ entries, but it can slow down a user who scans the wrong label or needs
 to correct an entry. Clear feedback and a safe correction path are
 important.
 
+A label that is taken away and shown again straight after is refused but not
+counted, because the app can't tell this from a missed reading. The count can
+be too low, but the camera no longer makes it too high.
+
 ### With more time I would
 
-Try three things that were not tested:
+Try two things that were not tested:
 
 -   Close the app with an open bag. The bag is only in memory, so I expect it
     to be lost. Saving it on the device would solve that.
 -   Pack the same parcel on two devices at the same time. Each app knows only
     its own bag, so I expect both to accept it.
--   Count a duplicate only after the label has left the picture. On the slow
-    emulator camera one label was sometimes counted more than once.
 
 **Evidence:** the images in the table.
 

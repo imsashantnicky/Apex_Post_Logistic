@@ -9,10 +9,10 @@ namespace ApexPost.Branch.Services;
 /// </summary>
 public interface IShipmentDataService
 {
-    /// <summary>Raised when the session has ended (a 401 on any call except sign-in). The token is gone then.</summary>
+    /// <summary>Raised when the session has ended (a 401 on any call except sign-in). The tokens are gone then.</summary>
     event EventHandler? SessionExpired;
 
-    /// <summary>Signs in and keeps the token in memory for the calls that follow.</summary>
+    /// <summary>Signs in and keeps the tokens for the calls that follow.</summary>
     Task<UserSession> SignInAsync(string userName, string password, CancellationToken cancellationToken = default);
 
 #if DEBUG
@@ -20,7 +20,7 @@ public interface IShipmentDataService
     Task<UserSession> SignInAsTestCourierAsync(CancellationToken cancellationToken = default);
 
 #endif
-    /// <summary>Forgets the token.</summary>
+    /// <summary>Forgets the user and the tokens.</summary>
     void SignOut();
 
     /// <summary>The numbers on the dashboard.</summary>

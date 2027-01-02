@@ -16,7 +16,7 @@ public sealed class VersionedDocumentTests(ApiFactory factory) : IClassFixture<A
     [
         ApiRoutes.ListShipments, ApiRoutes.GetShipment, ApiRoutes.CreateShipment, ApiRoutes.ReplaceShipment,
         ApiRoutes.ChangeShipmentStatus, ApiRoutes.DeleteShipment, ApiRoutes.UploadScans, ApiRoutes.GetScans,
-        ApiRoutes.GetPartnerShipment,
+        ApiRoutes.GetPartnerShipment, ApiRoutes.CreateIntake,
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

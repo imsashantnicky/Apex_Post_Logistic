@@ -17,7 +17,7 @@ public sealed class TrackingModelTests
     private const string UnusedConnection = "Server=unused;Database=unused";
 
     [Fact]
-    public void The_model_has_the_two_tracking_tables_and_nothing_of_Week_3()
+    public void The_model_has_only_the_tracking_tables_and_nothing_of_Week_3()
     {
         using var tracking = NewTrackingContext();
         using var week3 = new ApexPostDbContext(
@@ -26,7 +26,9 @@ public sealed class TrackingModelTests
         var trackingTables = tracking.Model.GetEntityTypes().Select(type => type.GetTableName()).ToHashSet();
         var week3Tables = week3.Model.GetEntityTypes().Select(type => type.GetTableName()).ToHashSet();
 
-        Assert.Equal(["TrackedShipments", "TrackingScans"], trackingTables.Order());
+        Assert.Equal(
+            ["IdempotencyKeys", "Intakes", "RefreshTokens", "TrackedShipments", "TrackingScans"],
+            trackingTables.Order());
         Assert.Empty(trackingTables.Intersect(week3Tables));
     }
 

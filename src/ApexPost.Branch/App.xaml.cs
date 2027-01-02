@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
 using ApexPost.Branch.Views;
@@ -15,6 +16,8 @@ public partial class App : Application
     private const string AppName = "ApexPost Branch";
 
     private readonly SessionContext _session = new();
+    private readonly TokenStorageService _tokens = new(SecureStorage.Default, Preferences.Default);
+    private readonly DeviceIdService _device = new(SecureStorage.Default);
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
 
@@ -25,7 +28,7 @@ public partial class App : Application
         _theme = new ThemeService(this);
 
         // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new ApiShipmentDataService(_session);
+        IShipmentDataService data = new ApiShipmentDataService(_session, _tokens);
         _data = data;
         AppServices.Set(_data, new DialogService(), _session);
         _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
@@ -39,19 +42,35 @@ public partial class App : Application
     }
 
     /// <inheritdoc />
-    protected override Window CreateWindow(IActivationState? activationState) => new(CreateSignInPage())
+    protected override Window CreateWindow(IActivationState? activationState)
     {
-        Title = AppName,
-        Width = 1100,
-        Height = 800,
-        MinimumWidth = 720,
-
-        // Windows only: red like the page header, because the white menu button is drawn on it in both themes.
-        TitleBar = new TitleBar
+        var window = new Window(CreateStartPage())
         {
             Title = AppName,
-            BackgroundColor = (Color)Resources["Brand"],
-            ForegroundColor = (Color)Resources["OnBrand"],
+            Width = 1100,
+            Height = 800,
+            MinimumWidth = 720,
+
+            // Windows only: red like the page header, because the white menu button is drawn on it in both themes.
+            TitleBar = new TitleBar
+            {
+                Title = AppName,
+                BackgroundColor = (Color)Resources["Brand"],
+                ForegroundColor = (Color)Resources["OnBrand"],
+            },
+        };
+        _ = ShowFirstPageAsync(window);
+        return window;
+    }
+
+    // Shown for the moment it takes to read the secure storage.
+    private static ContentPage CreateStartPage() => new()
+    {
+        Content = new ActivityIndicator
+        {
+            IsRunning = true,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
         },
     };
 
@@ -68,6 +87,30 @@ public partial class App : Application
         }
     }
 
+    // The main pages when the last sign-in is still good, also without a connection; otherwise the sign-in page.
+    private async Task ShowFirstPageAsync(Window window)
+    {
+        try
+        {
+            await _device.LoadAsync();
+            await _tokens.MoveFromPreferencesAsync();
+            if (await _tokens.GetAsync() is { } tokens && DateTime.UtcNow < tokens.EndsAtUtc)
+            {
+                _session.Start(new UserSession(tokens.UserName, tokens.EndsAtUtc));
+                window.Page = CreateShell();
+                return;
+            }
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceWarning($"The last sign-in could not be restored: {exception.GetType().Name}");
+        }
+
+        _session.Clear();
+        _tokens.Clear();
+        window.Page = CreateSignInPage();
+    }
+
     private SignInPage CreateSignInPage(string message = "")
     {
         var viewModel = new SignInViewModel(_data, message);
@@ -79,7 +122,7 @@ public partial class App : Application
 
     private AppShell CreateShell()
     {
-        var settings = new SettingsViewModel(_data, _session, _theme);
+        var settings = new SettingsViewModel(_data, _session, _theme, _device, _tokens);
         settings.SignedOut += (_, _) => ShowSignIn(string.Empty);
         return new AppShell(settings);
     }
