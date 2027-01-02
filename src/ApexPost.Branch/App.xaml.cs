@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text.Json;
+using ApexPost.Branch.Data;
 using ApexPost.Branch.Models;
 using ApexPost.Branch.Services;
 using ApexPost.Branch.ViewModels;
@@ -8,29 +8,32 @@ using ApexPost.Branch.Views;
 namespace ApexPost.Branch;
 
 /// <summary>
-/// The branch staff application. It creates the services once, keeps them in AppServices and decides whether the
+/// The branch staff application. It hands the services to AppServices and decides whether the
 /// sign-in page or the main pages are shown.
 /// </summary>
 public partial class App : Application
 {
     private const string AppName = "ApexPost Branch";
 
-    private readonly SessionContext _session = new();
-    private readonly TokenStorageService _tokens = new(SecureStorage.Default, Preferences.Default);
-    private readonly DeviceIdService _device = new(SecureStorage.Default);
+    private readonly IServiceProvider _services;
+    private readonly SessionContext _session;
+    private readonly TokenStorageService _tokens;
+    private readonly DeviceIdService _device;
     private readonly IShipmentDataService _data;
     private readonly ThemeService _theme;
 
-    /// <summary>Loads the resources, restores the theme and creates the one data service of the app.</summary>
-    public App()
+    /// <summary>Loads the resources and restores the theme.</summary>
+    /// <param name="services">The services of MauiProgram.</param>
+    public App(IServiceProvider services)
     {
         InitializeComponent();
         _theme = new ThemeService(this);
-
-        // Week 8 changes only this line, to the service that calls the live API.
-        IShipmentDataService data = new ApiShipmentDataService(_session, _tokens);
-        _data = data;
-        AppServices.Set(_data, new DialogService(), _session);
+        _services = services;
+        _session = services.GetRequiredService<SessionContext>();
+        _tokens = services.GetRequiredService<TokenStorageService>();
+        _device = services.GetRequiredService<DeviceIdService>();
+        _data = services.GetRequiredService<IShipmentDataService>();
+        AppServices.Set(services);
         _data.SessionExpired += (_, _) => ShowSignIn("Session expired. Please sign in again.");
     }
 
@@ -59,6 +62,9 @@ public partial class App : Application
                 ForegroundColor = (Color)Resources["OnBrand"],
             },
         };
+
+        // MAUI doesn't dispose its container when the app ends, so the database is closed with the window.
+        window.Destroying += (_, _) => _services.GetRequiredService<CouchbaseDatabase>().Close();
         _ = ShowFirstPageAsync(window);
         return window;
     }
@@ -81,9 +87,9 @@ public partial class App : Application
         {
             await AppServices.Intakes.DeleteExpiredPhotosAsync();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception)
         {
-            Trace.TraceWarning($"Expired photos were not deleted: {exception.Message}");
+            Trace.TraceWarning($"Expired photos were not deleted: {exception.GetType().Name}");
         }
     }
 

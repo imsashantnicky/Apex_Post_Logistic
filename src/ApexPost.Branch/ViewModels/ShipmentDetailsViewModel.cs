@@ -9,25 +9,32 @@ using CommunityToolkit.Mvvm.Input;
 namespace ApexPost.Branch.ViewModels;
 
 /// <summary>One shipment with its scan history.</summary>
-public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttributable
+public sealed partial class ShipmentDetailsViewModel : LiveViewModelBase, IQueryAttributable
 {
     private readonly IShipmentDataService _data;
+    private readonly ShipmentCacheService _saved;
     private readonly IDialogService _dialogs;
-    private readonly IntakeStore _intakes;
+    private readonly IntakeService _intakes;
     private string _trackingNumber = string.Empty;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="data">The data service.</param>
+    /// <param name="saved">The shipments on this device.</param>
     /// <param name="dialogs">Asks the user before the shipment is deleted.</param>
     /// <param name="intakes">The intakes on this device.</param>
-    public ShipmentDetailsViewModel(IShipmentDataService data, IDialogService dialogs, IntakeStore intakes)
+    public ShipmentDetailsViewModel(
+        IShipmentDataService data,
+        ShipmentCacheService saved,
+        IDialogService dialogs,
+        IntakeService intakes)
     {
         _data = data;
+        _saved = saved;
         _dialogs = dialogs;
         _intakes = intakes;
     }
 
-    /// <summary>The shipment as last loaded; null until the API has answered.</summary>
+    /// <summary>The shipment as last loaded, or the saved copy; null until there is one of them.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverview))]
     [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand))]
@@ -43,7 +50,7 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
     public bool HasIntake => LatestIntake is not null;
 
     /// <summary>Where the photo of the latest intake is; null without a photo.</summary>
-    public string? IntakePhotoPath => IntakeStore.PathOf(LatestIntake?.PhotoFile);
+    public string? IntakePhotoPath => IntakeService.PathOf(LatestIntake?.PhotoFile);
 
     /// <summary>The scans, oldest first.</summary>
     public ObservableCollection<ScanResponse> Scans { get; } = [];
@@ -69,19 +76,44 @@ public sealed partial class ShipmentDetailsViewModel : ViewModelBase, IQueryAttr
         }
     }
 
-    // Loads the shipment and its scans each time the page appears, so an edit is visible at once.
+    /// <inheritdoc />
+    protected override IDisposable Watch() => _saved.Watch(changed =>
+    {
+        if (changed.Contains(_trackingNumber))
+        {
+            _ = RunSafelyAsync(ShowChangeAsync);
+        }
+    });
+
+    // Another part of the app saved this shipment, for example the sync.
+    private async Task ShowChangeAsync()
+    {
+        if (Shipment is { } shown && await _saved.GetAsync(_trackingNumber) is { } saved)
+        {
+            Shipment = saved.ApplyTo(shown);
+        }
+    }
+
+    // Loads the shipment and its scans each time the page appears, so an edit is visible at once. What is on this
+    // device comes first: it stays on the screen when the API can't be reached.
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunApiAsync(async () =>
     {
+        LatestIntake = await _intakes.GetLatestAsync(_trackingNumber);
+        if (Shipment is null && await _saved.GetAsync(_trackingNumber) is { } saved)
+        {
+            Shipment = saved.ToResponse();
+            UpdatedAtUtc = saved.SavedAtUtc;
+        }
+
         Shipment = await _data.GetShipmentAsync(_trackingNumber);
+        UpdatedAtUtc = DateTime.UtcNow;
         var scans = await _data.GetScansAsync(_trackingNumber);
         Scans.Clear();
         foreach (var scan in scans)
         {
             Scans.Add(scan);
         }
-
-        LatestIntake = await _intakes.GetLatestAsync(_trackingNumber);
     });
 
     [RelayCommand]

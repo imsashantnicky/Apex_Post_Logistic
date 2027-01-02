@@ -7,7 +7,7 @@ namespace ApexPost.Branch;
 /// <summary>Builds the MAUI app for both platforms.</summary>
 public static class MauiProgram
 {
-    /// <summary>Customises the native controls and registers the application and its fonts.</summary>
+    /// <summary>Customises the native controls and registers the application, its services and its fonts.</summary>
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
@@ -23,6 +23,7 @@ public static class MauiProgram
 
         // After UseMauiApp, which registers MAUI's own actions and would replace the ones of the app.
         HandlerCustomisations.Apply();
+        builder.Services.AddBranchServices();
         return builder.Build();
     }
 }

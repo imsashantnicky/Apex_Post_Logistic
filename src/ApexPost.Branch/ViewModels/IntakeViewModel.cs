@@ -12,13 +12,13 @@ public sealed partial class IntakeViewModel : ViewModelBase, IQueryAttributable
     private const double BytesPerKilobyte = 1024;
 
     private readonly PermissionService _permissions;
-    private readonly IntakeStore _intakes;
+    private readonly IntakeService _intakes;
     private IntakePhoto? _photo;
 
     /// <summary>Creates the view model.</summary>
     /// <param name="permissions">Asks for the camera and the location.</param>
     /// <param name="intakes">Saves the intake.</param>
-    public IntakeViewModel(PermissionService permissions, IntakeStore intakes)
+    public IntakeViewModel(PermissionService permissions, IntakeService intakes)
     {
         _permissions = permissions;
         _intakes = intakes;
@@ -186,7 +186,7 @@ public sealed partial class IntakeViewModel : ViewModelBase, IQueryAttributable
     {
         var old = _photo;
         _photo = photo;
-        PhotoPath = IntakeStore.PathOf(photo?.FileName);
+        PhotoPath = IntakeService.PathOf(photo?.FileName);
         PhotoSize = photo switch
         {
             null => string.Empty,

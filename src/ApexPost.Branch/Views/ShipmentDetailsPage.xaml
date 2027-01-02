@@ -13,6 +13,14 @@
             BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
             EventName="Appearing"
             Command="{Binding LoadCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding StartWatchingCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Disappearing"
+            Command="{Binding StopWatchingCommand}" />
     </ContentPage.Behaviors>
     <Grid Style="{StaticResource PageContent}"
           MaximumWidthRequest="{StaticResource ListPageWidth}"
@@ -39,14 +47,15 @@
             </Button>
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="1"
-                               Spacing="{StaticResource SpaceMedium}"
-                               IsVisible="{Binding HasError, Mode=OneWay}">
-            <Label Text="{Binding ErrorMessage, Mode=OneWay}"
-                   Style="{StaticResource ErrorLabel}"
-                   VerticalOptions="Center" />
-            <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
-        </HorizontalStackLayout>
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpaceTiny}">
+            <HorizontalStackLayout Spacing="{StaticResource SpaceMedium}" IsVisible="{Binding HasError, Mode=OneWay}">
+                <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                       Style="{StaticResource ErrorLabel}"
+                       VerticalOptions="Center" />
+                <Button Text="Retry" IsVisible="{Binding CanRetry, Mode=OneWay}" Command="{Binding RetryCommand}" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding UpdatedText, Mode=OneWay}" Style="{StaticResource CaptionLabel}" />
+        </VerticalStackLayout>
 
         <!-- Both contents are on the page; IsOverview and IsScanHistory decide which one is visible. -->
         <Grid Grid.Row="2">

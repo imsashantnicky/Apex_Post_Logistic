@@ -32,6 +32,7 @@
                                   StringFormat='Your location is accurate to {0}.'}"
                    IsVisible="{Binding HasAccuracy, Mode=OneWay}"
                    Style="{StaticResource CaptionLabel}" />
+            <Label Text="{Binding UpdatedText, Mode=OneWay}" Style="{StaticResource CaptionLabel}" />
             <Label Text="{Binding ErrorMessage, Mode=OneWay}"
                    IsVisible="{Binding HasError, Mode=OneWay}"
                    Style="{StaticResource ErrorLabel}" />

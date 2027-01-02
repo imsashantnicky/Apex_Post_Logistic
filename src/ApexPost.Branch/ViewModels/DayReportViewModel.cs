@@ -9,7 +9,7 @@ namespace ApexPost.Branch.ViewModels;
 
 /// <summary>Shows the parcels received today on this device and saves them as a CSV file.</summary>
 /// <param name="intakes">The intakes on this device.</param>
-public sealed partial class DayReportViewModel(IntakeStore intakes) : ViewModelBase
+public sealed partial class DayReportViewModel(IntakeService intakes) : LiveViewModelBase
 {
     /// <summary>The report of today; null until it is loaded.</summary>
     [ObservableProperty]
@@ -21,6 +21,9 @@ public sealed partial class DayReportViewModel(IntakeStore intakes) : ViewModelB
     public partial string SavedMessage { get; private set; } = string.Empty;
 
     private bool HasIntakes => Report is { Intakes.Count: > 0 };
+
+    /// <inheritdoc />
+    protected override IDisposable Watch() => intakes.Watch(() => _ = LoadAsync());
 
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task LoadAsync() => RunSafelyAsync(async () =>
