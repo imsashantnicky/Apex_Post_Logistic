@@ -22,6 +22,7 @@ with a `traceId`, so a client can always read the reason.
 | `POST`, `PUT`, `DELETE` shipment | role `Admin` |
 | `GET /api/v2/partner/shipments/{trackingNumber}` | a known partner key; a JWT does not open it |
 | `POST /dev/token` | Development only (404 elsewhere); anonymous; fictional couriers CR-101 and CR-102 |
+| `POST /dev/refresh-token`, `POST /dev/refresh-token/revoke` | Development only (404 elsewhere); anonymous, because the access token has usually expired; 30 calls per minute and address |
 
 ### Where each check lives
 
@@ -38,6 +39,19 @@ with a `traceId`, so a client can always read the reason.
 - **401/403 bodies**: `Security/BearerProblemEvents.cs` (`OnChallenge`, `OnForbidden`) and
   `Security/PartnerApiKeyFilter.cs`. Neither ever echoes or logs a token or key; the filter logs the partner
   *name* only.
+
+### Refresh tokens (Week 10)
+
+A branch counter asks for a refresh token when it signs in (`"includeRefreshToken": true` at `POST /dev/admin-token`).
+Other callers get the same answer as before.
+
+- **Stored as a hash:** the token is 256 random bits; `RefreshTokens` keeps only its SHA-256 hash.
+- **Works once:** every refresh returns a new refresh token. A token that comes back a second time may have been stolen,
+  so the whole sign-in ends and the user enters the password again. A counter that loses the answer to a refresh, for
+  example because the network drops, is signed out the same way.
+- **Seven days:** renewing doesn't extend the sign-in. The access token still lasts 30 minutes.
+- **Sign-out** ends the sign-in on the server. An access token that was already issued stays valid until it expires.
+- **Known gap:** changing the admin password doesn't end existing sign-ins; changing the user name does.
 
 ## 2. The OAuth 2.0 flows we would use with a real identity provider
 

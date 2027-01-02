@@ -24,13 +24,16 @@ public static class ApiSecurityRegistration
     /// <summary>Sign-in attempts at /dev/admin-token allowed per client address and window.</summary>
     public const int AdminLoginPermitLimit = 5;
 
-    /// <summary>The window of <see cref="AdminLoginPermitLimit"/>.</summary>
-    public static readonly TimeSpan AdminLoginWindow = TimeSpan.FromMinutes(1);
+    /// <summary>Calls of /dev/refresh-token allowed per client address and window.</summary>
+    public const int RefreshPermitLimit = 30;
+
+    /// <summary>The window of both limits.</summary>
+    public static readonly TimeSpan SignInWindow = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Registers bearer authentication, authorization, the courier of the request, the dev token issuer and the
-    /// Development admin sign-in with its rate limit. Outside Development the /dev/token and /dev/admin-token
-    /// controllers are removed from the application.
+    /// Development admin sign-in with its rate limits. Outside Development the controllers of the /dev routes are
+    /// removed from the application.
     /// </summary>
     public static IServiceCollection AddApexSecurity(this IServiceCollection services, IHostEnvironment environment)
     {
@@ -70,10 +73,10 @@ public static class ApiSecurityRegistration
         services.AddScoped<ICurrentCourier, ClaimsCurrentCourier>();
         services.AddSingleton<DevTokenIssuer>();
 
-        // The Development admin account (user-secrets only) and the rate limit on its sign-in endpoint.
+        // The Development admin account (user-secrets only) and the rate limits on its sign-in and refresh endpoints.
         services.AddOptions<AdminAccountOptions>().BindConfiguration(AdminAccountOptions.SectionName);
         services.AddSingleton<DevAdminSignIn>();
-        services.AddRateLimiter(AddAdminLoginLimit);
+        services.AddRateLimiter(AddSignInLimits);
 
         // Partner keys for the X-Api-Key filter, read from the PartnerKeys section (user-secrets in Development).
         services.AddSingleton<PartnerKeyStore>();
@@ -88,20 +91,14 @@ public static class ApiSecurityRegistration
     }
 
     /// <summary>
-    /// A fixed window of <see cref="AdminLoginPermitLimit"/> attempts per client address and minute for
-    /// /dev/admin-token; a refused attempt gets 429 ProblemDetails with Retry-After and costs no password hashing.
+    /// A fixed window per client address and minute: <see cref="AdminLoginPermitLimit"/> attempts for
+    /// /dev/admin-token and <see cref="RefreshPermitLimit"/> calls for /dev/refresh-token; a refused attempt gets 429 ProblemDetails with Retry-After and costs no password hashing.
     /// </summary>
-    private static void AddAdminLoginLimit(RateLimiterOptions options)
+    private static void AddSignInLimits(RateLimiterOptions options)
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        options.AddPolicy(AdminTokenController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = AdminLoginPermitLimit,
-                Window = AdminLoginWindow,
-                QueueLimit = 0,
-            }));
+        options.AddPolicy(AdminTokenController.RateLimitPolicy, context => PerAddress(context, AdminLoginPermitLimit));
+        options.AddPolicy(RefreshTokenController.RateLimitPolicy, context => PerAddress(context, RefreshPermitLimit));
         options.OnRejected = async (rejected, cancellationToken) =>
         {
             var http = rejected.HttpContext;
@@ -123,4 +120,14 @@ public static class ApiSecurityRegistration
             }).ConfigureAwait(false);
         };
     }
+
+    private static RateLimitPartition<string> PerAddress(HttpContext context, int permitLimit) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = SignInWindow,
+                QueueLimit = 0,
+            });
 }

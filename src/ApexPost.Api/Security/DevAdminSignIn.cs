@@ -34,7 +34,21 @@ public sealed class DevAdminSignIn(
             return AdminSignInOutcome.InvalidCredentials;
         }
 
-        token = issuer.IssueAdmin(configured.Username);
+        return Issue(configured.Username, out token);
+    }
+
+    /// <summary>A new token for an admin whose refresh token was accepted, unless the account was changed.</summary>
+    public AdminSignInOutcome TryRenew(string username, out AdminTokenResponse? token)
+    {
+        token = null;
+        return string.Equals(username, account.CurrentValue.Username, StringComparison.Ordinal)
+            ? Issue(username, out token)
+            : AdminSignInOutcome.InvalidCredentials;
+    }
+
+    private AdminSignInOutcome Issue(string username, out AdminTokenResponse? token)
+    {
+        token = issuer.IssueAdmin(username);
         return token is null ? AdminSignInOutcome.NotConfigured : AdminSignInOutcome.SignedIn;
     }
 

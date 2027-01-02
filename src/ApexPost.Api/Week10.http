@@ -217,3 +217,36 @@ Idempotency-Key: {{$guid}}
   "status": "InTransit",
   "version": 2
 }
+
+###############################################################################
+# Refresh tokens (Development only). Set the two values below to the admin account of scripts/setup-admin-secret.cs,
+# and never commit them.
+###############################################################################
+
+@adminUsername = your-admin-user-name
+@adminPassword = your-admin-password
+
+### 200 - sign in and ask for a refresh token
+# @name signIn
+POST {{baseUrl}}/dev/admin-token
+Content-Type: {{json}}
+
+{ "username": "{{adminUsername}}", "password": "{{adminPassword}}", "includeRefreshToken": true }
+
+### 200 - a new access token and a new refresh token
+POST {{baseUrl}}/dev/refresh-token
+Content-Type: {{json}}
+
+{ "refreshToken": "{{signIn.response.body.$.refreshToken}}" }
+
+### 401 - the same refresh token again: it works once, and the whole sign-in ends
+POST {{baseUrl}}/dev/refresh-token
+Content-Type: {{json}}
+
+{ "refreshToken": "{{signIn.response.body.$.refreshToken}}" }
+
+### 204 - sign out
+POST {{baseUrl}}/dev/refresh-token/revoke
+Content-Type: {{json}}
+
+{ "refreshToken": "{{signIn.response.body.$.refreshToken}}" }
