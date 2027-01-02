@@ -10,6 +10,94 @@
     "version": "v2"
   },
   "paths": {
+    "/api/v2/intakes": {
+      "post": {
+        "tags": [
+          "Intakes"
+        ],
+        "summary": "Record an intake",
+        "description": "Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.",
+        "operationId": "CreateIntake",
+        "requestBody": {
+          "description": "The parcel, its condition, the optional location and the device.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIntakeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIntakeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The stored intake.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing or invalid, or the shipment does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is not application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token: missing, expired or not signed with the API's key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token has neither the Courier nor the Admin role.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/partner/shipments/{trackingNumber}": {
       "get": {
         "tags": [
@@ -843,6 +931,126 @@
   },
   "components": {
     "schemas": {
+      "CreateIntakeRequest": {
+        "required": [
+          "trackingNumber",
+          "condition",
+          "capturedAtUtc",
+          "deviceId"
+        ],
+        "type": "object",
+        "properties": {
+          "trackingNumber": {
+            "examples": [
+              "APX-20000001",
+              "APX-20000001"
+            ],
+            "pattern": "^APX-\\d{8}$",
+            "type": "string",
+            "description": "The received shipment; it must exist."
+          },
+          "condition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The condition of the parcel: Good, Damaged, Wet or Opened.",
+                "examples": [
+                  "Good"
+                ],
+                "$ref": "#/components/schemas/IntakeCondition"
+              }
+            ],
+            "description": "The condition of the parcel: Good, Damaged, Wet or Opened."
+          },
+          "notes": {
+            "examples": [
+              "One corner is dented.",
+              "One corner is dented."
+            ],
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What else there was to say."
+          },
+          "latitude": {
+            "examples": [
+              51.5072,
+              51.5072
+            ],
+            "maximum": 90,
+            "minimum": -90,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Degrees north, -90 to 90; only together with a longitude.",
+            "format": "double"
+          },
+          "longitude": {
+            "examples": [
+              -0.1276,
+              -0.1276
+            ],
+            "maximum": 180,
+            "minimum": -180,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Degrees east, -180 to 180; only together with a latitude.",
+            "format": "double"
+          },
+          "accuracyMetres": {
+            "examples": [
+              12.5,
+              12.5
+            ],
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "How far off the location can be, in metres.",
+            "format": "double"
+          },
+          "capturedAtUtc": {
+            "examples": [
+              "2026-11-05T09:30:00.0000000Z",
+              "2026-11-05T09:30:00.0000000Z"
+            ],
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the intake was saved on the device, in UTC; at most 2 minutes ahead of the server clock.",
+            "format": "date-time"
+          },
+          "deviceId": {
+            "examples": [
+              "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+              "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            ],
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The installation of the app that recorded the intake, a GUID.",
+            "format": "uuid"
+          }
+        },
+        "description": "The body of POST /api/v2/intakes: one parcel received at a branch counter. The photo stays on the device."
+      },
       "CreateShipmentRequest": {
         "required": [
           "trackingNumber",
@@ -887,6 +1095,136 @@
           }
         },
         "description": "The body of POST /api/v2/shipments: a new shipment, which starts as Created."
+      },
+      "IntakeCondition": {
+        "enum": [
+          "Good",
+          "Damaged",
+          "Wet",
+          "Opened"
+        ]
+      },
+      "IntakeResponse": {
+        "required": [
+          "id",
+          "trackingNumber",
+          "condition",
+          "notes",
+          "latitude",
+          "longitude",
+          "accuracyMetres",
+          "capturedAtUtc",
+          "deviceId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "examples": [
+              "019a5b6c-7d8e-7f90-a1b2-c3d4e5f60718",
+              "019a5b6c-7d8e-7f90-a1b2-c3d4e5f60718"
+            ],
+            "type": "string",
+            "description": "The id the server gave the intake.",
+            "format": "uuid"
+          },
+          "trackingNumber": {
+            "examples": [
+              "APX-20000001",
+              "APX-20000001"
+            ],
+            "type": "string",
+            "description": "The received shipment."
+          },
+          "condition": {
+            "description": "The condition of the parcel: Good, Damaged, Wet or Opened.",
+            "examples": [
+              "Good"
+            ],
+            "$ref": "#/components/schemas/IntakeCondition"
+          },
+          "notes": {
+            "examples": [
+              "One corner is dented.",
+              "One corner is dented."
+            ],
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What else there was to say, or null."
+          },
+          "latitude": {
+            "examples": [
+              51.5072,
+              51.5072
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Degrees north, or null without a location.",
+            "format": "double"
+          },
+          "longitude": {
+            "examples": [
+              -0.1276,
+              -0.1276
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Degrees east, or null without a location.",
+            "format": "double"
+          },
+          "accuracyMetres": {
+            "examples": [
+              12.5,
+              12.5
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "How far off the location can be in metres, or null.",
+            "format": "double"
+          },
+          "capturedAtUtc": {
+            "examples": [
+              "2026-11-05T09:30:00.0000000Z",
+              "2026-11-05T09:30:00.0000000Z"
+            ],
+            "type": "string",
+            "description": "When the intake was saved on the device, in UTC.",
+            "format": "date-time"
+          },
+          "deviceId": {
+            "examples": [
+              "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+              "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            ],
+            "type": "string",
+            "description": "The installation of the app that recorded the intake.",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "examples": [
+              "2026-11-05T09:45:00.0000000Z",
+              "2026-11-05T09:45:00.0000000Z"
+            ],
+            "type": "string",
+            "description": "When the server stored the intake, in UTC.",
+            "format": "date-time"
+          }
+        },
+        "description": "A stored intake."
       },
       "LatestScanResponse": {
         "required": [
@@ -1702,6 +2040,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Intakes"
+    },
     {
       "name": "Partner"
     },

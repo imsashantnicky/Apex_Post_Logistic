@@ -32,6 +32,18 @@ namespace ApexPost.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
+        /// Record an intake
+        /// </summary>
+        /// <remarks>
+        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.
+        /// </remarks>
+        /// <param name="body">The parcel, its condition, the optional location and the device.</param>
+        /// <returns>The stored intake.</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<IntakeResponse> CreateIntakeAsync(CreateIntakeRequest body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
         /// Track a shipment as a partner
         /// </summary>
         /// <remarks>
@@ -177,6 +189,141 @@ namespace ApexPost.Client
         partial void PrepareRequest(System.Net.Http.HttpClient client, System.Net.Http.HttpRequestMessage request, string url);
         partial void PrepareRequest(System.Net.Http.HttpClient client, System.Net.Http.HttpRequestMessage request, System.Text.StringBuilder urlBuilder);
         partial void ProcessResponse(System.Net.Http.HttpClient client, System.Net.Http.HttpResponseMessage response);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Record an intake
+        /// </summary>
+        /// <remarks>
+        /// Stores one parcel received at a branch counter. The photo is not uploaded; it stays on the device. The same request is also accepted on /api/intakes.
+        /// </remarks>
+        /// <param name="body">The parcel, its condition, the optional location and the device.</param>
+        /// <returns>The stored intake.</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<IntakeResponse> CreateIntakeAsync(CreateIntakeRequest body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/v2/intakes"
+                    urlBuilder_.Append("api/v2/intakes");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 201)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<IntakeResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ValidationProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ValidationProblemDetails>("A field is missing or invalid, or the shipment does not exist.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("No valid bearer token: missing, expired or not signed with the API\'s key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The token has neither the Courier nor the Admin role.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 415)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("The body is not application/json.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("An unexpected server error.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -1517,6 +1664,72 @@ namespace ApexPost.Client
     }
 
     /// <summary>
+    /// The body of POST /api/v2/intakes: one parcel received at a branch counter. The photo stays on the device.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreateIntakeRequest
+    {
+
+        /// <summary>
+        /// The received shipment; it must exist.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trackingNumber")]
+        public string TrackingNumber { get; set; } = default!;
+
+        /// <summary>
+        /// The condition of the parcel: Good, Damaged, Wet or Opened.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("condition")]
+        public IntakeCondition? Condition { get; set; } = default!;
+
+        /// <summary>
+        /// What else there was to say.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("notes")]
+        public string? Notes { get; set; } = default!;
+
+        /// <summary>
+        /// Degrees north, -90 to 90; only together with a longitude.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("latitude")]
+        public double? Latitude { get; set; } = default!;
+
+        /// <summary>
+        /// Degrees east, -180 to 180; only together with a latitude.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("longitude")]
+        public double? Longitude { get; set; } = default!;
+
+        /// <summary>
+        /// How far off the location can be, in metres.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("accuracyMetres")]
+        public double? AccuracyMetres { get; set; } = default!;
+
+        /// <summary>
+        /// When the intake was saved on the device, in UTC; at most 2 minutes ahead of the server clock.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("capturedAtUtc")]
+        public System.DateTime? CapturedAtUtc { get; set; } = default!;
+
+        /// <summary>
+        /// The installation of the app that recorded the intake, a GUID.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
+        public System.Guid? DeviceId { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// The body of POST /api/v2/shipments: a new shipment, which starts as Created.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -1540,6 +1753,102 @@ namespace ApexPost.Client
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("weightKg")]
         public double? WeightKg { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IntakeCondition
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Good")]
+        Good = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Damaged")]
+        Damaged = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Wet")]
+        Wet = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Opened")]
+        Opened = 3,
+
+    }
+
+    /// <summary>
+    /// A stored intake.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IntakeResponse
+    {
+
+        /// <summary>
+        /// The id the server gave the intake.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; set; } = default!;
+
+        /// <summary>
+        /// The received shipment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trackingNumber")]
+        public string TrackingNumber { get; set; } = default!;
+
+        /// <summary>
+        /// The condition of the parcel: Good, Damaged, Wet or Opened.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("condition")]
+        public IntakeCondition Condition { get; set; } = default!;
+
+        /// <summary>
+        /// What else there was to say, or null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("notes")]
+        public string? Notes { get; set; } = default!;
+
+        /// <summary>
+        /// Degrees north, or null without a location.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("latitude")]
+        public double? Latitude { get; set; } = default!;
+
+        /// <summary>
+        /// Degrees east, or null without a location.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("longitude")]
+        public double? Longitude { get; set; } = default!;
+
+        /// <summary>
+        /// How far off the location can be in metres, or null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("accuracyMetres")]
+        public double? AccuracyMetres { get; set; } = default!;
+
+        /// <summary>
+        /// When the intake was saved on the device, in UTC.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("capturedAtUtc")]
+        public System.DateTime CapturedAtUtc { get; set; } = default!;
+
+        /// <summary>
+        /// The installation of the app that recorded the intake.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
+        public System.Guid DeviceId { get; set; } = default!;
+
+        /// <summary>
+        /// When the server stored the intake, in UTC.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("createdAtUtc")]
+        public System.DateTime CreatedAtUtc { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

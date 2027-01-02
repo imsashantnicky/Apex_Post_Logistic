@@ -23,6 +23,60 @@ namespace ApexPost.Infrastructure.Tracking.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ApexPost.Domain.Tracking.ParcelIntake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double?>("AccuracyMetres")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TrackingNumber")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrackingNumber", "CapturedAtUtc")
+                        .HasDatabaseName("IX_Intakes_TrackingNumber_CapturedAtUtc");
+
+                    b.ToTable("Intakes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Intakes_AccuracyMetres", "[AccuracyMetres] >= 0");
+
+                            t.HasCheckConstraint("CK_Intakes_Condition", "[Condition] IN ('Good', 'Damaged', 'Wet', 'Opened')");
+
+                            t.HasCheckConstraint("CK_Intakes_Location", "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180)");
+                        });
+                });
+
             modelBuilder.Entity("ApexPost.Domain.Tracking.TrackedShipment", b =>
                 {
                     b.Property<Guid>("Id")
