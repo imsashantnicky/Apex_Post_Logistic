@@ -10,7 +10,7 @@ namespace ApexPost.Api.Errors;
 /// <summary>
 /// The one place where an exception becomes an HTTP answer. Every answer is ProblemDetails with the trace id:
 /// NotFound 404; duplicate key, invalid status transition, locked shipment (delete after Created) and concurrency
-/// conflict 409; validation and domain rule 400 (validation with the errors per field); forbidden 403; everything
+/// conflict 409; a reused idempotency key 422; validation and domain rule 400 (validation with the errors per field); forbidden 403; everything
 /// else 500 with a generic detail. The stack trace is added only in Development.
 /// </summary>
 public sealed partial class ApiExceptionHandler(
@@ -86,6 +86,7 @@ public sealed partial class ApiExceptionHandler(
         InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "Invalid status transition"),
         ShipmentLockedException => (StatusCodes.Status409Conflict, "Shipment cannot change"),
         ConcurrencyException => (StatusCodes.Status409Conflict, "Changed by someone else"),
+        IdempotencyKeyReusedException => (StatusCodes.Status422UnprocessableEntity, "Idempotency key reused"),
         ValidationFailedException => (StatusCodes.Status400BadRequest, "Validation failed"),
         DomainException => (StatusCodes.Status400BadRequest, "Business rule violated"),
         ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),

@@ -26,7 +26,7 @@ public sealed class TrackingModelTests
         var trackingTables = tracking.Model.GetEntityTypes().Select(type => type.GetTableName()).ToHashSet();
         var week3Tables = week3.Model.GetEntityTypes().Select(type => type.GetTableName()).ToHashSet();
 
-        Assert.Equal(["Intakes", "TrackedShipments", "TrackingScans"], trackingTables.Order());
+        Assert.Equal(["IdempotencyKeys", "Intakes", "TrackedShipments", "TrackingScans"], trackingTables.Order());
         Assert.Empty(trackingTables.Intersect(week3Tables));
     }
 
