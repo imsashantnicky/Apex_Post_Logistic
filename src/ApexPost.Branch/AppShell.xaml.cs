@@ -19,6 +19,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(AppRoutes.CsvImport, typeof(CsvImportPage));
         Routing.RegisterRoute(AppRoutes.BranchFinder, typeof(BranchFinderPage));
         Routing.RegisterRoute(AppRoutes.DayReport, typeof(DayReportPage));
+        Routing.RegisterRoute(AppRoutes.Conflicts, typeof(ConflictsPage));
     }
 
     /// <summary>Loads the menu.</summary>

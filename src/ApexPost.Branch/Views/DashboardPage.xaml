@@ -47,6 +47,12 @@
                                 Command="{Binding SendNowCommand}" />
                     </Grid>
                 </Border>
+                <Button Text="{Binding Outbox.Problems, Mode=OneWay, StringFormat='Conflicts ({0})'}"
+                        IsVisible="{Binding HasProblems, Mode=OneWay}"
+                        Style="{StaticResource DangerButton}"
+                        HorizontalOptions="Start"
+                        Command="{Binding OpenCommand}"
+                        CommandParameter="{x:Static app:AppRoutes.Conflicts}" />
 
                 <!-- Four cards in a row when the page is at least 900 wide, two by two when it is narrower. Each card
                      starts from a fixed share of the row (20 % or 40 %) and grows to fill it; with the margins, a

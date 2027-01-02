@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ApexPost.Branch.Models"
+             xmlns:vm="clr-namespace:ApexPost.Branch.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             x:Class="ApexPost.Branch.Views.ConflictsPage"
+             x:Name="Page"
+             x:DataType="vm:ConflictsViewModel"
+             Title="{Binding Title, Mode=OneWay}">
+    <ContentPage.Behaviors>
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Appearing"
+            Command="{Binding StartWatchingCommand}" />
+        <toolkit:EventToCommandBehavior
+            BindingContext="{Binding BindingContext, Source={x:Reference Page}, x:DataType=ContentPage}"
+            EventName="Disappearing"
+            Command="{Binding StopWatchingCommand}" />
+    </ContentPage.Behaviors>
+    <Grid Style="{StaticResource PageContent}"
+          MaximumWidthRequest="{StaticResource FormPageWidth}"
+          RowDefinitions="Auto,*"
+          RowSpacing="{StaticResource SpaceMedium}">
+        <VerticalStackLayout Spacing="{StaticResource SpaceSmall}">
+            <Label Text="The server did not accept these changes. Later changes of the same shipment wait for them."
+                   Style="{StaticResource CaptionLabel}" />
+            <Label Text="{Binding ErrorMessage, Mode=OneWay}"
+                   IsVisible="{Binding HasError, Mode=OneWay}"
+                   Style="{StaticResource ErrorLabel}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy, Mode=OneWay}"
+                               IsVisible="{Binding IsBusy, Mode=OneWay}"
+                               HeightRequest="{StaticResource IndicatorSize}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Problems, Mode=OneWay}">
+            <CollectionView.EmptyView>
+                <Label Text="There are no conflicts."
+                       Style="{StaticResource CaptionLabel}"
+                       Padding="{StaticResource EmptyViewPadding}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:OutboxProblem">
+                    <Grid Padding="{StaticResource RowPadding}">
+                        <Border Style="{StaticResource CardBorder}">
+                            <VerticalStackLayout Spacing="{StaticResource SpaceSmall}">
+                                <Label Text="{Binding Title, Mode=OneTime}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding Reason, Mode=OneTime}" Style="{StaticResource ErrorLabel}" />
+                                <Label Text="{Binding Mine, Mode=OneTime, StringFormat='Mine: {0}'}" />
+                                <Label Text="{Binding Server, Mode=OneTime, StringFormat='Server: {0}'}"
+                                       IsVisible="{Binding IsConflict, Mode=OneTime}" />
+                                <FlexLayout Wrap="Wrap">
+                                    <Button Text="{Binding DiscardText, Mode=OneTime}"
+                                            Margin="{StaticResource ActionMargin}"
+                                            Command="{Binding DiscardCommand,
+                                                              Source={RelativeSource AncestorType={x:Type vm:ConflictsViewModel}},
+                                                              x:DataType=vm:ConflictsViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="{Binding SendAgainText, Mode=OneTime}"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Margin="{StaticResource ActionMargin}"
+                                            Command="{Binding SendAgainCommand,
+                                                              Source={RelativeSource AncestorType={x:Type vm:ConflictsViewModel}},
+                                                              x:DataType=vm:ConflictsViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>
